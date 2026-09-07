@@ -239,14 +239,20 @@ function pickItem(text: string, kind: 'yi' | 'ji'): void {
   sfx.blip()
 }
 
+const isTearing = ref(false)
+
 function step(n: number): void {
-  sfx.blip()
+  sfx.flip()
+  isTearing.value = true
   offset.value += n
   activeZhi.value = null
   pickedItem.value = null
+  window.setTimeout(() => {
+    isTearing.value = false
+  }, 280)
 }
 function backToday(): void {
-  sfx.toggle()
+  sfx.sealStamp(0.06)
   offset.value = 0
   activeZhi.value = null
   pickedItem.value = null
@@ -258,7 +264,7 @@ function backToday(): void {
     <h1>今日黄历</h1>
     <p class="sub">宜忌、冲煞、方位都按《协纪辨方书》一路的老历法算，数据来自开源历法库。信则参考之，不信就当看个节气。</p>
 
-    <section v-reveal="0" class="card head-card">
+    <section v-reveal="0" class="card head-card" :class="{ 'page-tearing': isTearing }">
       <button class="ghost nav" @click="step(-1)">← 前一天</button>
       <div class="date-block">
         <div class="moon-wrap">
@@ -473,6 +479,15 @@ function backToday(): void {
 .moon-card-leave-to { opacity: 0; }
 
 .nav { align-self: center; }
+
+.page-tearing {
+  animation: page-tear 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes page-tear {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0.95; }
+  40% { transform: translateY(-4px) rotate(-0.5deg); opacity: 0.88; }
+  100% { transform: translateY(0) rotate(0deg); opacity: 1; }
+}
 
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-3); }
 .col-card h2 { text-align: center; }
