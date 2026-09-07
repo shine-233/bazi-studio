@@ -23,6 +23,7 @@ import { SHENG_CYCLE, KE_CYCLE } from '../data/wuxingData'
    浏览器一运行就是 "does not provide an export named 'Element'"。 */
 import { SHENG_ORDER } from '../lib/constants'
 import type { Element } from '../lib/constants'
+import ParticleAltar from '../components/ParticleAltar.vue'
 import BaguaCompass from '../components/BaguaCompass.vue'
 import GanzhiClock from '../components/GanzhiClock.vue'
 import JieqiCard from '../components/JieqiCard.vue'
@@ -201,16 +202,22 @@ function pick(e: Element): void {
       <span class="colo-end eyebrow">命理天工 · 卷一</span>
     </div>
 
-    <h1 class="hero-title">把命理摊开来，<br />做成<em>看得见规则</em>的样子</h1>
-    <p class="hero-lead">
-      子平八字 × 紫微斗数的量化研究工程。权重公开、数据公开、连引擎算得不准的地方也公开——
-      每一分都能复核，每条断语都能溯源。
-    </p>
+    <div class="hero-wrap">
+      <ParticleAltar />
+      <div class="hero-content">
+        <h1 class="hero-title">把命理摊开来，<br />做成<em>看得见规则</em>的样子</h1>
+        <p class="hero-lead">
+          子平八字 × 紫微斗数的量化研究工程。权重公开、数据公开、连引擎算得不准的地方也公开——
+          每一分都能复核，每条断语都能溯源。
+        </p>
+      </div>
+    </div>
 
     <!-- 签名元素：4×4 命盘。外圈十二宫是十二个入口，中宫写生辰。 -->
     <section class="chart-grid" aria-label="十二宫入口">
       <a
         v-for="(p, i) in PALACES" :key="p.to"
+        v-tilt="3.5"
         class="palace" :class="`pos-${i + 1}`"
         :href="'#' + p.to" @click.prevent="go(p.to)"
       >
@@ -245,7 +252,7 @@ function pick(e: Element): void {
     </section>
 
     <div class="duo">
-      <section v-reveal class="card marked quote-block">
+      <section v-reveal v-tilt="2.5" class="card marked quote-block">
         <h2>今日一签</h2>
         <blockquote class="q-text">{{ today.text }}</blockquote>
         <p class="note q-src">—— {{ today.src }}</p>
@@ -358,8 +365,22 @@ function pick(e: Element): void {
 .colophon .gz { font-family: var(--display); font-size: var(--fs-sub); color: var(--fg); letter-spacing: 0.08em; }
 .colo-end { margin-left: auto; }
 
-/* ---- 标题 ---- */
-/* v2 这里是鼠标跟随的鎏金渐变字（AI 首页的通用长相）；v3 只有一个朱字重音。 */
+/* ---- 标题与粒子容器 ---- */
+.hero-wrap {
+  position: relative;
+  margin-bottom: var(--sp-6);
+  padding: var(--sp-2) 0;
+  min-height: 180px;
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.hero-content .hero-title,
+.hero-content .hero-lead {
+  pointer-events: auto;
+}
 .hero-title {
   font-size: var(--fs-display);
   line-height: var(--lh-display);
@@ -372,7 +393,7 @@ function pick(e: Element): void {
   color: var(--dim);
   font-size: var(--fs-sub);
   line-height: var(--lh-loose);
-  margin-bottom: var(--sp-6);
+  margin-bottom: 0;
 }
 
 /* ---- 十二宫命盘 ---- */

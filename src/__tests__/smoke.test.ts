@@ -6,6 +6,7 @@ import App from '../App.vue'
 import HomeView from '../views/HomeView.vue'
 import { vReveal } from '../lib/reveal'
 import { vMagnetic, vCountup } from '../lib/motion'
+import { vTilt } from '../directives/tilt'
 
 const ROUTES = [
   { path: '/', component: HomeView },
@@ -73,6 +74,7 @@ describe('smoke: app mounts on every lightweight route', () => {
       app.directive('reveal', vReveal)
       app.directive('magnetic', vMagnetic)
       app.directive('countup', vCountup)
+      app.directive('tilt', vTilt)
       app.config.errorHandler = (err) => errors.push(err)
       router.push(path)
       await router.isReady()

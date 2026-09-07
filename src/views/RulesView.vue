@@ -213,6 +213,17 @@ function toggle(i: number): void {
   openIdx.value = openIdx.value === i ? null : i
 }
 
+async function copyRule(r: RuleRow): Promise<void> {
+  const text = `《${r.book}·${r.chapter}》${r.rule}`
+  try {
+    await navigator.clipboard.writeText(text)
+    sfx.ding()
+    toast(`已复制条文：${text}`)
+  } catch {
+    toast('复制失败，请手动选取文字')
+  }
+}
+
 /** 主列表一次渲染的条数上限；抽签也从这里取，保证中奖条目一定可见 */
 const RENDER_N = 80
 
@@ -391,6 +402,7 @@ function moreSr(): void {
                   <div class="d-meta">
                     <span class="tag">类型：{{ it.r.type || '—' }}</span>
                     <span class="tag">质量：{{ it.r.quality || '—' }}</span>
+                    <button class="ghost rule-copy-btn" @click.stop="copyRule(it.r)">📋 复制条文</button>
                   </div>
                 </div>
               </transition>
@@ -586,8 +598,17 @@ function moreSr(): void {
 .conc .d-label { color: var(--gold); }
 .plain .d-label { color: var(--dim); }
 /* 推出箭头：原来无限上下浮动，现在是一行静止的小字 */
-.d-arrow { text-align: center; color: var(--dim); font-size: var(--fs-note); margin: 2px 0 6px; letter-spacing: var(--ls-cap); }
-.d-meta { display: flex; gap: 6px; margin-top: var(--sp-2); }
+.d-meta { display: flex; gap: 6px; margin-top: var(--sp-2); align-items: center; }
+.rule-copy-btn {
+  margin-left: auto;
+  font-size: var(--fs-note);
+  padding: 2px var(--sp-2);
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 40%, var(--line));
+}
+.rule-copy-btn:hover {
+  border-color: var(--gold);
+}
 
 .nv-list { display: flex; flex-direction: column; gap: var(--sp-2); }
 .nv-item {

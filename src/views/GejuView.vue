@@ -2,6 +2,7 @@
 import DecryptTitle from '../components/DecryptTitle.vue'
 import { computed, onMounted, ref } from 'vue'
 import { sfx } from '../lib/sfx'
+import { toast } from '../lib/toast'
 
 interface Lineage {
   name: string
@@ -90,6 +91,14 @@ function open(l: Lineage): void {
   expandSnip.value = null
   allSnips.value = false
   openName.value = openName.value === l.name ? null : l.name
+}
+
+function randomGeju(): void {
+  sfx.flip(0.08)
+  if (!filtered.value.length) return
+  const rand = filtered.value[Math.floor(Math.random() * filtered.value.length)]!
+  open(rand)
+  toast(`随手翻得格局：${rand.name}（${rand.cat}），已展开原文书证`)
 }
 
 function snipsOf(name: string): Snip[] {
@@ -206,17 +215,17 @@ function cx(i: number): number {
             class="tag cat-tag" :class="{ on: selCat === c }"
             @click="pickCat(c)"
           >{{ c }}</span>
+          <button class="ghost cat-tag random-btn" title="随机翻阅一则格局" @click="randomGeju()">🎲 随手翻阅</button>
           <input v-model="query" type="text" class="q" placeholder="搜索格局名 / 书名 / 年代…" @input="openName = null; expandSnip = null" />
         </div>
         <p class="note">当前 {{ filtered.length }} 个格局{{ selCat ? ` · 类别「${selCat}」` : '' }}</p>
       </div>
 
-      <!-- 格局卡网格。v2 这里 49 张卡各挂一条 transitionDelay（22ms 递增到 400ms）
-           从 translateY(14px) 浮上来，滚到这一屏就是一片抖动；条长的动画留着——
-           那是数据本身在长，不是装饰。 -->
+      <!-- 格局卡网格 -->
       <div class="g-grid">
         <button
           v-for="l in filtered" :key="l.name"
+          v-tilt="3.2"
           class="g-card" :class="{ on: openName === l.name, kin: hlEle !== null && eleOf(l.name) === hlEle }"
           @click="open(l)"
         >
@@ -297,6 +306,8 @@ function cx(i: number): number {
 }
 .cat-tag:hover { border-color: var(--gold); color: var(--gold); }
 .cat-tag.on { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--inset)); }
+.random-btn { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, var(--line)); }
+.random-btn:hover { border-color: var(--gold); }
 .q { max-width: 240px; margin-left: auto; }
 
 .g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: var(--sp-2); }

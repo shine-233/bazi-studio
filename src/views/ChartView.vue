@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PillarsBoard from '../components/PillarsBoard.vue'
 import DecryptTitle from '../components/DecryptTitle.vue'
 import RadarChart from '../components/RadarChart.vue'
@@ -20,6 +21,7 @@ import { sfx } from '../lib/sfx'
 import { Solar } from 'lunar-javascript'
 import { toast } from '../lib/toast'
 
+const route = useRoute()
 const dt = ref('2002-10-26')
 const tm = ref('10:15')
 const gender = ref(1)
@@ -33,11 +35,19 @@ const historyList = ref<HistoryItem[]>(loadHistory())
 const voyageSel = ref<number | null>(null)
 
 onMounted(async () => {
+  if (route.query.dt) dt.value = String(route.query.dt)
+  if (route.query.tm) tm.value = String(route.query.tm)
+  if (route.query.q) {
+    toast(`已从案例库载入四柱：${route.query.q}，可核对干支生克`, 4200)
+  }
   try {
     const j = await loadPool()
     poolN.value = j.n
   } catch {
     poolN.value = -1 // 装载失败：评分仍可算，只是百分位对比不可用
+  }
+  if (route.query.dt) {
+    calc()
   }
 })
 
@@ -71,6 +81,20 @@ function preset(d: string, t: string): void {
   gender.value = 1
   sfx.toggle()
   calc()
+}
+
+function randomPreset(): void {
+  sfx.flip(0.08)
+  const y = 1980 + Math.floor(Math.random() * 25)
+  const m = 1 + Math.floor(Math.random() * 12)
+  const d = 1 + Math.floor(Math.random() * 28)
+  const h = Math.floor(Math.random() * 23) // 避免 23 晚子时
+  const min = Math.floor(Math.random() * 60)
+  dt.value = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
+  tm.value = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
+  gender.value = 1
+  calc()
+  toast(`随手抽得生辰：${dt.value} ${tm.value}，已起盘排定`)
 }
 
 async function selftest(): Promise<void> {
@@ -209,6 +233,8 @@ function lunarInfo(): string | null {
         <span class="tag teal pointer" @click="preset('2002-10-26', '10:30')">A·2002巳时盘</span>
         <span class="tag teal pointer" @click="preset('1997-10-22', '03:30')">B·1997寅时盘</span>
         <span class="tag teal pointer" @click="preset('1997-10-22', '11:30')">C·1997午时盘</span>
+        <span class="tag gold pointer" @click="preset('1984-02-04', '09:30')">典·甲子春盘</span>
+        <span class="tag pointer" title="随手随机抽取一例生辰" @click="randomPreset()">🎲 随手抽盘</span>
         <span class="tag">{{ lunarInfo() ?? '农历 · 填好日期再看' }}</span>
       </div>
       <div class="note caveat">晚子时暂不支持｜女命百分位池建设中｜真太阳时未自动校正｜仅供传统文化研究与娱乐参考。</div>

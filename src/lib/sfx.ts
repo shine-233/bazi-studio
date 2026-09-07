@@ -263,7 +263,7 @@ function playSealStamp(vol = 0.08): void {
 }
 
 /** 宣纸轻翻声 */
-function playPageFlip(): void {
+function playPageFlip(vol = 0.032): void {
   const c = ac()
   if (!c) return
   const t0 = c.currentTime
@@ -286,7 +286,7 @@ function playPageFlip(): void {
   filter.Q.value = 1.2
 
   const gain = c.createGain()
-  gain.gain.setValueAtTime(0.032, t0)
+  gain.gain.setValueAtTime(vol, t0)
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
 
   src.connect(filter).connect(gain).connect(c.destination)
@@ -334,7 +334,7 @@ export const sfx = {
 
   // === 经典接口物性化升级 ===
   /** 翻书折页 */
-  flip(): void { playPageFlip() },
+  flip(vol = 0.032): void { playPageFlip(vol) },
 
   /** 磬玉清脆 */
   ding(): void {

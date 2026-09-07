@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import DecryptTitle from '../components/DecryptTitle.vue'
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ELE_B, ELE_S } from '../lib/constants'
 import { sfx } from '../lib/sfx'
+import { toast } from '../lib/toast'
 
 interface MasterCase {
   pillars: string
@@ -152,6 +154,34 @@ function kwFirst(kw: string): string {
 function kwAll(kw: string): string {
   return kwParts(kw).join(' · ')
 }
+
+const router = useRouter()
+
+function randomCase(): void {
+  sfx.flip(0.08)
+  const list = tab.value === 'master' ? filteredMaster.value : filteredQianli.value
+  if (!list.length) return
+  const randIdx = Math.floor(Math.random() * Math.min(list.length, shown.value))
+  openIdx.value = randIdx
+  const item = list[randIdx]
+  toast(`随手翻得：${item.pillars}，已展开细阅`)
+}
+
+async function copyPillars(pillars: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(pillars)
+    sfx.ding()
+    toast(`已复制四柱干支：${pillars}`)
+  } catch {
+    toast('复制失败，请手动选取文字')
+  }
+}
+
+function toChart(pillars: string): void {
+  sfx.gong()
+  toast(`即将前往八字排盘（四柱：${pillars}）…`)
+  router.push(`/chart?q=${encodeURIComponent(pillars)}`)
+}
 </script>
 
 <template>
@@ -178,6 +208,7 @@ function kwAll(kw: string): string {
       <div class="tabs card">
         <button class="tab-btn" :class="{ on: tab === 'master' }" @click="switchTab('master')">典籍互证 · {{ filteredMaster.length }}</button>
         <button class="tab-btn" :class="{ on: tab === 'qianli' }" @click="switchTab('qianli')">千里命稿 · {{ filteredQianli.length }}</button>
+        <button class="ghost tab-btn random-btn" title="随机翻阅一则命例" @click="randomCase()">🎲 随手抽阅</button>
         <input v-model="query" type="text" class="q" placeholder="搜索四柱 / 关键词 / 原文…" @input="openIdx = null; shown = 24" />
       </div>
 
@@ -199,11 +230,11 @@ function kwAll(kw: string): string {
         </div>
       </div>
 
-      <!-- 典籍案例网格。v2 这里每张卡挂一条 transitionDelay（24ms 递增到 420ms）
-           从 translateY(14px) 浮上来，一屏 24 张就是一片抖动 -->
+      <!-- 典籍案例网格 -->
       <div v-if="tab === 'master'" class="c-grid">
         <button
           v-for="(c, i) in filteredMaster.slice(0, shown)" :key="i"
+          v-tilt="3"
           class="c-card" :class="{ on: openIdx === i }"
           @click="toggle(i)"
         >
@@ -227,6 +258,7 @@ function kwAll(kw: string): string {
       <div v-if="tab === 'qianli'" class="ql-list">
         <button
           v-for="(c, i) in filteredQianli.slice(0, shown)" :key="i"
+          v-tilt="2.5"
           class="r-item" :class="{ on: openIdx === i }"
           @click="toggle(i)"
         >
@@ -257,12 +289,28 @@ function kwAll(kw: string): string {
             <span v-for="s in filteredMaster[openIdx].sources" :key="s" class="tag teal">{{ s }}</span>
           </h2>
           <p class="sub ctx">{{ fmtCtx(filteredMaster[openIdx].ctx) }}</p>
+          <div class="case-actions">
+            <button class="ghost action-btn" @click="copyPillars(filteredMaster[openIdx].pillars)">
+              📋 复制四柱干支
+            </button>
+            <button class="action-btn" @click="toChart(filteredMaster[openIdx].pillars)">
+              🧮 载入命盘推演
+            </button>
+          </div>
         </div>
       </transition>
       <transition name="pop">
         <div v-if="openIdx !== null && tab === 'qianli' && filteredQianli[openIdx]" class="card detail-card">
           <h2>{{ filteredQianli[openIdx].pillars }} <span v-if="filteredQianli[openIdx].label" class="tag gold after-h">{{ filteredQianli[openIdx].label }}</span></h2>
           <p class="sub ctx">{{ fmtCtx(filteredQianli[openIdx].ctx) }}</p>
+          <div class="case-actions">
+            <button class="ghost action-btn" @click="copyPillars(filteredQianli[openIdx].pillars)">
+              📋 复制四柱干支
+            </button>
+            <button class="action-btn" @click="toChart(filteredQianli[openIdx].pillars)">
+              🧮 载入命盘推演
+            </button>
+          </div>
         </div>
       </transition>
     </template>
@@ -377,6 +425,25 @@ function kwAll(kw: string): string {
   line-height: var(--lh-loose);
   font-size: var(--fs-sub);
   color: var(--fg);
+}
+.case-actions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  flex-wrap: wrap;
+}
+.action-btn {
+  font-size: var(--fs-sub);
+  padding: 6px var(--sp-3);
+}
+.random-btn {
+  font-size: var(--fs-sub);
+  padding: 6px var(--sp-3);
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 40%, var(--line));
+}
+.random-btn:hover {
+  border-color: var(--gold);
 }
 
 /* 详情只淡进；原来是 0.4s 带 translateY(-10px) */

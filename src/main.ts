@@ -16,6 +16,7 @@ import App from './App.vue'
 import router from './router'
 import { vReveal } from './lib/reveal'
 import { vMagnetic, vCountup } from './lib/motion'
+import { vTilt } from './directives/tilt'
 import { initTheme } from './data/themes'
 
 /* Lenis 惯性滚动已移除：刻本按原生滚动读，
@@ -27,4 +28,5 @@ createApp(App)
   .directive('reveal', vReveal)
   .directive('magnetic', vMagnetic)
   .directive('countup', vCountup)
+  .directive('tilt', vTilt)
   .mount('#app')

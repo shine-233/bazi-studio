@@ -54,6 +54,14 @@ const chars = computed(() => {
   return [t[0], t[1], t[2], t[3]]
 })
 
+interface DustGrain {
+  id: number
+  dx: number
+  dy: number
+  size: number
+}
+const dustParticles = ref<DustGrain[]>([])
+
 function doStamp(): void {
   if (!props.interactive || isStamped.value) return
   isPressing.value = true
@@ -66,9 +74,24 @@ function doStamp(): void {
     emit('update:modelValue', true)
     emit('stamp')
 
+    // 激荡飞溅 10 粒朱砂印泥微尘
+    const grains: DustGrain[] = []
+    for (let i = 0; i < 10; i++) {
+      const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.5
+      const dist = 20 + Math.random() * 26
+      grains.push({
+        id: Date.now() + i,
+        dx: Math.cos(angle) * dist,
+        dy: Math.sin(angle) * dist,
+        size: 2 + Math.random() * 2.5,
+      })
+    }
+    dustParticles.value = grains
+
     setTimeout(() => {
+      dustParticles.value = []
       justStamped.value = false
-    }, 600)
+    }, 580)
   }, 120)
 }
 </script>
@@ -116,6 +139,20 @@ function doStamp(): void {
       <i class="prompt-icon">印</i>
       <em class="prompt-text">{{ tip }}</em>
     </span>
+
+    <!-- 朱砂微粒飞溅 -->
+    <div v-if="dustParticles.length" class="dust-container" aria-hidden="true">
+      <span
+        v-for="p in dustParticles"
+        :key="p.id"
+        class="dust-grain"
+        :style="{
+          '--dx': `${p.dx}px`,
+          '--dy': `${p.dy}px`,
+          '--sz': `${p.size}px`,
+        }"
+      />
+    </div>
   </div>
 </template>
 
@@ -289,6 +326,35 @@ function doStamp(): void {
 /* 刚刚盖下那一瞬间的微震动与墨韵 */
 .vermilion-seal.just-stamped {
   animation: seal-thud 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+}
+
+/* 朱砂微尘飞溅 */
+.dust-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 10;
+}
+.dust-grain {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--sz);
+  height: var(--sz);
+  border-radius: 50%;
+  background: var(--gold);
+  animation: dustScatter 0.55s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+}
+@keyframes dustScatter {
+  0% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2);
+    opacity: 0;
+  }
 }
 
 @keyframes seal-thud {
