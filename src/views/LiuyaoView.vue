@@ -32,15 +32,26 @@ const verdict = computed(() => {
   return { label: y.label, v, text: summarize(v, chart.value, y.label) }
 })
 
+const currentCoins = ref<[boolean, boolean, boolean]>([false, false, false])
+
 let timer: number | null = null
 let doneTimer: number | null = null
 
 function castOnce(): void {
-  // 每枚铜钱独立掷正反，背面数即爻的结果
-  let backs = 0
-  for (let i = 0; i < 3; i++) if (Math.random() < 0.5) backs++
+  // 每枚铜钱独立掷正反，背面数即爻的结果 (true 为背/阴，false 为字/阳)
+  const c1 = Math.random() < 0.5
+  const c2 = Math.random() < 0.5
+  const c3 = Math.random() < 0.5
+  currentCoins.value = [c1, c2, c3]
+  const backs = (c1 ? 1 : 0) + (c2 ? 1 : 0) + (c3 ? 1 : 0)
   tosses.value.push(backs)
   sfx.coinClash(0.08)
+}
+
+function onCoinClick(i: number): void {
+  if (phase.value === 'casting') return
+  currentCoins.value[i] = !currentCoins.value[i]
+  sfx.coinClash(0.05)
 }
 
 function startCast(): void {
@@ -74,7 +85,11 @@ function startCast(): void {
 }
 
 function pickManual(n: number): void {
-  sfx.blip()
+  sfx.coinClash(0.06)
+  if (n === 3) currentCoins.value = [true, true, true]
+  else if (n === 2) currentCoins.value = [true, true, false]
+  else if (n === 1) currentCoins.value = [true, false, false]
+  else currentCoins.value = [false, false, false]
   tosses.value.push(n)
   if (tosses.value.length >= 6) {
     phase.value = 'done'
@@ -172,11 +187,33 @@ const libRows = computed(() => {
 
       <!-- 铜钱台 -->
       <div class="coin-stage" :class="{ shaking: phase === 'casting' }">
-        <div v-for="i in 3" :key="i" class="coin" :class="{ spin: phase === 'casting' }" :style="{ '--d': i * 0.12 + 's' }">
+        <div
+          v-for="(isBack, i) in currentCoins"
+          :key="i"
+          class="coin"
+          :class="{ spin: phase === 'casting', back: isBack }"
+          :style="{ '--d': i * 0.12 + 's' }"
+          :title="isBack ? '背面（阴面）· 点击翻转' : '字面（阳面·天机通宝）· 点击翻转'"
+          @click="onCoinClick(i)"
+        >
           <span class="hole"></span>
-          <span class="glyph">{{ ['乾', '坤', '元'][i - 1] }}</span>
+          <template v-if="!isBack">
+            <span class="mint mint-t">天</span>
+            <span class="mint mint-b">宝</span>
+            <span class="mint mint-l">机</span>
+            <span class="mint mint-r">通</span>
+          </template>
+          <template v-else>
+            <span class="mint mint-t mint-sm">满</span>
+            <span class="mint mint-b mint-sm">泉</span>
+            <span class="mint mint-l mint-sm">宝</span>
+            <span class="mint mint-r mint-sm">文</span>
+          </template>
         </div>
       </div>
+      <p class="note coin-hint">
+        {{ phase === 'casting' ? '铜钱空中回旋，正辨爻象…' : tosses.length >= 6 ? '六爻俱定，可点按卦盘任意爻线发动变卦' : '三钱成一爻，共掷六次成卦 · 点击铜钱可试翻字背' }}
+      </p>
 
       <!-- 手动记录 -->
       <div v-if="!autoMode && phase !== 'done'" class="manual">
@@ -330,20 +367,49 @@ const libRows = computed(() => {
   outline: var(--rule-hair) solid var(--fg);
   outline-offset: -7px;
   display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), background-color 0.18s var(--ease-out);
+}
+.coin:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+.coin.back {
+  background: color-mix(in srgb, var(--gold) 7%, var(--inset));
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--fg));
+  outline-color: color-mix(in srgb, var(--gold) 45%, var(--fg));
 }
 .coin .hole {
   position: absolute;
   width: 16px; height: 16px;
   background: var(--panel);
   border: var(--rule-hair) solid var(--fg);
+  pointer-events: none;
 }
-.coin .glyph {
+.coin.back .hole {
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--fg));
+}
+.coin .mint {
   position: absolute;
-  bottom: -22px;
-  font-size: var(--fs-note);
-  color: var(--dim);
-  letter-spacing: var(--ls-cap);
-  opacity: 0;
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1;
+  pointer-events: none;
+}
+.coin.back .mint {
+  color: var(--gold);
+}
+.coin .mint-t { top: 6px; left: 50%; transform: translateX(-50%); }
+.coin .mint-b { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.coin .mint-l { left: 7px; top: 50%; transform: translateY(-50%); }
+.coin .mint-r { right: 7px; top: 50%; transform: translateY(-50%); }
+.coin .mint-sm { font-size: 9px; opacity: 0.85; }
+
+.coin-hint {
+  text-align: center;
+  margin-top: 4px;
 }
 /* 抛掷是真在发生的事，动作留着；落影去掉 */
 .coin.spin { animation: coin-toss 0.85s ease-in-out infinite; animation-delay: var(--d); }

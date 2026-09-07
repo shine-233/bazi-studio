@@ -84,6 +84,20 @@ function railClick(i: number): void {
   window.scrollTo({ top, behavior: 'smooth' })
 }
 
+function onKeyDown(e: KeyboardEvent): void {
+  if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) {
+    if (activeIdx.value < CHAPTERS.length - 1) {
+      e.preventDefault()
+      railClick(activeIdx.value + 1)
+    }
+  } else if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) {
+    if (activeIdx.value > 0) {
+      e.preventDefault()
+      railClick(activeIdx.value - 1)
+    }
+  }
+}
+
 function goChart(): void {
   sfx.ding()
   router.push('/chart')
@@ -370,6 +384,7 @@ onMounted(() => {
     if (activeIdx.value < 0) activeIdx.value = progress.value < 0 ? 0 : CHAPTERS.length - 1
   }
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('keydown', onKeyDown)
   onScroll()
 
   // 换皮：根元素上的 data-theme 一变，所有取过色的地方重跑一遍（贴图重画 + 材质换色）
@@ -387,6 +402,7 @@ onMounted(() => {
     window.removeEventListener('scroll', onTouchSway)
     window.removeEventListener('resize', resize)
     window.removeEventListener('scroll', onScroll)
+    window.removeEventListener('keydown', onKeyDown)
     // 遍历整棵场景树释放 geometry / material / 贴图（太极、卦符、双珠的 CanvasTexture 都挂在材质上）
     const releaseMat = (m: THREE.Material): void => {
       ;(m as unknown as { map?: THREE.Texture | null }).map?.dispose()
@@ -433,15 +449,17 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- 右侧进度轨 -->
-      <div class="rail">
+      <nav class="rail" aria-label="长卷各幕导览">
         <button
           v-for="(ch, i) in CHAPTERS"
           :key="'r' + ch.key"
           :class="{ on: activeIdx === i }"
-          :title="ch.title"
+          :aria-label="`第${['一', '二', '三', '四', '五', '六'][i]}幕：${ch.title}`"
           @click="railClick(i)"
-        />
-      </div>
+        >
+          <span class="rail-tooltip">{{ ch.title }}</span>
+        </button>
+      </nav>
       <div class="hint" :style="{ opacity: progress < 0.02 ? 1 : 0 }">↓ 慢慢往下滚</div>
     </div>
     <!-- 撑出滚动长度 -->
@@ -526,21 +544,50 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--sp-3);
 }
-/* 六个方号，像长卷侧边标的页码；原来是圆点，选中时带光晕并放大 1.25 倍 */
+/* 六个方号，像长卷侧边标的页码 */
 .rail button {
-  width: 10px;
-  height: 10px;
+  position: relative;
+  width: 12px;
+  height: 12px;
   border-radius: var(--r-sm);
   border: var(--rule-hair) solid var(--line);
   background: var(--inset);
   cursor: pointer;
   padding: 0;
   min-height: 0;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+.rail button:hover {
+  border-color: var(--gold);
+  transform: scale(1.3);
 }
 .rail button.on {
   border-color: var(--gold);
   background: var(--gold);
+  transform: scale(1.2);
+}
+.rail-tooltip {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--fg);
+  font-family: var(--display);
+  font-size: var(--fs-note);
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.rail button:hover .rail-tooltip,
+.rail button:focus-visible .rail-tooltip {
+  opacity: 1;
 }
 .hint {
   position: absolute;
