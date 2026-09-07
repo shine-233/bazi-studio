@@ -400,4 +400,42 @@ export const sfx = {
     }
     playChime(freqs[note] ?? 261.63, 1.3, vol)
   },
+
+  /** 案头提笔运笔 / 宣纸摩擦声 */
+  brush(vol = 0.035): void { playBrushStroke(vol) },
 }
+
+/** 毛笔触纸运笔声：软毫划过生宣纸的沙沙微响与润墨感 */
+function playBrushStroke(vol = 0.035): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.08 + Math.random() * 0.04
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  let b0 = 0
+  let b1 = 0
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    b0 = 0.96 * b0 + white * 0.04
+    b1 = 0.88 * b1 + white * 0.12
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (b0 + b1 * 0.5) * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(1600 + Math.random() * 400, t0)
+  filter.Q.value = 2.2
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+

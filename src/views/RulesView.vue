@@ -10,6 +10,7 @@
    抽中条目的 lucky-glow 光晕呼吸、⇓ 箭头的无限上下浮动、用神字的
    0 0 14px 光晕、9/10/11px 圆角、var(--cute) 与所有裸 rem。 */
 import DecryptTitle from '../components/DecryptTitle.vue'
+import ScrollProgress from '../components/ScrollProgress.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Directive } from 'vue'
 import { sfx } from '../lib/sfx'
@@ -488,6 +489,7 @@ function moreSr(): void {
           <button class="ghost" @click="moreSr()">再看 {{ Math.min(16, srFiltered.length - srLimit) }} 条 ↓</button>
         </div>
       </div>
+      <ScrollProgress />
     </template>
   </main>
 </template>

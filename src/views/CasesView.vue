@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DecryptTitle from '../components/DecryptTitle.vue'
+import ScrollProgress from '../components/ScrollProgress.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ELE_B, ELE_S } from '../lib/constants'
@@ -313,6 +314,7 @@ function toChart(pillars: string): void {
           </div>
         </div>
       </transition>
+      <ScrollProgress />
     </template>
   </main>
 </template>

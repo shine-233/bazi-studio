@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DecryptTitle from '../components/DecryptTitle.vue'
+import ScrollProgress from '../components/ScrollProgress.vue'
 import { computed, onMounted, ref } from 'vue'
 import { sfx } from '../lib/sfx'
 import ClassicsReader from '../components/ClassicsReader.vue'
@@ -253,6 +254,7 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
           仅展示前 60 条，请继续缩小关键词。
         </p>
       </div>
+      <ScrollProgress />
     </template>
   </main>
 </template>

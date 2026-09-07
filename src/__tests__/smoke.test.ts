@@ -106,4 +106,36 @@ describe('smoke: app mounts on every lightweight route', () => {
     expect(mods).toHaveLength(8)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
+
+  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush)', async () => {
+    const InkFluid = (await import('../components/InkFluid.vue')).default
+    const TransitionVeil = (await import('../components/TransitionVeil.vue')).default
+    const ScrollProgress = (await import('../components/ScrollProgress.vue')).default
+    const VermilionBrush = (await import('../components/VermilionBrush.vue')).default
+
+    const comp = defineComponent({
+      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush },
+      template: `
+        <div>
+          <InkFluid />
+          <TransitionVeil />
+          <ScrollProgress />
+          <VermilionBrush />
+        </div>
+      `,
+    })
+
+    const router = makeRouter()
+    const app = createApp(comp)
+    app.use(router)
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    app.mount(root)
+    await nextTick()
+    expect(root.innerHTML).toContain('ink-fluid')
+    expect(root.innerHTML).toContain('vermilion-brush')
+    app.unmount()
+    root.remove()
+  })
 })
+

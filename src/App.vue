@@ -14,7 +14,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import Palette from './components/Palette.vue'
 import BackToTop from './components/BackToTop.vue'
-import InkRippleCanvas from './components/InkRippleCanvas.vue'
+import InkFluid from './components/InkFluid.vue'
+import TransitionVeil from './components/TransitionVeil.vue'
+import VermilionBrush from './components/VermilionBrush.vue'
 import CompanionSage from './components/CompanionSage.vue'
 import TalismanEgg from './components/TalismanEgg.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
@@ -24,6 +26,10 @@ const route = useRoute()
 const soundOn = ref(isSoundOn())
 function onToggleSound(): void {
   soundOn.value = toggleSound()
+}
+
+function onTriggerBrush(): void {
+  window.dispatchEvent(new CustomEvent('toggle-vermilion-brush'))
 }
 
 /* 山门朱印三叩触发彩蛋 */
@@ -248,6 +254,9 @@ onBeforeUnmount(() => {
         <button class="tool" :title="soundOn ? '关闭音效' : '开启音效'" @click="onToggleSound">
           {{ soundOn ? '有声' : '静音' }}
         </button>
+        <button class="tool brush-trigger" title="案头提笔朱批 (快捷键 B)" @click="onTriggerBrush">
+          提笔
+        </button>
         <RouterLink to="/settings" class="tool" title="设置与记录" @click="sfx.blip()">设置</RouterLink>
         <button
           class="tool index-btn" :aria-expanded="mobileOpen"
@@ -288,7 +297,9 @@ onBeforeUnmount(() => {
     <span>数据不出你的浏览器</span>
   </footer>
 
-  <InkRippleCanvas />
+  <InkFluid />
+  <TransitionVeil />
+  <VermilionBrush />
   <CompanionSage />
   <TalismanEgg />
   <BackToTop />
@@ -451,6 +462,7 @@ onBeforeUnmount(() => {
               border-color var(--dur-fast) var(--ease-out);
 }
 .tool:hover { background: transparent; color: var(--gold); border-color: var(--gold); }
+.tool.brush-trigger:hover { color: var(--vermilion, #b83b26); border-color: var(--vermilion, #b83b26); }
 .index-btn { display: none; }
 
 .theme-wrap { position: relative; }
