@@ -8,6 +8,7 @@ import DayunTimeline from '../components/DayunTimeline.vue'
 import DayunRiver from '../components/DayunRiver.vue'
 import DayunVoyage3D from '../components/DayunVoyage3D.vue'
 import ShareButton from '../components/ShareButton.vue'
+import VermilionSeal from '../components/VermilionSeal.vue'
 import RichText from '../components/RichText.vue'
 import BranchWheel from '../components/BranchWheel.vue'
 import { ELE_S } from '../lib/constants'
@@ -257,7 +258,10 @@ function lunarInfo(): string | null {
             <text x="120" y="112" text-anchor="middle" class="gauge-txt">百分位 {{ isFinite(percentile(result.tot)) ? percentile(result.tot).toFixed(1) + '%' : '…' }}</text>
           </svg>
           <div class="note">弧线越长 = 排名越靠前（左低右高）</div>
-          <ShareButton v-if="shareSpec" :spec="shareSpec" filename="tianji-chart.png" class="share-chart" />
+          <div class="chart-share-box">
+            <VermilionSeal text="天机阁藏" size="sm" shape="square" tip="钦天钤印" />
+            <ShareButton v-if="shareSpec" :spec="shareSpec" filename="tianji-chart.png" class="share-chart" />
+          </div>
         </div>
         <div class="card center-card">
           <h2>七维能力雷达</h2>
@@ -476,7 +480,14 @@ function lunarInfo(): string | null {
 .kong-note { margin-top: var(--sp-2); text-align: center; }
 .fav-lead { margin-top: var(--sp-3); }
 .fav-ele { margin-right: var(--sp-2); }
-.share-chart { margin-top: var(--sp-3); }
+.chart-share-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.share-chart { margin-top: 0; }
 .voyage-lead { margin: calc(var(--sp-1) * -1) 0 var(--sp-3); }
 .clear-history { margin-top: var(--sp-3); }
 </style>

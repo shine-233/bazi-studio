@@ -9,6 +9,7 @@ import { brightnessOf } from '../data/starBrightness'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 import ShareButton from '../components/ShareButton.vue'
+import VermilionSeal from '../components/VermilionSeal.vue'
 
 /** 主星亮度小字（庙旺得利平不陷）；查不到的星返回 null，标签自动隐藏 */
 function briOf(star: string, ganzhi: string) {
@@ -86,35 +87,91 @@ const RC: Array<[number, number]> = [
   [2, 0], [1, 0],
 ]
 
-const fangSet = ref<Set<number>>(new Set())
+const hovered = ref<number | null>(null)
+const activePalace = computed<number | null>(() => (hovered.value !== null ? hovered.value : sel.value))
+const isHoverPreview = computed(() => hovered.value !== null && hovered.value !== sel.value)
+
+function hoverPalace(i: number): void {
+  if (hovered.value === i) return
+  hovered.value = i
+  if (sel.value === null) sfx.tick()
+}
+
+function unhoverPalace(i: number): void {
+  if (hovered.value === i) hovered.value = null
+}
 
 function pickPalace(i: number): void {
   pick(i)
-  if (sel.value === null) {
-    fangSet.value = new Set()
-  } else {
-    fangSet.value = new Set([sel.value, (sel.value + 4) % 12, (sel.value + 8) % 12, (sel.value + 6) % 12])
-    sfx.pop()
+  if (sel.value !== null) {
+    sfx.chime(440, 0.4, 0.04)
   }
 }
 
-function isFang(i: number): boolean {
-  return fangSet.value.has(i)
+function palaceCenter(i: number): { x: number; y: number } {
+  const [r, c] = RC[i]!
+  return { x: c * 25 + 12.5, y: r * 25 + 12.5 }
 }
-/** 三方四正四宫中心的连线（百分比坐标） */
-const fangLines = computed(() => {
-  if (sel.value === null) return []
-  const pts = [...fangSet.value].map((i) => {
-    const [r, c] = RC[i]!
-    return [(c * 25 + 12.5) as number, (r * 25 + 12.5) as number] as [number, number]
-  })
-  const lines: Array<[number, number, number, number]> = []
-  for (let a = 0; a < pts.length; a++) {
-    for (let b = a + 1; b < pts.length; b++) {
-      lines.push([pts[a]![0]!, pts[a]![1]!, pts[b]![0]!, pts[b]![1]!])
-    }
+
+function isFang(i: number): boolean {
+  if (activePalace.value === null) return false
+  const p0 = activePalace.value
+  return i === p0 || i === (p0 + 6) % 12 || i === (p0 + 4) % 12 || i === (p0 + 8) % 12
+}
+
+interface AspectLine {
+  id: string
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  type: 'opposition' | 'trine' | 'harmonic'
+}
+
+interface AspectNode {
+  id: number
+  x: number
+  y: number
+  isPivot: boolean
+  isOpp: boolean
+}
+
+/** 三方四正星轨引力连线网络（对冲强轴 + 三合三角 + 翼线） */
+const aspectNetwork = computed<{ lines: AspectLine[]; nodes: AspectNode[] }>(() => {
+  if (activePalace.value === null) return { lines: [], nodes: [] }
+  const p0 = activePalace.value
+  const pOpp = (p0 + 6) % 12
+  const pTrine1 = (p0 + 4) % 12
+  const pTrine2 = (p0 + 8) % 12
+
+  const pts: Record<number, { x: number; y: number }> = {
+    [p0]: palaceCenter(p0),
+    [pOpp]: palaceCenter(pOpp),
+    [pTrine1]: palaceCenter(pTrine1),
+    [pTrine2]: palaceCenter(pTrine2),
   }
-  return lines
+
+  const lines: AspectLine[] = [
+    // 1. 对冲主轴线（直穿中心枢纽）
+    { id: `${p0}-${pOpp}`, x1: pts[p0]!.x, y1: pts[p0]!.y, x2: pts[pOpp]!.x, y2: pts[pOpp]!.y, type: 'opposition' },
+    // 2. 三合拱照三角
+    { id: `${p0}-${pTrine1}`, x1: pts[p0]!.x, y1: pts[p0]!.y, x2: pts[pTrine1]!.x, y2: pts[pTrine1]!.y, type: 'trine' },
+    { id: `${p0}-${pTrine2}`, x1: pts[p0]!.x, y1: pts[p0]!.y, x2: pts[pTrine2]!.x, y2: pts[pTrine2]!.y, type: 'trine' },
+    { id: `${pTrine1}-${pTrine2}`, x1: pts[pTrine1]!.x, y1: pts[pTrine1]!.y, x2: pts[pTrine2]!.x, y2: pts[pTrine2]!.y, type: 'harmonic' },
+    // 3. 对宫与三合的辅翼连线
+    { id: `${pTrine1}-${pOpp}`, x1: pts[pTrine1]!.x, y1: pts[pTrine1]!.y, x2: pts[pOpp]!.x, y2: pts[pOpp]!.y, type: 'harmonic' },
+    { id: `${pTrine2}-${pOpp}`, x1: pts[pTrine2]!.x, y1: pts[pTrine2]!.y, x2: pts[pOpp]!.x, y2: pts[pOpp]!.y, type: 'harmonic' },
+  ]
+
+  const nodes: AspectNode[] = [p0, pOpp, pTrine1, pTrine2].map((idx) => ({
+    id: idx,
+    x: pts[idx]!.x,
+    y: pts[idx]!.y,
+    isPivot: idx === p0,
+    isOpp: idx === pOpp,
+  }))
+
+  return { lines, nodes }
 })
 
 /** 当前虚岁是否落在大限区间内（如 '4-13'），用于高亮「正在走的十年」 */
@@ -247,10 +304,25 @@ function tapStar(st: string): void {
             v-for="(p, i) in zc.palaces"
             :key="i"
             class="palace"
-            :class="{ ming: p.index === zc.mingIndex, sel: sel === i, fang: isFang(i) && sel !== i }"
+            :class="{
+              ming: p.index === zc.mingIndex,
+              sel: sel === i,
+              fang: isFang(i) && activePalace !== i,
+              'aspect-pivot': activePalace === i,
+              'aspect-opp': activePalace !== null && (activePalace + 6) % 12 === i,
+            }"
           >
-            <!-- 覆盖整格的透明按钮：与星曜按钮是兄弟节点，不再出现交互元素嵌套 -->
-            <button type="button" class="palace-hit" :aria-label="`选${p.name}，连出三方四正`" @click="pickPalace(i)"></button>
+            <!-- 覆盖整格的透明按钮：与星曜按钮是兄弟节点，支持悬停与键盘探索 -->
+            <button
+              type="button"
+              class="palace-hit"
+              :aria-label="`选${p.name}，连出三方四正`"
+              @click="pickPalace(i)"
+              @mouseenter="hoverPalace(i)"
+              @mouseleave="unhoverPalace(i)"
+              @focus="hoverPalace(i)"
+              @blur="unhoverPalace(i)"
+            ></button>
             <span class="p-name">
               {{ p.name }}<i v-if="p.index === zc.mingIndex" class="ming-dot">命</i>
               <i v-if="zc.limits[p.index]" class="limit-tag" :class="{ now: inLimit(zc.limits[p.index]!) }">{{ zc.limits[p.index] }}</i>
@@ -267,16 +339,43 @@ function tapStar(st: string): void {
               <em v-if="p.extras.length > 4" class="more">+{{ p.extras.length - 4 }}</em>
             </span>
           </div>
-          <svg v-if="sel !== null" class="fang-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <!-- 星盘引力星轨连线网络 -->
+          <svg
+            v-if="activePalace !== null"
+            class="fang-lines"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <!-- 对冲与三方引力连线 -->
             <line
-              v-for="(l, li) in fangLines" :key="li"
-              :x1="l[0]" :y1="l[1]" :x2="l[2]" :y2="l[3]"
-              :style="{ animationDelay: `${li * 0.12}s` }"
+              v-for="(l, li) in aspectNetwork.lines"
+              :key="`line-${l.id}`"
+              :x1="l.x1"
+              :y1="l.y1"
+              :x2="l.x2"
+              :y2="l.y2"
+              class="aspect-line"
+              :class="[l.type, { preview: isHoverPreview }]"
+              :style="{ '--delay': `${li * 0.05}s` }"
             />
+            <!-- 枢纽节点星圈与金石标记 -->
+            <g
+              v-for="n in aspectNetwork.nodes"
+              :key="`node-${n.id}`"
+              class="aspect-node"
+              :class="{ pivot: n.isPivot, opp: n.isOpp }"
+            >
+              <circle :cx="n.x" :cy="n.y" :r="n.isPivot ? 2.5 : 1.8" class="node-ring" />
+              <circle :cx="n.x" :cy="n.y" :r="n.isPivot ? 1.0 : 0.7" class="node-dot" />
+            </g>
           </svg>
           <div class="center-info">
             <div class="ci-bazi">
               <div v-for="(pz, k) in pillars" :key="k">{{ pz }}</div>
+            </div>
+            <div class="ci-seal-row">
+              <VermilionSeal text="钦天鉴印" size="sm" shape="square" tip="钤印同参" />
             </div>
             <div class="note">四柱（八字）<br />与紫微同参</div>
           </div>
@@ -372,16 +471,82 @@ function tapStar(st: string): void {
   gap: var(--sp-2);
   position: relative;
 }
-/* 三方四正＝拿尺子在盘上画的四条虚线：画完停住，不再无限滚动 */
+/* 三方四正星轨引力连线网络 */
 .fang-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-.fang-lines line {
-  stroke: var(--gold);
-  stroke-width: 0.45;
-  stroke-dasharray: 2 1.6;
-  animation: line-draw var(--dur-med) var(--ease-out) both;
+.aspect-line {
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
-@keyframes line-draw { from { opacity: 0; } to { opacity: 1; } }
-.palace.fang { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--gold) 6%, var(--panel)); }
+/* 对冲经纬主轴（直通盘心） */
+.aspect-line.opposition {
+  stroke: color-mix(in srgb, var(--gold) 40%, var(--red));
+  stroke-width: 0.65;
+  stroke-dasharray: 2.8 1.4;
+  animation: line-draw-opp 0.32s var(--ease-out) both var(--delay, 0s);
+}
+/* 三合拱照翼线（黄金三角） */
+.aspect-line.trine {
+  stroke: var(--gold);
+  stroke-width: 0.48;
+  stroke-dasharray: 2 1.6;
+  animation: line-draw-trine 0.35s var(--ease-out) both var(--delay, 0s);
+}
+/* 辅翼照会 */
+.aspect-line.harmonic {
+  stroke: color-mix(in srgb, var(--gold) 48%, var(--line));
+  stroke-width: 0.34;
+  stroke-dasharray: 1.6 1.8;
+  animation: line-draw-trine 0.38s var(--ease-out) both var(--delay, 0s);
+}
+/* 悬停探索预览态 */
+.aspect-line.preview {
+  opacity: 0.65;
+}
+
+@keyframes line-draw-opp {
+  from { opacity: 0; stroke-dashoffset: 8; }
+  to { opacity: 1; stroke-dashoffset: 0; }
+}
+@keyframes line-draw-trine {
+  from { opacity: 0; stroke-dashoffset: 6; }
+  to { opacity: 1; stroke-dashoffset: 0; }
+}
+
+/* 枢纽节点星圈 */
+.aspect-node .node-ring {
+  fill: var(--panel);
+  stroke: var(--gold);
+  stroke-width: 0.4;
+  transition: r var(--dur-fast) var(--ease-out);
+}
+.aspect-node .node-dot {
+  fill: var(--gold);
+}
+.aspect-node.pivot .node-ring {
+  stroke: var(--teal);
+  stroke-width: 0.65;
+}
+.aspect-node.pivot .node-dot {
+  fill: var(--teal);
+}
+.aspect-node.opp .node-ring {
+  stroke: var(--red);
+  stroke-width: 0.55;
+}
+.aspect-node.opp .node-dot {
+  fill: var(--red);
+}
+
+.palace.fang {
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--line));
+  background: color-mix(in srgb, var(--gold) 7%, var(--panel));
+}
+.palace.aspect-pivot {
+  border-color: var(--teal);
+  outline: var(--rule-mid) solid var(--teal);
+}
+.palace.aspect-opp {
+  border-color: color-mix(in srgb, var(--red) 60%, var(--line));
+}
 .palace {
   position: relative;
   min-height: 108px;
@@ -608,6 +773,7 @@ function tapStar(st: string): void {
   background: var(--inset);
 }
 .ci-bazi { display: flex; gap: var(--sp-4); font-family: var(--display); font-size: var(--fs-h2); color: var(--fg); }
+.ci-seal-row { margin: 2px 0; }
 .gold-t2 { color: var(--gold); }
 
 .pop-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
@@ -621,7 +787,7 @@ function tapStar(st: string): void {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fang-lines line, .star-hello { animation: none; }
+  .aspect-line, .star-hello { animation: none; }
   .pop-enter-active { transition: none; }
 }
 </style>

@@ -1,4 +1,10 @@
-﻿/** 8-bit 音效：WebAudio 实时合成，零音频素材，状态存 localStorage */
+/**
+ * 物性音效合成器 (Acoustic Materiality Synthesizer)
+ * 纯 Web Audio API 物理建模实时合成，零外部音频文件，零依赖。
+ * 声音涵盖：青铜钱币相击、竹签筒摇晃摩擦、木制杯筊落地弹跳、大钟/颂钵长鸣、朱砂印章盖落。
+ * 状态持久化于 localStorage ('bs-sound')。
+ */
+
 let ctx: AudioContext | null = null
 
 export function isSoundOn(): boolean {
@@ -14,14 +20,17 @@ export function toggleSound(): boolean {
   try {
     localStorage.setItem('bs-sound', next ? 'on' : 'off')
   } catch { /* noop */ }
-  if (next) tone(880, 0.05, 'square', 0.03)
+  if (next) sfx.chime(880, 0.2, 0.04)
   return next
 }
 
 function ac(): AudioContext | null {
   if (!isSoundOn()) return null
   try {
-    if (!ctx) ctx = new AudioContext()
+    if (typeof window === 'undefined') return null
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioCtx) return null
+    if (!ctx) ctx = new AudioCtx()
     if (ctx.state === 'suspended') void ctx.resume()
     return ctx
   } catch {
@@ -29,54 +38,354 @@ function ac(): AudioContext | null {
   }
 }
 
-function tone(freq: number, dur: number, type: OscillatorType = 'square', vol = 0.04, slideTo?: number, delay = 0): void {
+/** 铜钱撞击：青铜的高频非谐波共振簇与微小金属摩擦 */
+function playCoinClash(vol = 0.07): void {
   const c = ac()
   if (!c) return
-  const t0 = c.currentTime + delay
-  const osc = c.createOscillator()
-  const gain = c.createGain()
-  osc.type = type
-  osc.frequency.setValueAtTime(freq, t0)
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur)
-  gain.gain.setValueAtTime(vol, t0)
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
-  osc.connect(gain).connect(c.destination)
-  osc.start(t0)
-  osc.stop(t0 + dur + 0.02)
+
+  // 模拟2-3枚钱币翻滚相撞的微小时间差 (0ms, 28ms, 52ms)
+  const clashes = [0, 0.026, 0.052]
+  clashes.forEach((delay, idx) => {
+    const t0 = c.currentTime + delay
+    const subVol = vol * (1 - idx * 0.28)
+
+    // 金属高频共振分量 (青铜合金的典型非谐频比)
+    const freqs = [2420 + Math.random() * 120, 3860 + Math.random() * 180, 5420 + Math.random() * 240, 7150]
+    freqs.forEach((f, fi) => {
+      const osc = c.createOscillator()
+      const gain = c.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(f, t0)
+      // 频率随震动极轻微下落
+      osc.frequency.exponentialRampToValueAtTime(f * 0.96, t0 + 0.07)
+
+      const fVol = subVol * (0.05 / (fi + 1))
+      gain.gain.setValueAtTime(fVol, t0)
+      gain.gain.exponentialRampToValueAtTime(0.00001, t0 + 0.065 + fi * 0.015)
+
+      osc.connect(gain).connect(c.destination)
+      osc.start(t0)
+      osc.stop(t0 + 0.1)
+    })
+
+    // 敲击瞬间的细微金属杂音
+    const dur = 0.012
+    const len = Math.floor(c.sampleRate * dur)
+    const buf = c.createBuffer(1, len, c.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len)
+    const src = c.createBufferSource()
+    src.buffer = buf
+
+    const filter = c.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = 4200
+    filter.Q.value = 4.0
+
+    const nGain = c.createGain()
+    nGain.gain.setValueAtTime(subVol * 0.35, t0)
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    src.connect(filter).connect(nGain).connect(c.destination)
+    src.start(t0)
+  })
 }
 
-function noise(dur: number, vol = 0.03): void {
+/** 竹签筒摇动：多根竹签在筒内撞击摩擦的沙沙脆响 */
+function playBambooRattle(intensity = 1): void {
   const c = ac()
   if (!c) return
+
+  const count = Math.min(5, Math.max(2, Math.round(3 * intensity)))
+  for (let i = 0; i < count; i++) {
+    const delay = i * (0.022 + Math.random() * 0.028)
+    const t0 = c.currentTime + delay
+
+    // 竹身固有共鸣音 (木性空腔 600-1100Hz)
+    const freq = 650 + Math.random() * 550
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(freq, t0)
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.7, t0 + 0.04)
+
+    gain.gain.setValueAtTime(0.035 * intensity, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.038)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + 0.045)
+
+    // 竹片相互擦挂的高频白噪冲激
+    const dur = 0.025
+    const len = Math.floor(c.sampleRate * dur)
+    const buf = c.createBuffer(1, len, c.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let j = 0; j < len; j++) data[j] = (Math.random() * 2 - 1) * (1 - j / len)
+    const src = c.createBufferSource()
+    src.buffer = buf
+
+    const filter = c.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = 1600 + Math.random() * 900
+    filter.Q.value = 2.5
+
+    const nGain = c.createGain()
+    nGain.gain.setValueAtTime(0.045 * intensity, t0)
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    src.connect(filter).connect(nGain).connect(c.destination)
+    src.start(t0)
+  }
+}
+
+/** 木杯筊落地：硬木掷地第一击 + 微小二次弹跳 */
+function playWoodClack(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+
+  // 主撞击与弹跳时间
+  const impacts = [
+    { delay: 0, v: vol, f: 190, clickF: 1100, dur: 0.08 },
+    { delay: 0.048, v: vol * 0.42, f: 230, clickF: 1300, dur: 0.05 },
+  ]
+
+  impacts.forEach(({ delay, v, f, clickF, dur }) => {
+    const t0 = c.currentTime + delay
+
+    // 木质体感低音 (沉实厚重)
+    const bodyOsc = c.createOscillator()
+    const bodyGain = c.createGain()
+    bodyOsc.type = 'triangle'
+    bodyOsc.frequency.setValueAtTime(f, t0)
+    bodyOsc.frequency.exponentialRampToValueAtTime(f * 0.55, t0 + dur)
+
+    bodyGain.gain.setValueAtTime(v, t0)
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    bodyOsc.connect(bodyGain).connect(c.destination)
+    bodyOsc.start(t0)
+    bodyOsc.stop(t0 + dur + 0.01)
+
+    // 边缘敲击瞬态高频
+    const clickOsc = c.createOscillator()
+    const clickGain = c.createGain()
+    clickOsc.type = 'sine'
+    clickOsc.frequency.setValueAtTime(clickF, t0)
+    clickOsc.frequency.exponentialRampToValueAtTime(200, t0 + 0.025)
+
+    clickGain.gain.setValueAtTime(v * 0.5, t0)
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.025)
+
+    clickOsc.connect(clickGain).connect(c.destination)
+    clickOsc.start(t0)
+    clickOsc.stop(t0 + 0.03)
+  })
+}
+
+/** 颂钵/禅钟鸣响：具有双耳拍频与纯净泛音的长衰减音 */
+function playChime(freq = 280, dur = 2.0, vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 基频与带微小频差的同度音（产生沉静的自然拍频）
+  const osc1 = c.createOscillator()
+  const osc2 = c.createOscillator()
+  const gain = c.createGain()
+
+  osc1.type = 'sine'
+  osc2.type = 'sine'
+  osc1.frequency.setValueAtTime(freq, t0)
+  osc2.frequency.setValueAtTime(freq + 1.2, t0) // 1.2Hz 自然低频波动
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.015) // 极短的软起振
+  gain.gain.exponentialRampToValueAtTime(0.00001, t0 + dur)
+
+  osc1.connect(gain).connect(c.destination)
+  osc2.connect(gain).connect(c.destination)
+  osc1.start(t0)
+  osc2.start(t0)
+  osc1.stop(t0 + dur)
+  osc2.stop(t0 + dur)
+
+  // 金属泛音 1 (2.76倍频) 与 泛音 2 (5.4倍频)
+  const overtone1 = c.createOscillator()
+  const oGain1 = c.createGain()
+  overtone1.type = 'sine'
+  overtone1.frequency.setValueAtTime(freq * 2.76, t0)
+  oGain1.gain.setValueAtTime(vol * 0.3, t0)
+  oGain1.gain.exponentialRampToValueAtTime(0.00001, t0 + dur * 0.65)
+  overtone1.connect(oGain1).connect(c.destination)
+  overtone1.start(t0)
+  overtone1.stop(t0 + dur * 0.7)
+}
+
+/** 朱砂盖印：实木/石印章按在宣纸毛毡上的沉稳噗印声 */
+function playSealStamp(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 纸张纤维受压的低频空气阻尼感
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(110, t0)
+  osc.frequency.exponentialRampToValueAtTime(36, t0 + 0.08)
+
+  gain.gain.setValueAtTime(vol, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.1)
+
+  // 极柔和的纸纤维微摩擦
+  const dur = 0.035
   const len = Math.floor(c.sampleRate * dur)
   const buf = c.createBuffer(1, len, c.sampleRate)
   const data = buf.getChannelData(0)
   for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len)
   const src = c.createBufferSource()
-  const gain = c.createGain()
-  gain.gain.value = vol
   src.buffer = buf
-  src.connect(gain).connect(c.destination)
-  src.start()
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.value = 450
+
+  const nGain = c.createGain()
+  nGain.gain.setValueAtTime(vol * 0.45, t0)
+  nGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(nGain).connect(c.destination)
+  src.start(t0)
 }
 
+/** 宣纸轻翻声 */
+function playPageFlip(): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.06
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    // 缓起缓收的扫动包络
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (Math.random() * 2 - 1) * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(900, t0)
+  filter.frequency.linearRampToValueAtTime(1800, t0 + dur)
+  filter.Q.value = 1.2
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(0.032, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 玉片/轻音 */
+function playJade(freq = 1046, vol = 0.035): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(freq, t0)
+  gain.gain.setValueAtTime(vol, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16)
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.18)
+}
+
+/**
+ * 完整物性音效表：
+ * 既提供专门的物理动作（coinClash、bambooRattle、woodClack、chime、sealStamp），
+ * 又全面无损升级旧式 UI 触发接口（flip、ding、blip、pop、toggle、gong、tick、knock），
+ * 确保全站每一个交互细节都沉浸在古典物性氛围中。
+ */
 export const sfx = {
-  flip(): void { tone(520, 0.09, 'square', 0.04, 880) },
+  // === 物理建模合成 ===
+  /** 铜钱相击 (六爻摇卦、金钱掷卜) */
+  coinClash(vol = 0.07): void { playCoinClash(vol) },
+
+  /** 竹签筒摇动摩擦 (抽签摇签) */
+  bambooRattle(intensity = 1): void { playBambooRattle(intensity) },
+
+  /** 木质杯筊落地弹跳 (掷筊) */
+  woodClack(vol = 0.08): void { playWoodClack(vol) },
+
+  /** 颂钵/晨钟清越鸣响 (解卦开盘、定乾坤) */
+  chime(freq = 280, dur = 2.0, vol = 0.06): void { playChime(freq, dur, vol) },
+
+  /** 朱砂盖印 (册页印记、落款) */
+  sealStamp(vol = 0.08): void { playSealStamp(vol) },
+
+  // === 经典接口物性化升级 ===
+  /** 翻书折页 */
+  flip(): void { playPageFlip() },
+
+  /** 磬玉清脆 */
   ding(): void {
-    tone(660, 0.09); tone(880, 0.09, 'square', 0.04, undefined, 0.09); tone(1320, 0.14, 'square', 0.04, undefined, 0.18)
+    playJade(880, 0.04)
+    setTimeout(() => playJade(1320, 0.03), 80)
   },
-  blip(): void { tone(980, 0.05, 'square', 0.03) },
-  pop(): void { tone(300, 0.12, 'triangle', 0.05, 720) },
-  toggle(): void { tone(440, 0.06, 'square', 0.035, 330) },
-  gong(): void {
-    tone(196, 0.9, 'sine', 0.06, 180)
-    tone(392, 0.7, 'sine', 0.03, 370, 0.02)
-    noise(0.3, 0.02)
+
+  /** 细微墨滴 / 节点按压 */
+  blip(): void { playJade(1174, 0.025) },
+
+  /** 水滴入水 / 气泡 */
+  pop(): void {
+    const c = ac()
+    if (!c) return
+    const t0 = c.currentTime
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(320, t0)
+    osc.frequency.exponentialRampToValueAtTime(680, t0 + 0.07)
+    gain.gain.setValueAtTime(0.04, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + 0.08)
   },
-  tick(): void { tone(1400 + Math.random() * 500, 0.018, 'square', 0.008) },
-  knock(): void {
-    tone(170, 0.09, 'triangle', 0.09, 110)
-    noise(0.06, 0.05)
-    tone(340, 0.04, 'square', 0.02, undefined, 0.01)
+
+  /** 开关拨动 (木构机巧) */
+  toggle(): void {
+    playJade(587, 0.03)
   },
+
+  /** 大磬大钟定乾坤 */
+  gong(): void { playChime(216, 2.4, 0.075) },
+
+  /** 尺规/微刻度指针轻跳 */
+  tick(): void {
+    const c = ac()
+    if (!c) return
+    const t0 = c.currentTime
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(1400 + Math.random() * 400, t0)
+    gain.gain.setValueAtTime(0.012, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.016)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + 0.02)
+  },
+
+  /** 轻叩木门 / 筊木轻碰 */
+  knock(): void { playWoodClack(0.06) },
 }

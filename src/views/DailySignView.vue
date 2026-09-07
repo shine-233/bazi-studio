@@ -6,6 +6,7 @@ import { ALL_SIGNS, drawSign, hashStr, todayKey, TIER_STYLE, type Sign } from '.
 import { addRecord } from '../lib/records'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
+import VermilionSeal from '../components/VermilionSeal.vue'
 
 const dateKey = todayKey()
 const todaySign = drawSign(dateKey)
@@ -94,13 +95,88 @@ const sealBars = computed(() => {
   return bars
 })
 
+// 签筒交互拖拽微物理
+const isDraggingTube = ref(false)
+const tubeDragX = ref(0)
+const tubeTilt = ref(0)
+let lastDragX = 0
+let lastDir = 0
+let shakeCount = 0
+let dragStartX = 0
+
+function onTubePointerDown(e: PointerEvent): void {
+  if (shaking.value || revealed.value) return
+  isDraggingTube.value = true
+  dragStartX = e.clientX
+  lastDragX = e.clientX
+  tubeDragX.value = 0
+  tubeTilt.value = 0
+  lastDir = 0
+  shakeCount = 0
+  ;(e.target as HTMLElement)?.setPointerCapture?.(e.pointerId)
+}
+
+function onTubePointerMove(e: PointerEvent): void {
+  if (!isDraggingTube.value || shaking.value) return
+  const dx = e.clientX - dragStartX
+  tubeDragX.value = Math.max(-42, Math.min(42, dx * 0.45))
+  tubeTilt.value = Math.max(-18, Math.min(18, dx * 0.25))
+
+  const delta = e.clientX - lastDragX
+  const currentDir = delta > 2 ? 1 : delta < -2 ? -1 : 0
+
+  if (currentDir !== 0 && currentDir !== lastDir && Math.abs(delta) > 4) {
+    shakeCount++
+    sfx.bambooRattle(0.75 + Math.min(0.5, Math.abs(delta) / 25))
+    lastDir = currentDir
+
+    // 连续左右摇晃3次以上自动脱出飞签
+    if (shakeCount >= 3) {
+      isDraggingTube.value = false
+      tubeDragX.value = 0
+      tubeTilt.value = 0
+      try {
+        ;(e.target as HTMLElement)?.releasePointerCapture?.(e.pointerId)
+      } catch { /* noop */ }
+      shakeTube()
+      return
+    }
+  }
+  lastDragX = e.clientX
+}
+
+function onTubePointerUp(e: PointerEvent): void {
+  if (!isDraggingTube.value) return
+  isDraggingTube.value = false
+  try {
+    ;(e.target as HTMLElement)?.releasePointerCapture?.(e.pointerId)
+  } catch { /* noop */ }
+  const count = shakeCount
+  tubeDragX.value = 0
+  tubeTilt.value = 0
+  if (count >= 2) {
+    shakeTube()
+  }
+}
+
+function onTubePointerCancel(): void {
+  isDraggingTube.value = false
+  tubeDragX.value = 0
+  tubeTilt.value = 0
+}
+
 function shakeTube(): void {
   if (shaking.value || revealed.value) return
   shaking.value = true
-  sfx.tick()
+  sfx.bambooRattle(1.2)
+
+  // 摇签过程中的两次竹签清脆碰撞声
+  window.setTimeout(() => sfx.bambooRattle(0.9), 280)
+  window.setTimeout(() => sfx.bambooRattle(1.15), 580)
+
   window.setTimeout(() => {
     stickFly.value = true
-    sfx.pop()
+    sfx.woodClack(0.04)
     window.setTimeout(() => {
       shaking.value = false
       stickFly.value = false
@@ -109,7 +185,7 @@ function shakeTube(): void {
       pickKind.value = 'random'
       markCollected(shown.value.no)
       revealed.value = true
-      sfx.ding()
+      sfx.chime(330, 1.8, 0.05)
       history.value.unshift({ sign: shown.value, q: question.value.trim(), ts: Date.now() })
       if (history.value.length > 6) history.value.pop()
       addRecord({
@@ -193,15 +269,46 @@ function reshuffle(): void {
         <input v-model="question" type="text" maxlength="30" placeholder="如：要不要答应那次调动" />
       </div>
 
-      <!-- 签筒 -->
+      <!-- 签筒：支持指针横向拖拽摇晃微物理与直接点按 -->
       <div v-if="!revealed" class="stage">
-        <div class="tube-wrap" :class="{ shaking }">
-          <div class="tube">
-            <i v-for="n in 12" :key="n" class="stick" :style="{ '--r': (n - 6) * 4 + 'deg', '--h': 54 + ((n * 37) % 22) + 'px', '--n': n }"></i>
-            <div class="band">雲鶴</div>
+        <div
+          class="tube-stage-box"
+          :class="{ dragging: isDraggingTube, shaking }"
+          role="button"
+          tabindex="0"
+          aria-label="拖拽左右摇晃竹筒，或点击下方按钮摇签"
+          @pointerdown="onTubePointerDown"
+          @pointermove="onTubePointerMove"
+          @pointerup="onTubePointerUp"
+          @pointercancel="onTubePointerCancel"
+          @keydown.enter.prevent="shakeTube()"
+          @keydown.space.prevent="shakeTube()"
+        >
+          <div
+            class="tube-wrap"
+            :class="{ shaking, dragging: isDraggingTube }"
+            :style="isDraggingTube ? { transform: `translateX(${tubeDragX}px) rotate(${tubeTilt}deg)` } : undefined"
+          >
+            <div class="tube">
+              <i
+                v-for="n in 12" :key="n"
+                class="stick"
+                :style="{
+                  '--r': (n - 6) * 4 + (isDraggingTube ? tubeTilt * 0.4 : 0) + 'deg',
+                  '--h': 54 + ((n * 37) % 22) + 'px',
+                  '--n': n
+                }"
+              ></i>
+              <div class="band">雲鶴</div>
+            </div>
+          </div>
+          <div v-if="stickFly" class="flying-stick"></div>
+          <div class="tube-drag-hint">
+            <span v-if="!shaking && !isDraggingTube">按住签筒左右摇晃 · 亦可直接点按</span>
+            <span v-else-if="isDraggingTube" class="shaking-prompt">倾斜摇晃中…</span>
+            <span v-else class="shaking-prompt">竹签跃动…</span>
           </div>
         </div>
-        <div v-if="stickFly" class="flying-stick"></div>
         <div class="actions">
           <button class="big-btn" :disabled="shaking" @click="shakeTube()">
             {{ shaking ? '摇簽中…' : '☯ 摇一支随手签' }}
@@ -230,6 +337,9 @@ function reshuffle(): void {
           <div class="dd">
             <span class="do"><b>宜</b>{{ shown.doText }}</span>
             <span class="dont"><b>忌</b>{{ shown.dontText }}</span>
+          </div>
+          <div class="sign-seal-footer">
+            <VermilionSeal text="天工妙算" size="sm" shape="square" tip="钤印留念" />
           </div>
         </article>
         <div class="actions">
@@ -377,7 +487,39 @@ function reshuffle(): void {
 .q-row { max-width: 420px; }
 
 .stage { text-align: center; position: relative; }
-.tube-wrap { height: 150px; display: flex; align-items: flex-end; justify-content: center; margin-top: var(--sp-3); }
+.tube-stage-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-sm);
+  border: 1px dashed transparent;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.tube-stage-box:hover {
+  border-color: color-mix(in srgb, var(--gold) 35%, var(--line));
+  background: color-mix(in srgb, var(--gold) 3%, transparent);
+}
+.tube-stage-box.dragging {
+  cursor: grabbing;
+  border-color: var(--gold);
+}
+.tube-stage-box:focus-visible {
+  outline: var(--rule-mid) solid var(--gold);
+  outline-offset: 4px;
+}
+.tube-drag-hint {
+  font-size: var(--fs-note);
+  color: var(--dim);
+  margin-top: var(--sp-2);
+  min-height: 1.4em;
+}
+.shaking-prompt { color: var(--gold); font-weight: 700; }
+.tube-wrap { height: 150px; display: flex; align-items: flex-end; justify-content: center; margin-top: var(--sp-1); transition: transform 0.15s var(--ease-out); }
+.tube-wrap.dragging { transition: none; }
 /* 签筒＝墨线勾的一只竹筒：筒身一色，筒口一道横线交代圆口。
    原来是两层渐变叠出的塑料光泽，外加 inset 0 6px 14px 与 0 14px 30px 双层投影。
    筒身用 --panel-2 而不是 --wood：--wood 是五行「木」那一支的色（绿，
@@ -505,6 +647,12 @@ function reshuffle(): void {
 .asked { margin-top: var(--sp-2); }
 
 .dd { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-4); }
+.sign-seal-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+}
 
 .album-wrap { margin-top: var(--sp-2); }
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; min-width: 480px; }

@@ -6,6 +6,7 @@ import { Lunar } from 'lunar-javascript'
 import { addRecord } from '../lib/records'
 import { ELE_B } from '../lib/constants'
 import { sfx } from '../lib/sfx'
+import VermilionSeal from '../components/VermilionSeal.vue'
 
 type Phase = 'ready' | 'casting' | 'done'
 
@@ -39,7 +40,7 @@ function castOnce(): void {
   let backs = 0
   for (let i = 0; i < 3; i++) if (Math.random() < 0.5) backs++
   tosses.value.push(backs)
-  sfx.pop()
+  sfx.coinClash(0.08)
 }
 
 function startCast(): void {
@@ -236,6 +237,9 @@ const libRows = computed(() => {
           <b class="meter-val" :data-c="verdict.v.conclusion">{{ verdict.v.conclusion }}</b>
         </div>
         <p class="note">以上是把传统断卦的路数翻译成白话，图个参考。真要决断大事，请多问几个人、多想几天。</p>
+        <div class="verdict-seal-row">
+          <VermilionSeal text="易筮定断" size="sm" shape="square" tip="钤印定断" />
+        </div>
       </section>
     </template>
 
@@ -457,6 +461,11 @@ const libRows = computed(() => {
 
 /* 断语卡：朱线压顶交代"这是结论"，原来是一圈 --card-glow 的描边 */
 .verdict-card { border-top: var(--rule-head) solid var(--gold); }
+.verdict-seal-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--sp-3);
+}
 .verdict-text { font-size: var(--fs-body); line-height: var(--lh-loose); margin-bottom: var(--sp-3); }
 .phrases { list-style: none; }
 .phrases li {
