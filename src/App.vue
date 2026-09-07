@@ -14,6 +14,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import Palette from './components/Palette.vue'
 import BackToTop from './components/BackToTop.vue'
+import InkRippleCanvas from './components/InkRippleCanvas.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
@@ -267,6 +268,7 @@ onBeforeUnmount(() => {
     <span>数据不出你的浏览器</span>
   </footer>
 
+  <InkRippleCanvas />
   <BackToTop />
 </template>
 

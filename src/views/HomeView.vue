@@ -165,9 +165,30 @@ function dimmed(e: Element): boolean {
   if (!h) return false
   return e !== h && e !== shengTarget(h) && e !== keTarget(h)
 }
+const ELE_TONES: Record<Element, 'gong' | 'shang' | 'jiao' | 'zhi' | 'yu'> = {
+  木: 'jiao',
+  火: 'zhi',
+  土: 'gong',
+  金: 'shang',
+  水: 'yu',
+}
+
+const TONE_NAMES: Record<Element, string> = {
+  木: '角音·木气条达',
+  火: '徵音·火华上炎',
+  土: '宫音·土德敦厚',
+  金: '商音·金风肃杀',
+  水: '羽音·水润就下',
+}
+
 function pick(e: Element): void {
-  hoverEle.value = hoverEle.value === e ? null : e
-  sfx.blip()
+  if (hoverEle.value === e) {
+    hoverEle.value = null
+    sfx.blip()
+  } else {
+    hoverEle.value = e
+    sfx.pentatonic(ELE_TONES[e])
+  }
 }
 </script>
 
@@ -255,15 +276,31 @@ function pick(e: Element): void {
         <h2>五行生克</h2>
         <div class="wx-wrap">
           <svg class="wx-svg" viewBox="0 0 244 212" role="img" aria-label="五行生克五角图">
+            <defs>
+              <marker id="arrow-s" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M 0 1 L 5 3 L 0 5 z" fill="var(--gold)" />
+              </marker>
+              <marker id="arrow-k" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M 0 1 L 5 3 L 0 5 z" fill="var(--red)" />
+              </marker>
+            </defs>
             <path
               v-for="p in SHENG_CYCLE" :key="'s' + p[0]"
               :d="seg(p[0], p[1])" class="arc-s"
-              :class="{ off: hoverEle !== null && p[0] !== hoverEle }"
+              :class="{
+                off: hoverEle !== null && p[0] !== hoverEle && p[1] !== hoverEle,
+                active: hoverEle === p[0],
+              }"
+              :marker-end="hoverEle === p[0] ? 'url(#arrow-s)' : undefined"
             />
             <path
               v-for="p in KE_CYCLE" :key="'k' + p[0]"
               :d="seg(p[0], p[1])" class="arc-k"
-              :class="{ off: hoverEle !== null && p[0] !== hoverEle }"
+              :class="{
+                off: hoverEle !== null && p[0] !== hoverEle && p[1] !== hoverEle,
+                active: hoverEle === p[0],
+              }"
+              :marker-end="hoverEle === p[0] ? 'url(#arrow-k)' : undefined"
             />
           </svg>
           <button
@@ -276,9 +313,10 @@ function pick(e: Element): void {
           <template v-if="hoverEle">
             <b :class="`ele-${hoverEle}`">{{ hoverEle }}</b>
             生 <b :class="`ele-${shengTarget(hoverEle)}`">{{ shengTarget(hoverEle) }}</b>，
-            克 <b :class="`ele-${keTarget(hoverEle)}`">{{ keTarget(hoverEle) }}</b>——点别的字换一个看
+            克 <b :class="`ele-${keTarget(hoverEle)}`">{{ keTarget(hoverEle) }}</b>
+            <span class="wx-tone">（{{ TONE_NAMES[hoverEle] }}）</span>——点别的字换一个看
           </template>
-          <template v-else>实线是相生，虚线是相克。点任意一个字，只留它的两条关系。</template>
+          <template v-else>实线为相生，虚线为相克。点任意行字听古乐五音共鸣，看生气流转。</template>
         </p>
       </section>
       <section v-reveal="60" class="card compass-block">
@@ -498,25 +536,56 @@ a.palace:hover .p-glyph { color: var(--gold); }
 .arc-s { fill: none; stroke: var(--gold); stroke-width: 1.4; transition: opacity var(--dur-fast) var(--ease-out); }
 .arc-k { fill: none; stroke: var(--dim); stroke-width: 1; stroke-dasharray: 4 4; transition: opacity var(--dur-fast) var(--ease-out); }
 .arc-s.off, .arc-k.off { opacity: 0.16; }
+
+.arc-s.active {
+  stroke: var(--gold);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 3;
+  animation: shengFlow 1.2s linear infinite;
+  opacity: 1;
+}
+@keyframes shengFlow {
+  to { stroke-dashoffset: -18; }
+}
+
+.arc-k.active {
+  stroke: var(--red);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  animation: keFlow 1.6s linear infinite;
+  opacity: 1;
+}
+@keyframes keFlow {
+  to { stroke-dashoffset: -16; }
+}
+
 /* 五行字：靠字号和颜色站住，不套圆底徽章 */
 .wx-node {
   position: absolute;
   transform: translate(-50%, -50%);
   background: var(--panel);
-  border: 0;
-  border-radius: 0;
-  padding: 2px 5px;
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--r-sm);
+  padding: 2px 6px;
   min-height: 0;
   font-family: var(--display);
   font-size: var(--fs-glyph);
   font-weight: 700;
   letter-spacing: normal;
-  transition: opacity var(--dur-fast) var(--ease-out);
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.wx-node:hover { background: var(--panel); }
-.wx-node.off { opacity: 0.3; }
-.wx-node.on { text-decoration: underline; text-decoration-thickness: var(--rule-mid); text-underline-offset: 4px; }
+.wx-node:hover {
+  background: color-mix(in srgb, var(--gold) 8%, var(--panel));
+  border-color: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.wx-node.off { opacity: 0.25; }
+.wx-node.on {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+}
 .wx-note { margin-top: var(--sp-3); }
+.wx-tone { color: var(--gold); margin-left: 4px; font-weight: 500; }
 
 /* ---- 窄屏 ---- */
 /* 4×4 命盘在手机上每格只剩 80px，字挤成一团。这里改成两列，

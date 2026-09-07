@@ -89,6 +89,14 @@ function pickManual(n: number): void {
   }
 }
 
+function toggleYao(pos: number): void {
+  if (tosses.value.length < 6) return
+  const curVal = tosses.value[pos] ?? 1
+  const NEXT: Record<number, number> = { 1: 3, 3: 2, 2: 0, 0: 1 }
+  tosses.value[pos] = NEXT[curVal] ?? 1
+  sfx.coinClash(0.065)
+}
+
 function reset(): void {
   if (timer !== null) window.clearInterval(timer)
   timer = null
@@ -199,18 +207,25 @@ const libRows = computed(() => {
       <section v-reveal="0" class="card">
         <h2>装卦盘</h2>
         <div class="board-head">
-          <span class="tag gold">本卦 {{ chart.name }}</span>
-          <span v-if="chart.changedName" class="tag red">变卦 {{ chart.changedName }}</span>
+          <span class="tag gold">本卦 · {{ chart.name }}</span>
+          <span v-if="chart.changedName" class="tag red">之卦 · {{ chart.changedName }}</span>
           <span class="tag">{{ chart.palace }} · {{ chart.seqRole }}</span>
           <span class="tag">旬空 {{ chart.xunkong.join('、') }}</span>
+          <span class="tag interactive-tag">点爻发动/变卦</span>
         </div>
         <transition-group name="row-in" tag="div" class="gua-board">
           <div
             v-for="l in [...chart.lines].reverse()"
             :key="l.pos"
-            class="gua-row"
-            :class="{ hit: l.liuqin === verdict.v.liuqin }"
+            class="gua-row interactive-row"
+            :class="{ hit: l.liuqin === verdict.v.liuqin, 'has-changed': chart.changedName }"
             :style="{ '--i': 6 - l.pos }"
+            role="button"
+            tabindex="0"
+            :title="`第${l.pos}爻：点按切换动静与阴阳`"
+            @click="toggleYao(l.pos - 1)"
+            @keydown.enter.prevent="toggleYao(l.pos - 1)"
+            @keydown.space.prevent="toggleYao(l.pos - 1)"
           >
             <span class="beast">{{ l.beast }}</span>
             <span class="lq">{{ l.liuqin }}</span>
@@ -220,9 +235,15 @@ const libRows = computed(() => {
               <sup v-if="l.moving" class="mk">{{ l.mark }}</sup>
             </span>
             <span class="sy" :class="{ on: l.shiYing }">{{ l.shiYing ?? '' }}</span>
+            <span v-if="chart.changedName" class="zhi-cell">
+              <i class="zhi-arrow">➔</i>
+              <span class="yao zhi-yao" :class="{ yang: (l.changedBit ?? l.bit) === 1, changed: l.moving }">
+                <i></i><i v-if="(l.changedBit ?? l.bit) === 0"></i>
+              </span>
+            </span>
           </div>
         </transition-group>
-        <p class="note">上为第六爻、下为初爻。○ 为老阳动、× 为老阴动；「世」是你，「应」是对方或所问之事的另一端。</p>
+        <p class="note">上为第六爻、下为初爻。○ 为老阳动、× 为老阴动；点按任意爻线可直接设为发动漫爻，实时推演之卦与用神变化。</p>
       </section>
 
       <section class="card verdict-card">
@@ -371,6 +392,41 @@ const libRows = computed(() => {
   border-radius: var(--r-sm);
   background: var(--inset);
   font-size: var(--fs-sub);
+}
+.gua-row.has-changed {
+  grid-template-columns: 3.2em 3.2em 4.6em 1fr 2.4em auto;
+}
+.interactive-row {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.interactive-row:hover {
+  background: color-mix(in srgb, var(--gold) 10%, var(--inset));
+}
+.interactive-row:focus-visible {
+  outline: var(--rule-hair) solid var(--gold);
+  outline-offset: 1px;
+}
+.interactive-tag {
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--line)) !important;
+  color: var(--gold) !important;
+  background: color-mix(in srgb, var(--gold) 8%, transparent) !important;
+}
+.zhi-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: var(--rule-hair) dashed var(--line);
+}
+.zhi-arrow {
+  font-style: normal;
+  color: var(--dim);
+  font-size: 11px;
+}
+.zhi-yao.changed i {
+  background: var(--vermilion, var(--red));
 }
 /* 用神那一行：朱底朱线压左，原来底色写的是已经透明的 var(--glow) */
 .gua-row.hit {

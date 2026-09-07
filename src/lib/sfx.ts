@@ -388,4 +388,16 @@ export const sfx = {
 
   /** 轻叩木门 / 筊木轻碰 */
   knock(): void { playWoodClack(0.06) },
+
+  /** 中国古乐五声音阶（宫、商、角、徵、羽）共鸣 */
+  pentatonic(note: 'gong' | 'shang' | 'jiao' | 'zhi' | 'yu', vol = 0.05): void {
+    const freqs: Record<'gong' | 'shang' | 'jiao' | 'zhi' | 'yu', number> = {
+      gong: 261.63, // 宫 · 土
+      shang: 293.66, // 商 · 金
+      jiao: 329.63, // 角 · 木
+      zhi: 392.00, // 徵 · 火
+      yu: 440.00, // 羽 · 水
+    }
+    playChime(freqs[note] ?? 261.63, 1.3, vol)
+  },
 }
