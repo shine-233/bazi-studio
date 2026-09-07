@@ -126,6 +126,10 @@ function inLimit(range: string): boolean {
   return age >= (a ?? 0) && age <= (b ?? 0)
 }
 
+/** 星曜分类 → 标签类名。两处消费：详情面板直接当全局 .tag 用，
+ *  宫位格里把 'tag ' 换成 'st-' 用自家那套小方章。
+ *  分类落到画面上不只有颜色：忌／煞那一档另加虚线框（见样式里的说明），
+ *  因为 xuan 与 shui 的色板会让四档颜色塌成两档。 */
 function starClass(s: string): string {
   if (s.endsWith('禄') || s.endsWith('权')) return 'tag teal'
   if (s.endsWith('科')) return 'tag gold'
@@ -175,19 +179,17 @@ function chipTip(st: string): string {
   return p ? `${p.ming} · ${p.title}\n${STAR_TIP[st] ?? st}` : (STAR_TIP[st] ?? st)
 }
 
-/** 点击详情面板的星曜：让当值道长把她的台词转告给你 */
+/** 点击详情面板的星曜：把这颗星的自述浮成一条批注 */
 function speakStar(st: string): void {
   const p = STAR_PERSONAS[st]
   sfx.blip()
-  window.dispatchEvent(new CustomEvent('sage-say', {
-    detail: p ? `${st}·${p.ming}：「${p.hello}」` : `${st}：${STAR_TIP[st] ?? ''}`,
-  }))
+  toast(p ? `${st}·${p.ming}：「${p.hello}」` : `${st}：${STAR_TIP[st] ?? ''}`, 4600)
 }
 
-/** 宫位小星签的触屏路径：点一下，道长念出这句释义（悬停气泡在手机上不存在） */
+/** 宫位小星签的触屏路径：点一下浮出释义（悬停气泡在手机上不存在） */
 function tapStar(st: string): void {
   sfx.blip()
-  window.dispatchEvent(new CustomEvent('sage-say', { detail: `${st}：${STAR_TIP[st] ?? ''}` }))
+  toast(`${st}：${STAR_TIP[st] ?? ''}`, 4200)
 }
 </script>
 
@@ -195,7 +197,7 @@ function tapStar(st: string): void {
   <main class="page">
     <div class="card">
       <h2><DecryptTitle text="紫微十二宫 · 安星与三方四正" /></h2>
-      <p class="sub" style="margin-bottom: 8px">五行局、紫微定位、十四主星、辅煞诸星与生年四化，一次算齐。点击任意宫位查看详情。</p>
+      <p class="sub lead">五行局、紫微定位、十四主星、辅煞诸星与生年四化，一次算齐。点击任意宫位查看详情。</p>
       <div class="form-row">
         <div><label>公历出生日期</label><input v-model="dt" type="date" /></div>
         <div><label>出生时辰(24小时制)</label><input v-model="tm" type="time" /></div>
@@ -212,19 +214,23 @@ function tapStar(st: string): void {
           <span class="tag teal">三方四正 {{ scored.score.toFixed(1) }} / 10</span>
           <span class="tag">大限{{ zc.forward ? '顺行' : '逆行' }} · 起限看宫角数字</span>
           <span class="sub sihua">四化：{{ Object.entries(zc.siHua).map(([s, h]) => s + h).join(' · ') }}</span>
-          <button class="ghost sky-toggle" style="margin-left: auto" @click="skyMode = !skyMode; sfx.toggle()">
-            {{ skyMode ? '⬚ 回到平面盘' : '🌌 升入星空' }}
+          <button class="ghost sky-toggle" @click="skyMode = !skyMode; sfx.toggle()">
+            {{ skyMode ? '⬚ 回到平面盘' : '✦ 升入星空' }}
           </button>
-          <ShareButton v-if="shareSpec" :spec="shareSpec" filename="tianji-ziwei.png" style="margin-left: 8px" />
+          <!-- 与上一枚钮之间不再另挂 margin：.board-head 自己有 var(--sp-2) 的 gap -->
+          <ShareButton v-if="shareSpec" :spec="shareSpec" filename="tianji-ziwei.png" />
         </div>
 
-        <!-- 颜色图例：与宫位卡 starClass 配色一一对应 -->
-        <div class="legend-row" aria-label="星曜颜色图例">
-          <span class="lg"><i class="dot" style="background: var(--teal)"></i>禄 / 权 · 吉星</span>
-          <span class="lg"><i class="dot" style="background: var(--gold-bright)"></i>科 · 文名</span>
-          <span class="lg"><i class="dot" style="background: #f87171"></i>忌 / 煞星</span>
-          <span class="lg"><i class="dot dot-line"></i>其余辅星</span>
-          <span class="lg"><i class="dot" style="background: var(--gold)"></i>命宫</span>
+        <!-- 图例：每一格就是宫位里那枚星签本身，不是另画一排色点。
+             原来四类星靠四个颜色区分，可 xuan 里 --red 与 --gold 同色、shui 里
+             --teal 与 --red 同色——四档一落到那两套皮肤上就塌成两档。现在忌／煞
+             那一类改成虚线框，类别由框的画法带着走，颜色退为冗余的第二道。 -->
+        <div class="legend-row" aria-label="星曜标记图例">
+          <span class="lg"><i class="ex-mk st-teal">禄</i>禄 / 权 · 六吉星</span>
+          <span class="lg"><i class="ex-mk st-gold">科</i>化科 · 文名</span>
+          <span class="lg"><i class="ex-mk st-red">忌</i>化忌 / 煞星 · 虚线框</span>
+          <span class="lg"><i class="ex-mk">辅</i>其余辅星</span>
+          <span class="lg"><i class="ming-dot">命</i>命宫（朱印压角）</span>
           <span class="lg"><i class="bri bri-hi">庙</i><i class="bri bri-mid">得</i><i class="bri bri-lo">陷</i>主星亮度（庙旺得利平不陷）</span>
           <span class="lg note">点星听小传 · 点宫连三方四正</span>
         </div>
@@ -250,7 +256,7 @@ function tapStar(st: string): void {
               <i v-if="zc.limits[p.index]" class="limit-tag" :class="{ now: inLimit(zc.limits[p.index]!) }">{{ zc.limits[p.index] }}</i>
             </span>
             <span class="p-gz">{{ p.ganzhi }}</span>
-            <span class="p-mains twinkle">
+            <span class="p-mains">
               <template v-if="p.mains">
                 <button v-for="st in starList(p.mains)" :key="st" type="button" class="star" :data-tip="chipTip(st)" :aria-label="`听${st}的星曜小传`" @click.stop="tapStar(st)"><svg v-if="starSpritePixels(st).length" class="star-face" viewBox="0 0 12 13" shape-rendering="crispEdges"><rect v-for="(q, qi) in starSpritePixels(st)" :key="qi" :x="q.x" :y="q.y" width="1.04" height="1.04" :fill="q.fill" /></svg>{{ st }}<i v-if="briOf(st, p.ganzhi)" class="bri" :class="`bri-${briOf(st, p.ganzhi)!.rank <= 1 ? 'hi' : briOf(st, p.ganzhi)!.rank >= 5 ? 'lo' : 'mid'}`">{{ briOf(st, p.ganzhi)!.level }}</i></button>
               </template>
@@ -265,7 +271,6 @@ function tapStar(st: string): void {
             <line
               v-for="(l, li) in fangLines" :key="li"
               :x1="l[0]" :y1="l[1]" :x2="l[2]" :y2="l[3]"
-              stroke="rgba(232,196,115,0.75)" stroke-width="0.45" stroke-dasharray="2 1.6"
               :style="{ animationDelay: `${li * 0.12}s` }"
             />
           </svg>
@@ -281,17 +286,17 @@ function tapStar(st: string): void {
       <transition name="pop">
         <div v-if="sel !== null && zc.palaces[sel]" class="card">
           <h2>{{ zc.palaces[sel]!.name }}详情 · {{ zc.palaces[sel]!.ganzhi }}</h2>
-          <p style="margin-bottom: 8px">
+          <p class="detail-mains">
             主星：
             <template v-if="zc.palaces[sel]!.mains">
               <span
-                v-for="(st, si) in starList(zc.palaces[sel]!.mains)" :key="'d' + st"
+                v-for="st in starList(zc.palaces[sel]!.mains)" :key="'d' + st"
                 class="star-big" role="button" tabindex="0"
                 :style="{ '--star-accent': starAccent(st) }"
                 :data-tip="STAR_TIP[st] ?? st"
                 @click="speakStar(st)" @keydown.enter="speakStar(st)"
               >
-                <span class="bob-wrap" :style="{ animationDelay: si * 0.4 + 's' }">
+                <span class="bob-wrap">
                   <svg class="star-face big" viewBox="0 0 12 13"><rect v-for="(q, qi) in starSpritePixels(st)" :key="qi" :x="q.x + 0.05" :y="q.y + 0.05" width="0.9" height="0.9" rx="0.2" :fill="q.fill" :opacity="0.93 + ((q.x * 7 + q.y * 13) % 5) * 0.0175" /></svg>
                 </span>
                 <span class="star-id">
@@ -304,15 +309,15 @@ function tapStar(st: string): void {
             </template>
             <b v-else class="gold-t2">空宫（借对宫）</b>
           </p>
-          <div style="margin-bottom: 10px">
+          <div class="detail-extras">
             辅煞：
-            <span v-for="x in zc.palaces[sel]!.extras" :key="x" :class="starClass(x)" style="margin-right: 4px">{{ x }}</span>
+            <span v-for="x in zc.palaces[sel]!.extras" :key="x" :class="starClass(x)">{{ x }}</span>
             <span v-if="!zc.palaces[sel]!.extras.length" class="sub">无</span>
           </div>
           <p class="sub">
             宫位释义：{{ PALACE_MEANING[zc.palaces[sel]!.name] }}
           </p>
-          <p v-if="zc.limits[zc.palaces[sel]!.index]" class="sub" style="margin-top: 4px">
+          <p v-if="zc.limits[zc.palaces[sel]!.index]" class="sub limit-line">
             大限：{{ zc.limits[zc.palaces[sel]!.index] }} 岁（{{ inLimit(zc.limits[zc.palaces[sel]!.index]!) ? '正在走的十年' : '未行/已过' }}）·
             走这步限时，此宫星曜就是那十年的舞台布景。
           </p>
@@ -323,17 +328,19 @@ function tapStar(st: string): void {
         <h2>三方四正逐宫明细</h2>
         <div class="table-scroll">
           <table>
+            <thead>
+              <tr><th>宫位</th><th>主星</th><th>子分增减</th></tr>
+            </thead>
             <tbody>
-            <tr><th>宫位</th><th>主星</th><th>子分增减</th></tr>
-            <tr v-for="d in scored.detail" :key="d.palace">
-              <td>{{ d.palace }}</td>
-              <td>{{ d.stars.join(' ') || '—' }}</td>
-              <td :style="{ color: d.delta >= 0 ? 'var(--teal)' : '#f87171' }">{{ d.delta >= 0 ? '+' : '' }}{{ d.delta.toFixed(1) }}</td>
-            </tr>
-                    </tbody>
+              <tr v-for="d in scored.detail" :key="d.palace">
+                <td>{{ d.palace }}</td>
+                <td>{{ d.stars.join(' ') || '—' }}</td>
+                <td :class="d.delta >= 0 ? 'delta-up' : 'delta-down'">{{ d.delta >= 0 ? '+' : '' }}{{ d.delta.toFixed(1) }}</td>
+              </tr>
+            </tbody>
           </table>
         </div>
-        <p class="note" style="margin-top: 8px">
+        <p class="note rule-note">
           记分规则与 v5 引擎一致：吉星+0.8 / 煞星-0.8 / 化禄权+1.0 / 化科+0.7 / 化忌-1.2 / 空宫-0.6，
           映射至 0–10 分。该分与八字七柱相关性 ρ≈-0.06，两套体系互相独立。
         </p>
@@ -343,40 +350,51 @@ function tapStar(st: string): void {
 </template>
 
 <style scoped>
-.form-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 12px; align-items: end; }
+/* 紫微十二宫 · v3
+   这一屏原来是"星空 HUD"：宫格是 160deg 渐变卡＋12px 圆角，hover 抬起三像素再压
+   0 8px 20px 的投影；命宫底色写死 #26221a→#17151f 两个夜色；主星一行挂
+   text-shadow 0 0 14px 并每 3.4 秒 brightness(1.35) 闪一次；三方四正的连线是
+   金色 rgba 加无限滚动的虚线；星脸带 drop-shadow 光晕、hover 放大 1.18；
+   悬浮释义是渐变玻璃卡＋0 12px 30px 巨影。
+   v3 全部落回刻本：宫格是一格一格的纸，选中靠朱边与朱印，连线是尺子画上去的
+   一条虚线（画完即停），星脸只留墨框——像素小像本身是套色年画，留着它的颜色。 */
+.form-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: var(--sp-3); align-items: end; }
 .btn-cell { padding-bottom: 1px; }
-.board-head { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
-.sihua { font-size: 0.78rem; }
+.lead { margin-bottom: var(--sp-2); }
+.board-head { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-4); flex-wrap: wrap; }
+.sihua { font-size: var(--fs-note); }
+/* 星空／平面这一钮连着后面的分享钮一起靠右，靠 auto 顶开而不是各挂内联 margin */
+.sky-toggle { margin-left: auto; }
 
 .ziwei-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: var(--sp-2);
   position: relative;
 }
+/* 三方四正＝拿尺子在盘上画的四条虚线：画完停住，不再无限滚动 */
 .fang-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-.fang-lines line { animation: line-draw 0.7s cubic-bezier(0.22, 1, 0.36, 1) both, dash-flow 1.2s linear infinite; stroke-dashoffset: 0; }
-@keyframes line-draw { from { opacity: 0; } to { opacity: 1; } }
-@keyframes dash-flow { to { stroke-dashoffset: -7.2; } }
-.palace.fang { border-color: rgba(232, 196, 115, 0.65); box-shadow: inset 0 0 18px rgba(232, 196, 115, 0.08); }
-.twinkle { animation: star-tw 3.4s ease-in-out infinite; text-shadow: 0 0 16px rgba(232,196,115,0.45); }
-@keyframes star-tw {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.35); }
+.fang-lines line {
+  stroke: var(--gold);
+  stroke-width: 0.45;
+  stroke-dasharray: 2 1.6;
+  animation: line-draw var(--dur-med) var(--ease-out) both;
 }
+@keyframes line-draw { from { opacity: 0; } to { opacity: 1; } }
+.palace.fang { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--gold) 6%, var(--panel)); }
 .palace {
   position: relative;
   min-height: 108px;
   text-align: left;
-  background: linear-gradient(160deg, var(--card-2), var(--panel));
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 9px 11px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-3);
   color: var(--fg);
   display: flex;
   flex-direction: column;
   gap: 3px;
-  transition: all 0.22s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
 /* 整格命中层：与星曜按钮互为兄弟，键盘 Tab 先到宫、再到星 */
@@ -389,58 +407,53 @@ function tapStar(st: string): void {
   cursor: pointer;
   border-radius: inherit;
 }
-.palace-hit:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.palace-hit:focus-visible { outline: var(--rule-mid) solid var(--teal); outline-offset: -2px; }
 /* 纯展示内容放行点击给命中层；星曜自带按钮，浮到其上 */
 .palace > .p-name, .palace > .p-gz, .palace > .p-extras { pointer-events: none; position: relative; }
-.palace:hover { transform: translateY(-3px); border-color: rgba(232, 196, 115, 0.5); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
-.palace.ming { border-color: rgba(232, 196, 115, 0.55); background: linear-gradient(160deg, #26221a, #17151f); }
-.palace.sel { outline: 2px solid var(--teal); animation: palace-pulse 1.8s ease-in-out infinite; }
-@keyframes palace-pulse {
-  0%, 100% { box-shadow: 0 0 0 rgba(94, 234, 212, 0); }
-  50% { box-shadow: 0 0 16px rgba(94, 234, 212, 0.4); }
-}
-.p-name { color: var(--dim); font-size: 0.72rem; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.palace:hover { border-color: var(--gold); background: var(--panel-2); }
+/* 命宫：朱线加重顶边，像刻本里被朱笔圈出来的那一格 */
+.palace.ming { border-color: color-mix(in srgb, var(--gold) 60%, var(--line)); border-top: var(--rule-head) solid var(--gold); background: var(--inset); }
+.palace.sel { border-color: var(--teal); outline: var(--rule-mid) solid var(--teal); }
+.p-name { color: var(--dim); font-size: var(--fs-note); display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 .limit-tag {
   font-style: normal;
   color: var(--dim);
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
   padding: 0 4px;
-  font-size: 0.6rem;
+  font-size: var(--fs-note);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* 正在走的那一步大限：靛底白字的一枚小签，原来是渐变底＋每两秒一次的呼吸光 */
 .limit-tag.now {
-  color: #10131c;
-  background: linear-gradient(140deg, var(--teal), #3ec9b4);
-  border-color: transparent;
-  font-weight: bold;
-  animation: lim-pulse 2s ease-in-out infinite;
-}
-@keyframes lim-pulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(94, 234, 212, 0.35); }
-  50% { box-shadow: 0 0 12px rgba(94, 234, 212, 0.7); }
+  color: var(--on-accent);
+  background: var(--teal);
+  border-color: var(--teal);
+  font-weight: 700;
 }
 .ming-dot {
   font-style: normal;
   background: var(--gold);
-  color: #201804;
-  border-radius: 4px;
+  color: var(--on-accent);
+  border-radius: var(--r-sm);
   padding: 0 5px;
-  font-size: 0.62rem;
-  font-weight: bold;
+  font-size: var(--fs-note);
+  font-family: var(--display);
+  font-weight: 700;
 }
-.p-gz { color: var(--teal); font-size: 0.68rem; opacity: 0.75; }
-.p-mains { font-family: var(--cute); color: var(--gold-bright); font-size: 0.98rem; line-height: 1.3; min-height: 1.3em; text-shadow: 0 0 14px rgba(232,196,115,0.35); }
+.p-gz { color: var(--teal); font-size: var(--fs-note); font-family: var(--mono); }
+.p-mains { font-family: var(--display); color: var(--gold); font-size: var(--fs-sub); line-height: var(--lh-tight); min-height: 1.3em; }
 .star { position: relative; z-index: 1; cursor: help; margin-right: 4px; display: inline-flex; align-items: center; gap: 2px; background: none; border: none; padding: 0; font: inherit; color: inherit; }
-.star:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 4px; }
+.star:focus-visible { outline: var(--rule-mid) solid var(--teal); outline-offset: 2px; border-radius: var(--r-sm); }
+/* 星脸是 12×13 的套色小像：颜色留着（它是年画不是 UI），
+   但原来那圈 drop-shadow 光晕和 hover 放大 1.18 的弹跳去掉 */
 .star-face {
   width: 15px;
   height: 16px;
   image-rendering: pixelated;
-  filter: drop-shadow(0 0 5px rgba(var(--acc-rgb), 0.55));
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.star:hover .star-face { transform: translateY(-2px) scale(1.18); }
 .star-big {
   position: relative;
   display: inline-flex;
@@ -449,40 +462,40 @@ function tapStar(st: string): void {
   margin-right: 16px;
   cursor: pointer;
 }
-.star-big:focus-visible { outline: 2px solid var(--teal); outline-offset: 4px; border-radius: 10px; }
-.bob-wrap { display: inline-flex; animation: face-bob 3.4s ease-in-out infinite; }
-@keyframes face-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-.tip-hint { margin-left: 4px; opacity: 0.7; }
+.star-big:focus-visible { outline: var(--rule-mid) solid var(--teal); outline-offset: 4px; border-radius: var(--r-sm); }
+/* 原来星脸每 3.4 秒上下浮一次；纸上的像不浮，容器留着只为排版 */
+.bob-wrap { display: inline-flex; }
+.tip-hint { margin-left: 4px; }
 .star-id { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-.star-ming { font-style: normal; font-size: 0.72rem; color: var(--dim); display: inline-flex; align-items: center; gap: 6px; }
+.star-ming { font-style: normal; font-size: var(--fs-note); color: var(--dim); display: inline-flex; align-items: center; gap: 6px; }
 .star-ming .nat {
   font-style: normal;
-  font-size: 0.62rem;
+  font-size: var(--fs-note);
   padding: 0 5px;
-  border-radius: 999px;
-  border: 1px solid var(--star-accent);
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--star-accent);
   color: var(--star-accent);
 }
+/* 星曜自白：像批注一样压在纸上，左侧一道星曜本色的粗线 */
 .star-hello {
   font-style: normal;
   max-width: 340px;
-  font-size: 0.78rem;
-  line-height: 1.75;
+  font-size: var(--fs-note);
+  line-height: var(--lh-body);
   color: var(--fg);
-  background: rgba(127, 127, 127, 0.06);
-  border-left: 3px solid var(--star-accent);
-  border-radius: 0 8px 8px 0;
+  background: var(--inset);
+  border-left: var(--rule-head) solid var(--star-accent);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
   padding: 5px 10px;
-  animation: hello-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: hello-pop var(--dur-med) var(--ease-out) both;
 }
 @keyframes hello-pop {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
-.star-face.big { width: 42px; height: 46px; border: 1px solid rgba(var(--acc-rgb), 0.35); border-radius: 9px; background: rgba(127, 127, 127, 0.05); padding: 3px; }
+.star-face.big { width: 42px; height: 46px; border: var(--rule-hair) solid var(--line); border-radius: var(--r-sm); background: var(--inset); padding: 3px; }
+/* 两处悬浮释义＝贴在纸上的一张小签：墨线勾边、朱线压顶，
+   原来是 160deg 渐变玻璃卡加 0 12px 30px / 0 10px 26px 的巨影 */
 .star-big::after {
   content: attr(data-tip);
   position: absolute;
@@ -492,18 +505,18 @@ function tapStar(st: string): void {
   width: max-content;
   max-width: 210px;
   white-space: normal;
-  background: linear-gradient(160deg, var(--card-2), var(--panel));
-  border: 1px solid rgba(var(--acc-rgb), 0.45);
-  border-radius: 9px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--fg);
+  border-top: var(--rule-mid) solid var(--gold);
+  border-radius: var(--r-sm);
   padding: 7px 11px;
-  font-size: 0.74rem;
-  line-height: 1.85;
+  font-size: var(--fs-note);
+  line-height: var(--lh-body);
   color: var(--fg);
   z-index: 80;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 .star-big:hover::after, .star-big:focus::after { opacity: 1; }
 .star:hover::after, .star:focus::after {
@@ -515,67 +528,100 @@ function tapStar(st: string): void {
   width: max-content;
   max-width: 190px;
   white-space: pre-line;
-  background: linear-gradient(160deg, var(--card-2), var(--panel));
-  border: 1px solid rgba(var(--acc-rgb), 0.45);
-  border-radius: 9px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--fg);
+  border-top: var(--rule-mid) solid var(--gold);
+  border-radius: var(--r-sm);
   padding: 6px 10px;
   font-family: var(--serif);
-  font-size: 0.72rem;
-  line-height: 1.8;
+  font-size: var(--fs-note);
+  line-height: var(--lh-body);
   color: var(--fg);
   z-index: 70;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 .p-extras { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
-.p-extras em { font-style: normal; font-size: 0.64rem; padding: 0 5px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+/* 星签＝一枚小方章。宫位里那些与图例里那些是同一副画法，写在同一条规则里，
+   免得图例说的和盘上画的两回事。 */
+.p-extras em, .legend-row .ex-mk {
+  font-style: normal;
+  font-size: var(--fs-note);
+  padding: 0 5px;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--dim);
+}
 .p-extras em.more { opacity: 0.6; }
-.st-teal { color: var(--teal); border-color: rgba(94,234,212,0.35) !important; }
-.st-gold { color: var(--gold-bright); border-color: rgba(232,196,115,0.4) !important; }
-.st-red { color: #f87171; border-color: rgba(248,113,113,0.4) !important; }
+/* 三档朱墨：禄权六吉走靛、化科走朱、化忌与煞星走赤并改虚线框。
+   虚线这一道是为换皮留的后手——xuan 里 --red 与 --gold 同一个色号、
+   shui 里 --teal 与 --red 同一个色号，只靠颜色这四档必塌；
+   框的画法不吃皮肤，实线与虚线在六套纸上都分得开。
+   原来这三条各挂一个 !important 去压 .p-extras em 的 border-color，
+   改成带元素的选择器抬specificity，不再用 !important。 */
+.p-extras em.st-teal, .legend-row .ex-mk.st-teal { color: var(--teal); border-color: color-mix(in srgb, var(--teal) 45%, var(--line)); }
+.p-extras em.st-gold, .legend-row .ex-mk.st-gold { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.p-extras em.st-red, .legend-row .ex-mk.st-red { color: var(--red); border-color: color-mix(in srgb, var(--red) 55%, var(--line)); border-style: dashed; }
+/* 详情面板的辅煞签沿用全局 .tag，同样把忌／煞那一类改成虚线 */
+.detail-extras { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin-bottom: var(--sp-3); }
+.detail-extras .tag.red { border-style: dashed; }
+.detail-mains { margin-bottom: var(--sp-2); }
+.limit-line { margin-top: var(--sp-1); }
+.rule-note { margin-top: var(--sp-2); }
+/* 逐宫明细的增减：靛为加、朱为减，原来减分那一列写死 #f87171 */
+.delta-up { color: var(--teal); }
+.delta-down { color: var(--red); }
 
-/* 星曜颜色图例 */
-.legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 2px 2px; }
-.legend-row .lg { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--dim); }
-.legend-row .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.legend-row .dot-line { background: transparent; border: 1px solid var(--line); }
+/* 星曜标记图例 */
+.legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-4); padding: var(--sp-2) 2px 2px; }
+.legend-row .lg { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-note); color: var(--dim); }
 .legend-row .note { margin-left: auto; }
 
-/* 主星亮度小字：亮(庙旺)/中(得利平)/弱(不陷) 三档着色 */
+/* 主星亮度小字：亮(庙旺)/中(得利平)/弱(不陷) 三档着色。
+   尺寸用 em——它是挂在星名右上的角标，随星名走比另立一号字更稳。
+   这一档不怕换皮塌色（xuan 里 bri-hi 与 bri-lo 同色）：庙/得/陷 三个字本身就是标记，
+   颜色只是帮着找，不承担分辨。 */
 .star .bri {
   font-style: normal;
-  font-size: 0.58rem;
+  font-size: 0.78em;
   margin-left: 1px;
   opacity: 0.85;
   transform: translateY(-0.35em);
   display: inline-block;
 }
-.bri-hi { color: var(--gold-bright); }
+/* 图例里的同三个字不作角标：落回基线，也别留 <i> 的斜体 */
+.legend-row .bri { font-style: normal; margin-left: 1px; }
+.bri-hi { color: var(--gold); }
 .bri-mid { color: var(--dim); }
 .bri-lo { color: var(--red); }
 
+/* 盘心那块四柱：虚线框起来的一方留白，原来还压了一层金色 radial 渐变 */
 .center-info {
   grid-column: 2 / span 2;
   grid-row: 2 / span 2;
-  border: 1px dashed rgba(232, 196, 115, 0.3);
-  border-radius: 12px;
+  border: var(--rule-hair) dashed color-mix(in srgb, var(--gold) 45%, var(--line));
+  border-radius: var(--r-sm);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  background: radial-gradient(closest-side, rgba(232, 196, 115, 0.05), transparent);
+  gap: var(--sp-2);
+  background: var(--inset);
 }
-.ci-bazi { display: flex; gap: 14px; font-family: var(--cute); font-size: 1.25rem; color: var(--fg); }
-.gold-t2 { color: var(--gold-bright); }
+.ci-bazi { display: flex; gap: var(--sp-4); font-family: var(--display); font-size: var(--fs-h2); color: var(--fg); }
+.gold-t2 { color: var(--gold); }
 
-.pop-enter-active { transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
 .pop-enter-from { opacity: 0; transform: translateY(-8px); }
 .pop-leave-active { display: none; }
 
 @media (max-width: 720px) {
-  .ziwei-grid { gap: 5px; }
+  .ziwei-grid { gap: var(--sp-1); }
   .palace { min-height: 88px; padding: 6px 7px; }
   .form-row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fang-lines line, .star-hello { animation: none; }
+  .pop-enter-active { transition: none; }
 }
 </style>

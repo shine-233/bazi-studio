@@ -262,13 +262,16 @@ function backToday(): void {
       <button class="ghost nav" @click="step(-1)">← 前一天</button>
       <div class="date-block">
         <div class="moon-wrap">
+          <!-- 刻本月轮：外圈墨线、受光面朱、背光面纸。
+               原来是 #20263a 的底盘配 #0d1017 的阴影，外面再挂一层金色发光——
+               换到竹纸上就是一枚深蓝铁饼。颜色全部交给令牌，六套皮肤各有其月色。 -->
           <svg class="moon" viewBox="0 0 100 100" aria-hidden="true" @click="toggleMoon">
-            <circle cx="50" cy="50" r="40" fill="#20263a" stroke="var(--line)" />
             <clipPath id="mclip"><circle cx="50" cy="50" r="40" /></clipPath>
             <g clip-path="url(#mclip)">
-              <circle cx="50" cy="50" r="40" fill="var(--gold-bright)" />
-              <circle :cx="shadowCx" cy="50" r="40" fill="#0d1017" opacity="0.92" />
+              <circle cx="50" cy="50" r="40" class="m-lit" />
+              <circle :cx="shadowCx" cy="50" r="40" class="m-dark" />
             </g>
+            <circle cx="50" cy="50" r="40" class="m-rim" />
           </svg>
           <!-- 点击涟漪 -->
           <span v-if="showMoonCard" class="moon-ring" aria-hidden="true" />
@@ -286,7 +289,7 @@ function backToday(): void {
       </div>
       <Transition name="moon-card">
         <p v-if="showMoonCard" class="moon-knowledge">
-          <b>🌙 {{ moonKnowledge.name }}</b>
+          <b>☽ {{ moonKnowledge.name }}</b>
           {{ moonKnowledge.text }}
         </p>
       </Transition>
@@ -390,223 +393,251 @@ function backToday(): void {
 </template>
 
 <style scoped>
-.head-card { padding: 20px 24px; }
+/* 今日黄历 · v3
+   这一页是全站最"糖"的一屏：月轮挂 16px 金色 drop-shadow 每 5 秒呼吸一次，
+   宜忌是 999px 药丸加 0.34,1.56 回弹和 translateY(-3px) scale(1.05) 的悬浮投影，
+   时辰芯片 12px 圆角带双层金色投影，月历格子 hover 又回弹放大一次。
+   v3 一律落回刻本：药丸→方签、投影→墨线、回弹→var(--ease-out)。
+   顺手修一个真 bug：月历选中格的底色写的是 var(--glow)，而 v3 里 --glow 已是
+   transparent——那层"选中底"六套皮肤下一直没画出来；今日与选中又都用金边，
+   两种状态根本分不出来。现在选中走朱底朱边、今日走靛边。 */
+.head-card { padding: var(--sp-4) var(--sp-5); }
 .date-block {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 28px;
+  gap: var(--sp-5);
   flex-wrap: wrap;
-  margin-top: 8px;
+  margin-top: var(--sp-2);
 }
 .moon-wrap { position: relative; display: inline-block; }
-.moon {
-  width: 92px;
-  height: 92px;
-  cursor: pointer;
-  filter: drop-shadow(0 0 16px rgba(232, 196, 115, 0.35));
-  animation: moon-breathe 5s ease-in-out infinite;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.moon:hover { transform: scale(1.08); }
-@keyframes moon-breathe { 0%, 100% { filter: drop-shadow(0 0 12px rgba(232, 196, 115, 0.28)); } 50% { transform: scale(1.04); filter: drop-shadow(0 0 18px rgba(232, 196, 115, 0.5)); } }
+.moon { width: 92px; height: 92px; cursor: pointer; }
+.m-lit { fill: var(--gold); }
+.m-dark { fill: var(--bar-bg); }
+.m-rim { fill: none; stroke: var(--fg); stroke-width: 1.6; transition: stroke var(--dur-fast) var(--ease-out); }
+.moon:hover .m-rim { stroke: var(--gold); }
+/* 点月轮的反馈：一圈朱线荡开，不是光晕扩散 */
 .moon-ring {
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 2px solid var(--gold);
+  border: var(--rule-mid) solid var(--gold);
   opacity: 0;
-  animation: ring-out 0.7s ease-out forwards;
+  animation: ring-out 0.6s var(--ease-out) forwards;
   pointer-events: none;
 }
-@keyframes ring-out { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes ring-out { from { transform: scale(0.86); opacity: 0.75; } to { transform: scale(1.3); opacity: 0; } }
 
-.date-main { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
-.solar { color: var(--dim); font-size: 0.95rem; }
-.solar i { font-style: normal; font-size: 0.78rem; margin-left: 6px; }
-.lunar { font-family: var(--cute); font-size: 1.7rem; color: var(--gold-bright); line-height: 1.3; }
-.gz { color: var(--dim); font-size: 0.82rem; letter-spacing: 0.06em; }
-.jq { align-self: flex-start; animation: jq-pop 2.6s ease-in-out infinite; }
-@keyframes jq-pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.date-main { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 190px; }
+.solar { color: var(--dim); font-size: var(--fs-sub); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.solar i { font-style: normal; font-size: var(--fs-note); margin-left: 6px; font-family: var(--serif); }
+.lunar { font-family: var(--display); font-size: var(--fs-h2); color: var(--gold); line-height: var(--lh-tight); }
+.gz { color: var(--dim); font-size: var(--fs-note); letter-spacing: var(--ls-cap); font-family: var(--display); }
+/* 节气签不再每 2.6 秒缩放一次——它是印在纸上的一枚小签 */
+.jq { align-self: flex-start; }
 .moon-name { text-align: center; }
 .moon-btn {
-  background: transparent;
-  border: none;
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
   cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 10px;
-  transition: background 0.2s, transform 0.2s;
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 0;
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
-.moon-btn:hover { background: rgba(232, 196, 115, 0.08); transform: translateY(-2px); }
-.moon-btn span { display: block; font-family: var(--cute); color: var(--gold); font-size: 1.05rem; }
-.moon-btn small { color: var(--dim); font-size: 0.68rem; letter-spacing: 0.08em; }
+.moon-btn:hover { background: var(--panel-3); border-color: var(--gold); }
+.moon-btn span { display: block; font-family: var(--display); color: var(--gold); font-size: var(--fs-body); }
+.moon-btn small { color: var(--dim); font-size: var(--fs-note); letter-spacing: var(--ls-cap); }
 
+/* 月相知识卡＝夹在页里的一张纸条：朱色块首线，不是虚线糖果框 */
 .moon-knowledge {
-  margin: 14px auto 0;
+  margin: var(--sp-3) auto 0;
   max-width: 520px;
-  padding: 11px 15px;
-  border-radius: 10px;
-  border: 1.5px dashed rgba(232, 196, 115, 0.4);
-  background: rgba(232, 196, 115, 0.05);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-head) solid var(--gold);
+  border-radius: var(--r-sm);
+  background: var(--inset);
   color: var(--fg);
-  line-height: 1.9;
-  font-size: 0.88rem;
+  line-height: var(--lh-body);
+  font-size: var(--fs-sub);
   text-align: left;
 }
-.moon-knowledge b { display: block; margin-bottom: 3px; color: var(--gold-bright); font-family: var(--cute); font-weight: 400; }
-.moon-card-enter-active { transition: all 0.35s cubic-bezier(0.34, 1.4, 0.64, 1); }
-.moon-card-enter-from { opacity: 0; transform: translateY(-8px); }
-.moon-card-leave-active { transition: all 0.15s ease; }
+.moon-knowledge b { display: block; margin-bottom: 3px; color: var(--gold); font-family: var(--display); font-weight: 700; }
+.moon-card-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.moon-card-enter-from { opacity: 0; transform: translateY(-6px); }
+.moon-card-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
 .moon-card-leave-to { opacity: 0; }
 
 .nav { align-self: center; }
 
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-3); }
 .col-card h2 { text-align: center; }
-.items { list-style: none; display: flex; flex-wrap: wrap; gap: 9px; padding: 8px 2px; }
+.items { list-style: none; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) 2px; }
+/* 宜忌条目＝一枚枚方签，不是药丸：原来 999px 圆角＋回弹＋悬浮投影 */
 .items li {
-  padding: 7px 15px;
-  border-radius: 999px;
-  font-family: var(--cute);
-  font-size: 0.95rem;
+  padding: 6px var(--sp-3);
+  border-radius: var(--r-sm);
+  font-family: var(--display);
+  font-size: var(--fs-sub);
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
-  animation: item-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: calc(var(--i) * 0.05s);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  animation: item-in var(--dur-med) var(--ease-out) both;
+  animation-delay: calc(var(--i) * 0.04s);
 }
-.items li:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18); }
-.items li.picked { outline: 2px dashed currentColor; outline-offset: 2px; }
-@keyframes item-in { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
-.do-list li { background: rgba(94, 234, 212, 0.09); border: 1px solid rgba(94, 234, 212, 0.3); color: var(--teal); }
-.dont-list li { background: rgba(248, 113, 113, 0.09); border: 1px solid rgba(248, 113, 113, 0.3); color: var(--red); }
+.items li.picked { outline: var(--rule-mid) dashed currentColor; outline-offset: 2px; }
+@keyframes item-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.do-list li { background: var(--inset); border: var(--rule-hair) solid color-mix(in srgb, var(--teal) 42%, var(--line)); color: var(--teal); }
+.dont-list li { background: var(--inset); border: var(--rule-hair) solid color-mix(in srgb, var(--red) 42%, var(--line)); color: var(--red); }
+.do-list li:hover, .dont-list li:hover { background: var(--panel-3); }
+.do-list li:hover { border-color: var(--teal); }
+.dont-list li:hover { border-color: var(--red); }
 
-.dict-card { margin-top: 14px; line-height: 2; animation: none; }
-.dict-card b { margin-right: 8px; }
+.dict-card { margin-top: var(--sp-3); line-height: var(--lh-body); animation: none; }
+.dict-card b { margin-right: var(--sp-2); font-family: var(--display); }
 .dict-card .d-do { color: var(--teal); }
 .dict-card .d-dont { color: var(--red); }
-.dict-pop-enter-active { transition: all 0.35s cubic-bezier(0.34, 1.4, 0.64, 1); }
-.dict-pop-enter-from { opacity: 0; transform: translateY(10px); }
-.dict-pop-leave-active { transition: all 0.15s ease; }
+.dict-pop-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.dict-pop-enter-from { opacity: 0; transform: translateY(6px); }
+.dict-pop-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
 .dict-pop-leave-to { opacity: 0; }
 
-/* 十二时辰 */
-.hour-card h2 { margin-bottom: 4px; }
-.hour-hint { color: var(--dim); font-size: 0.82rem; margin: 0 0 14px; }
-.hour-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 9px; }
+/* 十二时辰：芯片＝时辰牌，吉凶写在顶边那道线上（黄道靛线、黑道朱线） */
+.hour-card h2 { margin-bottom: var(--sp-1); }
+.hour-hint { color: var(--dim); font-size: var(--fs-note); margin: 0 0 var(--sp-3); }
+.hour-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: var(--sp-2); }
 .hour-chip {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 10px 4px 8px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(125, 125, 140, 0.25);
-  background: transparent;
+  padding: var(--sp-2) var(--sp-1) 6px;
+  min-height: 0;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-mid) solid var(--line);
+  background: var(--panel-2);
   color: var(--fg);
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-  animation: item-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  font-weight: 400;
+  letter-spacing: normal;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  animation: item-in var(--dur-med) var(--ease-out) both;
   animation-delay: calc(var(--i) * 0.03s);
 }
-.hour-chip b { font-family: var(--cute); font-weight: 400; font-size: 1rem; }
-.hour-chip small { color: var(--dim); font-size: 0.66rem; letter-spacing: 0.05em; }
-.hour-chip em { font-style: normal; font-size: 0.68rem; }
+.hour-chip b { font-family: var(--display); font-weight: 700; font-size: var(--fs-body); }
+.hour-chip small { color: var(--dim); font-size: var(--fs-note); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.hour-chip em { font-style: normal; font-size: var(--fs-note); }
 .hour-chip.luck-good em { color: var(--teal); }
 .hour-chip.luck-bad em { color: var(--red); }
-.hour-chip.luck-good { border-color: rgba(94, 234, 212, 0.35); }
-.hour-chip.luck-bad { border-color: rgba(248, 113, 113, 0.3); }
-.hour-chip:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16); }
+.hour-chip.luck-good { border-top-color: var(--teal); }
+.hour-chip.luck-bad { border-top-color: var(--red); }
+.hour-chip:hover { background: var(--panel-3); border-color: var(--gold); }
 .hour-chip.active {
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
   border-color: var(--gold);
-  background: rgba(232, 196, 115, 0.08);
-  box-shadow: 0 0 0 1.5px var(--gold), 0 6px 16px rgba(232, 196, 115, 0.2);
-  transform: translateY(-3px);
+  outline: var(--rule-hair) solid var(--gold);
 }
+/* 「现在」标记：一枚朱色小方，呼吸只改透明度不改大小 */
 .hour-chip.live::after {
   content: '';
   position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--gold-bright);
-  animation: live-pulse 1.6s ease-in-out infinite;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-sm);
+  background: var(--gold);
+  animation: live-pulse 2s var(--ease-out) infinite;
 }
-@keyframes live-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes live-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 
+/* 时辰详情＝翻开的一格：朱色块首线压在纸底上，原来是虚线糖果框 */
 .hour-detail {
-  margin-top: 14px;
-  padding: 13px 16px;
-  border-radius: 10px;
-  border: 1.5px dashed rgba(232, 196, 115, 0.4);
-  background: rgba(232, 196, 115, 0.05);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-head) solid var(--gold);
+  border-radius: var(--r-sm);
+  background: var(--inset);
 }
-.hour-detail header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.hd-title { font-family: var(--cute); font-weight: 400; color: var(--gold-bright); font-size: 1.05rem; }
-.hd-luck.g { color: var(--teal); font-size: 0.85rem; }
-.hd-luck.b { color: var(--red); font-size: 0.85rem; }
-.hd-range { color: var(--dim); font-size: 0.8rem; margin-left: auto; }
-.hd-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 20px; margin-top: 8px; }
-.hd-cols p { margin: 0; line-height: 1.9; font-size: 0.88rem; }
-.hd-cols label { display: block; color: var(--dim); font-size: 0.72rem; letter-spacing: 0.1em; }
+.hour-detail header { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.hd-title { font-family: var(--display); font-weight: 700; color: var(--gold); font-size: var(--fs-body); }
+.hd-luck.g { color: var(--teal); font-size: var(--fs-sub); }
+.hd-luck.b { color: var(--red); font-size: var(--fs-sub); }
+.hd-range { color: var(--dim); font-size: var(--fs-note); margin-left: auto; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.hd-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-1) var(--sp-5); margin-top: var(--sp-2); }
+.hd-cols p { margin: 0; line-height: var(--lh-body); font-size: var(--fs-sub); }
+.hd-cols label { display: block; color: var(--dim); font-size: var(--fs-note); letter-spacing: var(--ls-cap); }
 
 .meta-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 14px;
+  gap: var(--sp-3);
 }
 .meta-grid label { margin-top: 0; }
-.meta-grid b { font-size: 1rem; color: var(--fg); display: block; margin-top: 3px; }
-.dir { font-family: var(--cute); color: var(--gold) !important; font-size: 1.15rem !important; }
-.pz { font-size: 0.85rem !important; line-height: 1.7; }
+.meta-grid b { font-size: var(--fs-body); color: var(--fg); display: block; margin-top: 3px; }
+.dir { font-family: var(--display); color: var(--gold) !important; font-size: var(--fs-h2) !important; }
+.pz { font-size: var(--fs-sub) !important; line-height: var(--lh-tight); }
 
-.yi-in-enter-active, .ji-in-enter-active { transition: all 0.4s ease; transition-delay: calc(var(--i) * 0.04s); }
-.yi-in-enter-from { opacity: 0; transform: translateX(-14px); }
-.ji-in-enter-from { opacity: 0; transform: translateX(14px); }
+.yi-in-enter-active, .ji-in-enter-active {
+  transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+  transition-delay: calc(var(--i) * 0.04s);
+}
+.yi-in-enter-from { opacity: 0; transform: translateX(-10px); }
+.ji-in-enter-from { opacity: 0; transform: translateX(10px); }
 
 @media (max-width: 560px) {
-  .date-block { gap: 14px; }
+  .date-block { gap: var(--sp-3); }
+  /* 芯片辅助文字已经是 --fs-note，窄屏不必再单独抬字号 */
   .hour-chips { grid-template-columns: repeat(3, 1fr); }
-  /* 窄屏芯片缩小后仍要可读：辅助文字不低于 0.72rem */
-  .hour-chip small, .hour-chip em { font-size: 0.72rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .moon, .jq, .hour-chip.live::after { animation: none; }
+  .hour-chip.live::after, .moon-ring { animation: none; }
 }
 
 .cal-card { overflow: hidden; }
-.cal-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-.cal-nav { display: flex; gap: 6px; }
-.cal-nav button { padding: 6px 12px; font-size: 0.8rem; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
-.cal-week { text-align: center; font-size: 0.7rem; color: var(--dim); padding: 4px 0; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.cal-nav { display: flex; gap: var(--sp-2); }
+.cal-nav button { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-note); min-height: 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-1); margin-top: var(--sp-3); }
+.cal-week { text-align: center; font-size: var(--fs-note); color: var(--dim); padding: var(--sp-1) 0; letter-spacing: var(--ls-cap); }
+/* 月历格＝方格纸的一格：hover 只描边不放大（原来是 0.34,1.56 回弹 + scale(1.04)）。
+   今日走靛边、选中走朱边，原先两者都是金边，根本分不出来。 */
 .cal-cell {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-height: 44px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: rgba(127, 127, 127, 0.05);
+  min-width: 0;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid transparent;
+  background: var(--inset);
   color: var(--fg);
   cursor: pointer;
   font-family: inherit;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background 0.2s ease;
+  font-weight: 400;
+  letter-spacing: normal;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
-.cal-cell b { font-size: 0.86rem; }
-.cal-cell .dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 3px; background: var(--dim); opacity: 0.45; }
-.cal-cell.good .dot { background: var(--teal); opacity: 1; box-shadow: 0 0 6px var(--teal); }
+.cal-cell b { font-size: var(--fs-sub); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* 吉凶点：宜多为靛、忌多为朱、平常一枚灰点，都不发光 */
+.cal-cell .dot { width: 5px; height: 5px; border-radius: var(--r-sm); margin-top: 3px; background: var(--dim); opacity: 0.4; }
+.cal-cell.good .dot { background: var(--teal); opacity: 1; }
 .cal-cell.bad .dot { background: var(--red); opacity: 1; }
-.cal-cell:hover { transform: translateY(-3px) scale(1.04); border-color: var(--card-glow); z-index: 2; }
-.cal-cell.out { opacity: 0.32; }
-.cal-cell.today { border-color: var(--gold); }
-.cal-cell.picked { background: var(--glow); border-color: var(--gold); transform: scale(1.06); }
+.cal-cell:hover { background: var(--panel-3); border-color: var(--gold); z-index: 2; }
+.cal-cell.out { opacity: 0.4; }
+.cal-cell.today { border-color: var(--teal); }
+.cal-cell.picked { background: color-mix(in srgb, var(--gold) 10%, transparent); border-color: var(--gold); }
 @media (max-width: 560px) {
-  .cal-cell { min-height: 42px; border-radius: 8px; }
-  .cal-cell b { font-size: 0.78rem; }
+  .cal-cell { min-height: 42px; }
+  .cal-cell b { font-size: var(--fs-note); }
 }
 
 </style>

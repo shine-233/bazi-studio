@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * 今日节气牌：从 lunar-javascript 取当前节气与农历，翻牌入场。
- * 点击可翻回背面再翻回来；键盘同样可操作。
+ * 今日节气牌：从 lunar-javascript 取当前节气与农历。
+ * 节气那一面默认朝上——原来是空白面朝上，落地后 500~1100ms 自己翻过来「入场」，
+ * 每次进首页都表演一遍。翻面留给人点：点一下翻到牌背，再点翻回来；键盘同样可操作。
  */
 import { computed, onMounted, ref } from 'vue'
 import { Solar } from 'lunar-javascript'
@@ -62,8 +63,6 @@ onMounted(() => {
   jieqi.value = prev
   jqDays.value = Math.floor((now - prevTime) / 86400000)
   lunarText.value = `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`
-
-  window.setTimeout(() => (flipped.value = true), 500 + Math.random() * 600)
 })
 </script>
 
@@ -76,51 +75,79 @@ onMounted(() => {
     @keydown.enter.prevent="flipCard"
     @keydown.space.prevent="flipCard"
   >
+    <!-- 正面＝节气那一面：数据默认朝上，不用等它自己翻过来 -->
     <div class="jq-face front">
-      <span class="jq-label">今日节气</span>
-      <span class="jq-dot">✦</span>
-    </div>
-    <div class="jq-face back">
       <b class="jq-name">{{ jieqi }}</b>
       <i class="ele jq-ele" :class="ele ? `ele-${ele}` : ''">{{ ele }}</i>
       <span class="note">已入{{ jqDays }}天</span>
       <span class="tag teal">农历{{ lunarText }}</span>
     </div>
+    <!-- 背面＝牌背：一枚书衣，双框加一枚朱色鱼尾记 -->
+    <div class="jq-face back">
+      <span class="jq-label">今日节气</span>
+      <span class="jq-dot" aria-hidden="true">✦</span>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* 今日节气牌 · v3「朱墨刻本」
+   v2 的账：两面都是 14px 圆角，正面压一层 rgba(232,196,115,0.16) 的 radial-gradient
+   加 45° repeating-linear-gradient(#1a2030/#161a28) 斜条（六套皮肤全被压成 v2 夜色），
+   边是 rgba(232,196,115,0.4)；✦ 挂 dot-tw 1.8s 无限明灭并缩放；背面是 160deg 的
+   #20263a→#161a28 渐变；节气名用 var(--cute) 压 var(--gold-bright)（v3 已无此 token）
+   还炸一层 text-shadow 0 0 16px；翻面缓动是 0.8s cubic-bezier(...,1.2) 回弹；
+   聚焦是 2px 霓虹青 outline 加 16px 圆角；字号一路写死 rem。
+   v3：一张卡纸——节气面是素纸压一道朱色书眉，牌背是双框书衣加一枚静止的朱记。
+   翻面留着（翻一张卡片本来就是纸的动作），只把回弹换成全站那一条缓动。 */
 .jq-card {
   position: relative;
   width: 128px; height: 128px;
   cursor: pointer;
-  perspective: 640px;
+  /* 640px 的透视在 128px 的牌上会把牌面拱起来，收平一档，像真卡片在转 */
+  perspective: 1000px;
 }
 .jq-face {
   position: absolute; inset: 0;
-  border-radius: 14px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  border-radius: var(--r-sm);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--sp-1);
   backface-visibility: hidden;
-  transition: transform 0.8s cubic-bezier(0.4, 0.1, 0.2, 1.2);
+  transition: transform var(--dur-med) var(--ease-out);
 }
+/* 节气面＝素纸压一道朱色书眉（128px 的牌上 --rule-head 太粗，走中号） */
 .front {
-  background:
-    radial-gradient(circle at 50% 22%, rgba(232,196,115,0.16), transparent 60%),
-    repeating-linear-gradient(45deg, #1a2030 0 8px, #161a28 8px 16px);
-  border: 1px solid rgba(232,196,115,0.4);
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-mid) solid var(--gold);
 }
-.jq-label { font-size: 0.72rem; letter-spacing: 0.3em; padding-left: 0.3em; color: var(--dim); }
-.jq-dot { font-size: 1.5rem; color: var(--gold-bright); animation: dot-tw 1.8s ease-in-out infinite; }
-@keyframes dot-tw { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.15); } }
-
+/* 牌背＝书衣：外一道墨框，内再一道，中间留白 */
 .back {
   transform: rotateY(180deg);
-  background: linear-gradient(160deg, #20263a, #161a28);
-  border: 1px solid var(--gold);
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+}
+.back::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  pointer-events: none;
 }
 .jq-card.flipped .front { transform: rotateY(180deg); }
 .jq-card.flipped .back { transform: rotateY(360deg); }
-.jq-name { font-family: var(--cute); font-size: 1.5rem; color: var(--gold-bright); text-shadow: 0 0 16px rgba(232,196,115,0.45); }
-.jq-ele { font-size: 0.85rem; }
-.jq-card:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 16px; }
+
+.jq-name { font-family: var(--display); font-size: var(--fs-glyph); color: var(--gold); }
+.jq-ele { font-size: var(--fs-sub); }
+/* 「今日节气」＝书衣上的题签，字距拉开后补一格右侧空档 */
+.jq-label { font-size: var(--fs-note); letter-spacing: var(--ls-cap); padding-left: var(--ls-cap); color: var(--dim); }
+/* ✦＝牌背中央一枚朱记；原来它 1.8 秒一明一灭永不停 */
+.jq-dot { font-size: var(--fs-glyph); color: var(--gold); }
+
+.jq-card:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; border-radius: var(--r-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+  .jq-face { transition: none; }
+}
 </style>

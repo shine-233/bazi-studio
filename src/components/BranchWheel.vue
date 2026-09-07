@@ -113,7 +113,7 @@ const LEGEND = [
   <div class="branch-wheel">
     <svg viewBox="0 0 320 320" class="wheel" role="group" aria-label="十二地支刑冲合害关系盘，点按地支可钉住它的关系网">
       <title>十二地支刑冲合害关系盘</title>
-      <circle cx="160" cy="160" :r="R + 22" fill="none" stroke="rgba(139,147,167,0.25)" stroke-dasharray="2 6" />
+      <circle cx="160" cy="160" :r="R + 22" fill="none" stroke="var(--line)" stroke-dasharray="2 6" />
       <g
         v-for="(arc, ai) in ARCS"
         :key="arc.id"
@@ -153,19 +153,25 @@ const LEGEND = [
 </template>
 
 <style scoped>
-.branch-wheel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* 地支关系盘 · v3
+   四种关系原来用 #5eead4 / #e8c473 / #f87171 / #8b93a7 四个硬编码值，
+   换皮肤不动；「命里自带」的弧还挂 drop-shadow(0 0 5px currentColor) 发光，
+   为此专门写了四条只为喂光晕的 color: 规则。
+   现在四色改走五行令牌——水=六合、木=三合、火=相冲、金=相害，
+   六套皮肤里这四个色相都是各自分得开的，粗细与虚实照旧兼作第二重区分。 */
+.branch-wheel { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); }
 .wheel { width: 100%; max-width: 360px; }
 
 .arc path {
-  stroke-linecap: round;
+  stroke-linecap: butt;
   fill: none;
   opacity: 0.34;
-  transition: opacity 0.3s ease, stroke-width 0.3s ease;
+  transition: opacity var(--dur-med) var(--ease-out), stroke-width var(--dur-med) var(--ease-out);
 }
 /* 入场：实线弧（六合/三合）依次画出；虚线弧（冲/害）与自身 dash 图案冲突，改为错拍淡入 */
 .k-六合 path, .k-三合 path { stroke-dasharray: 100; stroke-dashoffset: 100; }
 .arc.grown.k-六合 path, .arc.grown.k-三合 path {
-  animation: arc-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: arc-grow 0.7s var(--ease-out) forwards;
   animation-delay: calc(var(--ai, 0) * 55ms);
 }
 @keyframes arc-grow { to { stroke-dashoffset: 0; } }
@@ -174,51 +180,49 @@ const LEGEND = [
 .node-g.grown {
   opacity: 1;
   transform: none;
-  transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
   transition-delay: calc(200ms + var(--zi, 0) * 35ms);
 }
 .arc.on path, .arc.mine path { opacity: 0.95; }
 .arc.dim path { opacity: 0.08; }
-.k-六合 path { stroke: #5eead4; stroke-width: 1.6; }
-.k-三合 path { stroke: #e8c473; stroke-width: 1.7; }
-.k-相冲 path { stroke: #f87171; stroke-width: 1.4; stroke-dasharray: 5 4; }
-.k-相害 path { stroke: #8b93a7; stroke-width: 1.2; stroke-dasharray: 2 5; }
-.arc.mine path { stroke-width: 2.2; filter: drop-shadow(0 0 5px currentColor); }
-.k-六合.mine path { color: #5eead4; }
-.k-三合.mine path { color: #e8c473; }
-.k-相冲.mine path { color: #f87171; }
-.k-相害.mine path { color: #8b93a7; }
+.k-六合 path { stroke: var(--water); stroke-width: 1.6; }
+.k-三合 path { stroke: var(--wood); stroke-width: 1.7; }
+.k-相冲 path { stroke: var(--fire); stroke-width: 1.4; stroke-dasharray: 5 4; }
+.k-相害 path { stroke: var(--metal); stroke-width: 1.2; stroke-dasharray: 2 5; }
+/* 命局自带的关系：加粗即可，不发光 */
+.arc.mine path { stroke-width: 2.2; }
 
 .node {
-  fill: var(--card-2);
-  stroke: rgba(139, 147, 167, 0.4);
-  stroke-width: 1;
+  fill: var(--panel-2);
+  stroke: var(--line);
+  stroke-width: var(--rule-hair);
   pointer-events: none;
-  transition: all 0.25s ease;
+  transition: stroke var(--dur-fast) var(--ease-out), stroke-width var(--dur-fast) var(--ease-out);
 }
 /* 命中圆透明不可见，只负责接住指针事件 */
 .hit { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
-.node.on { stroke: var(--gold-bright); stroke-width: 1.6; }
-.node.pin { stroke: var(--gold-bright); stroke-width: 2; }
-.node.mine { stroke: var(--teal); stroke-width: 2; filter: drop-shadow(0 0 6px rgba(94, 234, 212, 0.5)); }
+.node.on { stroke: var(--gold); stroke-width: 1.6; }
+.node.pin { stroke: var(--gold); stroke-width: var(--rule-mid); }
+.node.mine { stroke: var(--teal); stroke-width: var(--rule-mid); }
 .zhi {
-  font-family: var(--cute);
+  font-family: var(--display);
   font-size: 15px;
+  font-weight: 700;
   fill: var(--dim);
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
-  transition: fill 0.25s ease;
+  transition: fill var(--dur-fast) var(--ease-out);
 }
-.zhi.on { fill: var(--gold-bright); }
-.zhi.mine { fill: #5eead4; }
+.zhi.on { fill: var(--gold); }
+.zhi.mine { fill: var(--teal); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; }
-.lg { font-size: 0.74rem; color: var(--dim); display: inline-flex; align-items: center; gap: 5px; }
-.lg i { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
-.dot-六合 { border-color: #5eead4; }
-.dot-三合 { border-color: #e8c473; }
-.dot-相冲 { border-color: #f87171; border-top-style: dashed; }
-.dot-相害 { border-color: #8b93a7; border-top-style: dotted; }
+.lg { font-size: var(--fs-note); color: var(--dim); display: inline-flex; align-items: center; gap: 5px; }
+.lg i { width: 14px; height: 0; border-top: var(--rule-mid) solid; display: inline-block; }
+.dot-六合 { border-color: var(--water); }
+.dot-三合 { border-color: var(--wood); }
+.dot-相冲 { border-color: var(--fire); border-top-style: dashed; }
+.dot-相害 { border-color: var(--metal); border-top-style: dotted; }
 .hint-line { min-height: 1.2em; text-align: center; }
 </style>

@@ -298,19 +298,28 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.sv-stage { position: relative; width: 100%; height: 340px; border-radius: 14px; overflow: hidden; }
+.sv-stage {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
+}
 .sv-canvas { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .sv-canvas:active { cursor: grabbing; }
 .sv-hint {
   position: absolute;
-  bottom: 10px;
+  bottom: var(--sp-2);
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.68rem;
+  font-size: var(--fs-note);
   color: var(--dim);
-  background: rgba(0, 0, 0, 0.28);
-  padding: 3px 12px;
-  border-radius: 999px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  padding: 2px var(--sp-3);
+  border-radius: var(--r-sm);
   pointer-events: none;
   white-space: nowrap;
 }

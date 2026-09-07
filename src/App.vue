@@ -1,51 +1,56 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+/**
+ * 站级外壳 · v3「朱墨刻本」
+ * ============
+ * v2 的外壳同时跑着 14 套环境特效（极光 bloom、胶片颗粒、一炷香、光标环、
+ * 光标拖尾、流星、道长巡游、每页精灵、符箓雨、旋转 logo、主题装饰、转场纱幕…），
+ * 它们互相抢注意力，也是"难看"的主因之一。v3 全部删除，只留三件事：
+ *   1. 版心口（masthead）：书名 + 四簇目录 + 工具
+ *   2. 朱墨双线（2px 墨 + 1px 朱）——刻本翻开就该看到的那道印痕
+ *   3. 回到卷首（BackToTop）——全站唯一的滚动辅助，v2 有三个
+ * Ctrl/⌘ K 跳转面板（Palette）保留，它是真功能不是装饰。
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import PixelSage from './components/PixelSage.vue'
 import Palette from './components/Palette.vue'
-import TransitionVeil from './components/TransitionVeil.vue'
-import TalismanEgg from './components/TalismanEgg.vue'
 import BackToTop from './components/BackToTop.vue'
-import ScrollProgress from './components/ScrollProgress.vue'
-// 极光后处理很重，按需异步加载：触屏/省电用户不掏这份流量
-const AuroraBloom = defineAsyncComponent(() => import('./components/AuroraBloom.vue'))
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
-import ThemeDecor from './components/ThemeDecor.vue'
-import { buildTaoessHd, TAOESS_IDS } from './data/sageSprite'
 
+const route = useRoute()
 const soundOn = ref(isSoundOn())
-
-/* 双击山门 logo：符箓雨 */
-const talisman = ref<InstanceType<typeof TalismanEgg> | null>(null)
-function onBrandDblClick(): void {
-  talisman.value?.rain()
-}
-
 function onToggleSound(): void {
   soundOn.value = toggleSound()
 }
 
-/* 皮肤选择 */
+/* 皮肤：六套纸墨，切换即写 localStorage */
 const showThemes = ref(false)
 const activeTheme = themeId
 function pickTheme(id: string): void {
   applyTheme(id)
   sfx.toggle()
 }
+
+/* 目录：桌面为四个下拉，窄屏收成一张整幅的目录页 */
+const openMenu = ref<string | null>(null)
+const mobileOpen = ref(false)
+let openedByHover = false
+let dropCloseTimer: number | null = null
+
 function onDocClick(e: MouseEvent): void {
   const t = e.target as HTMLElement | null
   if (!t?.closest('.theme-wrap')) showThemes.value = false
   if (!t?.closest('.nav')) openMenu.value = null
 }
 
-
-
-const route = useRoute()
-
 /** 导航四簇：算（排盘问命）/ 占（每日速占）/ 游（互动体验）/ 藏（资料库）。
- *  顶栏只放四个下拉按钮，21 个入口收进面板里，Ctrl K 跳转面板兜底直达。 */
-const NAV_GROUPS: Array<{ key: string; cap: string; title: string; items: Array<{ to: string; label: string; glyph: string }> }> = [
+ *  20 个入口收在四簇里，Ctrl/⌘ K 面板兜底直达。分组与顺序沿用 v2，不动信息架构。 */
+const NAV_GROUPS: Array<{
+  key: string
+  cap: string
+  title: string
+  items: Array<{ to: string; label: string; glyph: string }>
+}> = [
   {
     key: 'suan',
     cap: '算',
@@ -96,11 +101,6 @@ const NAV_GROUPS: Array<{ key: string; cap: string; title: string; items: Array<
   },
 ]
 
-/* 下拉菜单：悬停/点击展开，Esc、点空白、切路由都会收起 */
-const openMenu = ref<string | null>(null)
-/** 区分"悬停展开"与"点击展开"：悬停已展开时第一次点击只锁定，再点才收起 */
-let openedByHover = false
-let dropCloseTimer: number | null = null
 function toggleMenu(key: string): void {
   if (openMenu.value === key && !openedByHover) {
     openMenu.value = null
@@ -121,241 +121,137 @@ function leaveMenu(): void {
   if (dropCloseTimer !== null) window.clearTimeout(dropCloseTimer)
   dropCloseTimer = window.setTimeout(() => (openMenu.value = null), 160)
 }
-const activeGroup = computed(() => NAV_GROUPS.find((g) => g.items.some((i) => i.to === route.path))?.key ?? null)
+const activeGroup = computed(
+  () => NAV_GROUPS.find((g) => g.items.some((i) => i.to === route.path))?.key ?? null,
+)
 
-const ROUTE_SAGE: Record<string, string> = {
-  '/': 'qingxuan',
-  '/chart': 'danxia',
-  '/ziwei': 'xinglan',
-  '/wuxing': 'suwen',
-  '/liuyao': 'lingshi',
-  '/meihua': 'lingshi',
-  '/shuzi': 'lingshi',
-  '/daily': 'meixue',
-  '/almanac': 'yunji',
-  '/oracle': 'meixue',
-  '/xiaoliuren': 'meixue',
-  '/jiaobei': 'meixue',
-  '/classics': 'yunji',
-  '/geju': 'shuanghua',
-  '/rules': 'shouzhuo',
-  '/cases': 'shiyi',
-  '/qimen': 'danxia',
-  '/yanyi': 'yunji',
-  '/story': 'xinglan',
-  '/sages': 'qingxuan',
-  '/memory': 'lingshi',
-  '/settings': 'qingxuan',
-}
-const sageChar = computed(() => ROUTE_SAGE[route.path] ?? 'qingxuan')
-
-/* 切页轻响，让导航有"翻页"的实感；顺手收起下拉 */
-watch(() => route.path, () => {
-  sfx.tick()
-  openMenu.value = null
-})
+/* 切页轻响 + 收起所有浮层 */
+watch(
+  () => route.path,
+  () => {
+    sfx.tick()
+    openMenu.value = null
+    mobileOpen.value = false
+    showThemes.value = false
+  },
+)
 
 function onEsc(e: KeyboardEvent): void {
-  if (e.key === 'Escape') openMenu.value = null
+  if (e.key !== 'Escape') return
+  openMenu.value = null
+  mobileOpen.value = false
+  showThemes.value = false
 }
-
-let lastTrail = 0
-let trailCount = 0
-const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-
-/* 一炷香：滚动进度 */
-const incensePct = ref(0)
-function onScroll(): void {
-  const h = document.documentElement
-  const max = h.scrollHeight - h.clientHeight
-  incensePct.value = max > 4 ? Math.min(100, Math.max(0, (h.scrollTop / max) * 100)) : 0
-}
-
-/* 光标伴飞环 */
-const ringX = ref(-80)
-const ringY = ref(-80)
-const ringHot = ref(false)
-let rx = -80
-let ry = -80
-let tx = -80
-let ty = -80
-let rafId = 0
-function ringLoop(): void {
-  rx += (tx - rx) * 0.16
-  ry += (ty - ry) * 0.16
-  ringX.value = rx
-  ringY.value = ry
-  rafId = requestAnimationFrame(ringLoop)
-}
-
-/* 连点 logo：道长巡游 */
-const brandClicks = ref(0)
-const paraders = ref<Array<{ key: number; char: string; dur: number; delay: number; bobDur: number }>>([])
-let paradeTimer: number | null = null
-let clickReset: number | null = null
-
-function onBrandClick(): void {
-  sfx.blip()
-  brandClicks.value++
-  if (clickReset !== null) window.clearTimeout(clickReset)
-  clickReset = window.setTimeout(() => (brandClicks.value = 0), 2400)
-  if (brandClicks.value >= 7) {
-    brandClicks.value = 0
-    startParade()
-  }
-}
-
-function startParade(): void {
-  sfx.gong()
-  const base = Date.now()
-  paraders.value = TAOESS_IDS.map((c, i) => ({
-    key: base + i,
-    char: c,
-    dur: 12 + Math.random() * 5,
-    delay: i * 1.05,
-    bobDur: 0.5 + Math.random() * 0.35,
-  }))
-  if (paradeTimer !== null) window.clearTimeout(paradeTimer)
-  paradeTimer = window.setTimeout(() => (paraders.value = []), 20000)
-}
-
-function onMouseMove(e: MouseEvent): void {
-  document.documentElement.style.setProperty('--par-x', ((e.clientX / window.innerWidth) - 0.5).toFixed(3))
-  document.documentElement.style.setProperty('--par-y', ((e.clientY / window.innerHeight) - 0.5).toFixed(3))
-  if (prefersReduced.matches) return
-  const now = performance.now()
-  tx = e.clientX
-  ty = e.clientY
-  const t = e.target as HTMLElement | null
-  ringHot.value = !!t?.closest('a, button, input, select, .tag, .lib-card')
-  if (now - lastTrail < 90 || trailCount > 16) return
-  lastTrail = now
-  const el = document.createElement('span')
-  el.className = 'cursor-trail'
-  el.textContent = ['☯', '✦', '⋆', '·'][Math.floor(Math.random() * 4)]
-  el.style.left = `${e.clientX + (Math.random() - 0.5) * 14}px`
-  el.style.top = `${e.clientY + (Math.random() - 0.5) * 14}px`
-  document.body.appendChild(el)
-  trailCount++
-  window.setTimeout(() => {
-    el.remove()
-    trailCount--
-  }, 620)
-}
-
-let starTimer: number | null = null
-function scheduleShootingStar(): void {
-  starTimer = window.setTimeout(() => {
-    spawnShootingStar()
-    scheduleShootingStar()
-  }, 15000 + Math.random() * 14000)
-}
-function spawnShootingStar(): void {
-  if (prefersReduced.matches) return
-  const el = document.createElement('span')
-  el.className = 'shooting-star'
-  el.style.left = `${-60 + Math.random() * 40}vw`
-  el.style.top = `${5 + Math.random() * 35}vh`
-  document.body.appendChild(el)
-  window.setTimeout(() => el.remove(), 1300)
-}
-
-/** 粗指针设备（手机/平板）：光标拖尾、伴飞环、视差变量都是鼠标专属，触屏上一律不装 */
-const coarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-
-/* 极光背景按需点亮：省流量，也让首屏更快 */
-const bloomReady = ref(false)
 
 onMounted(() => {
   initTheme()
-  if (!coarsePointer) {
-    window.addEventListener('mousemove', onMouseMove)
-    rafId = requestAnimationFrame(ringLoop)
-  }
-  window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('click', onDocClick)
   window.addEventListener('keydown', onEsc)
-  onScroll()
-  scheduleShootingStar()
-  if (!prefersReduced.matches && !coarsePointer) {
-    window.setTimeout(() => (bloomReady.value = true), 500)
-  }
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('mousemove', onMouseMove)
-  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('click', onDocClick)
   window.removeEventListener('keydown', onEsc)
-  cancelAnimationFrame(rafId)
-  if (starTimer !== null) window.clearTimeout(starTimer)
-  if (paradeTimer !== null) window.clearTimeout(paradeTimer)
-  if (clickReset !== null) window.clearTimeout(clickReset)
   if (dropCloseTimer !== null) window.clearTimeout(dropCloseTimer)
 })
 </script>
 
 <template>
-  <ScrollProgress />
-  <AuroraBloom v-if="bloomReady" />
-  <div class="grain" aria-hidden="true"></div>
-  <header class="topbar">
-    <RouterLink to="/" class="brand" @click="onBrandClick()" @dblclick.prevent="onBrandDblClick()">
-      <span class="logo" :class="{ wiggle: brandClicks > 0 }">☯</span>
-      <span class="name">命理天工<small>八字量化研究</small></span>
-    </RouterLink>
-    <nav class="nav">
-      <RouterLink to="/" class="nav-link home-link" :class="{ 'router-link-exact-active': route.path === '/' }" @click="sfx.blip()">
-        <span class="glyph">☯</span>山门
+  <!-- 版心口：书名在左，四簇目录居中，工具在右。整条只有一层纸，不浮动、不模糊。 -->
+  <header class="masthead">
+    <div class="mast-inner safe-x">
+      <RouterLink to="/" class="brand" @click="sfx.blip()">
+        <span class="seal" aria-hidden="true">天</span>
+        <span class="wordmark">
+          <b>命理天工</b>
+          <small>八字量化研究 · 规则公开</small>
+        </span>
       </RouterLink>
-      <div v-for="g in NAV_GROUPS" :key="g.key" class="nav-drop" @mouseenter="enterMenu(g.key)" @mouseleave="leaveMenu()">
-        <button
-          class="nav-top" :class="{ open: openMenu === g.key, hot: activeGroup === g.key }"
-          :aria-expanded="openMenu === g.key" aria-haspopup="true"
-          @click="toggleMenu(g.key)"
+
+      <nav class="nav" aria-label="主目录">
+        <RouterLink
+          to="/" class="nav-top home"
+          :class="{ hot: route.path === '/' }"
+          @click="sfx.blip()"
+        >山门</RouterLink>
+        <div
+          v-for="g in NAV_GROUPS" :key="g.key" class="nav-drop"
+          @mouseenter="enterMenu(g.key)" @mouseleave="leaveMenu()"
         >
-          <i class="cap">{{ g.cap }}</i>{{ g.title }}<b class="caret" aria-hidden="true">▾</b>
+          <button
+            class="nav-top" :class="{ open: openMenu === g.key, hot: activeGroup === g.key }"
+            :aria-expanded="openMenu === g.key" aria-haspopup="true"
+            @click="toggleMenu(g.key)"
+          >
+            <i class="cap" aria-hidden="true">{{ g.cap }}</i>{{ g.title }}
+          </button>
+          <transition name="drop">
+            <div v-if="openMenu === g.key" class="nav-panel">
+              <RouterLink
+                v-for="n in g.items" :key="n.to" :to="n.to" class="panel-link"
+                :class="{ 'router-link-exact-active': route.path === n.to }"
+                @click="sfx.blip()"
+              >
+                <i class="glyph" aria-hidden="true">{{ n.glyph }}</i>{{ n.label }}
+              </RouterLink>
+            </div>
+          </transition>
+        </div>
+      </nav>
+      <div class="tools">
+        <Palette />
+        <div class="theme-wrap">
+          <button
+            class="tool" :aria-expanded="showThemes"
+            title="换一套纸墨"
+            @click.stop="showThemes = !showThemes; sfx.toggle()"
+          >纸墨</button>
+          <transition name="drop">
+            <div v-if="showThemes" class="theme-pop">
+              <div class="pop-cap">挑一套纸墨</div>
+              <button
+                v-for="t in THEMES" :key="t.id"
+                class="tp-item" :class="{ on: t.id === activeTheme }"
+                @click="pickTheme(t.id)"
+              >
+                <span class="swatches" aria-hidden="true">
+                  <i :style="{ background: t.swatch[0] }"></i>
+                  <i :style="{ background: t.swatch[1] }"></i>
+                  <i :style="{ background: t.swatch[2] }"></i>
+                </span>
+                <span class="tp-name">{{ t.nameCn }}</span>
+                <span class="tp-note">{{ t.note }}</span>
+              </button>
+            </div>
+          </transition>
+        </div>
+        <button class="tool" :title="soundOn ? '关闭音效' : '开启音效'" @click="onToggleSound">
+          {{ soundOn ? '有声' : '静音' }}
         </button>
-        <transition name="drop">
-          <div v-if="openMenu === g.key" class="nav-panel card">
-            <RouterLink
-              v-for="n in g.items" :key="n.to" :to="n.to" class="panel-link"
-              :class="{ 'router-link-exact-active': route.path === n.to }"
-              :aria-label="n.label"
-              @click="sfx.blip()"
-            >
-              <span class="glyph">{{ n.glyph }}</span>{{ n.label }}
-            </RouterLink>
-          </div>
-        </transition>
+        <RouterLink to="/settings" class="tool" title="设置与记录" @click="sfx.blip()">设置</RouterLink>
+        <button
+          class="tool index-btn" :aria-expanded="mobileOpen"
+          @click.stop="mobileOpen = !mobileOpen"
+        >目录</button>
       </div>
-    </nav>
-    <div class="top-actions">
-    <Palette />
-      <RouterLink to="/settings" class="gear" title="设置与记录" @click="sfx.blip()">⚙</RouterLink>
-      <div class="theme-wrap">
-        <button class="ghost theme-btn" title="换一套皮肤" @click.stop="showThemes = !showThemes; sfx.toggle()">🎨</button>
-        <transition name="pop">
-          <div v-if="showThemes" class="theme-pop card">
-            <div class="tp-title">挑一件道袍</div>
-            <button
-              v-for="t in THEMES" :key="t.id"
-              class="tp-item" :class="{ on: t.id === activeTheme }"
-              @click="pickTheme(t.id)"
-            >
-              <span class="swatches">
-                <i :style="{ background: t.swatch[0] }"></i>
-                <i :style="{ background: t.swatch[1] }"></i>
-                <i :style="{ background: t.swatch[2] }"></i>
-              </span>
-              <span class="tp-name">{{ t.nameCn }}</span>
-              <span class="tp-note">{{ t.note }}</span>
-            </button>
-          </div>
-        </transition>
-      </div>
-      <button class="ghost snd" :title="soundOn ? '关闭音效' : '开启音效'" @click="onToggleSound">{{ soundOn ? '🔊' : '🔇' }}</button>
     </div>
+    <div class="mast-rule" aria-hidden="true"></div>
   </header>
+
+  <!-- 窄屏目录页：整幅一张，四簇竖排。
+       v2 在 900px 以下把导航折成 order:3;width:100%，直接和 logo、四个浮动按钮撞在一起。 -->
+  <transition name="drop">
+    <nav v-if="mobileOpen" class="index-sheet safe-x" aria-label="目录">
+      <section v-for="g in NAV_GROUPS" :key="g.key" class="idx-group">
+        <h2 class="idx-cap">{{ g.cap }} · {{ g.title }}</h2>
+        <RouterLink
+          v-for="n in g.items" :key="n.to" :to="n.to" class="idx-link"
+          :class="{ 'router-link-exact-active': route.path === n.to }"
+        >
+          <i class="glyph" aria-hidden="true">{{ n.glyph }}</i>{{ n.label }}
+        </RouterLink>
+      </section>
+    </nav>
+  </transition>
 
   <RouterView v-slot="{ Component }">
     <!-- :duration 显式声明过渡时长，Vue 改用定时器收尾，不再依赖 transitionend——
@@ -365,325 +261,293 @@ onBeforeUnmount(() => {
     </transition>
   </RouterView>
 
-  <footer class="footer">
-    规则全部公开，欢迎挑错 · 断语仅供把玩参考，大事请多商量 · 数据不出你的浏览器
+  <footer class="footer safe-x">
+    <span>规则全部公开，欢迎挑错</span>
+    <span>断语仅供把玩参考，大事请多商量</span>
+    <span>数据不出你的浏览器</span>
   </footer>
 
-  <ThemeDecor :theme="activeTheme" />
-
-  <TransitionVeil />
-
-  
-  <!-- 一炷香：滚动进度 -->
-  <div class="incense" aria-hidden="true">
-    <div class="incense-ash"></div>
-    <div class="incense-stick" :style="{ height: `${incensePct}%` }">
-      <span class="incense-tip"><i></i></span>
-    </div>
-  </div>
-
-  <!-- 光标伴飞环 -->
-  <div
-    class="cursor-ring"
-    :class="{ hot: ringHot }"
-    :style="{ transform: `translate3d(${ringX - 14}px, ${ringY - 14}px, 0)` }"
-    aria-hidden="true"
-  ></div>
-
-  <!-- 道长巡游 -->
-  <div v-if="paraders.length" class="parade" aria-hidden="true">
-    <span
-      v-for="p in paraders" :key="p.key"
-      class="parader"
-      :style="{ '--dur': `${p.dur}s`, '--delay': `${p.delay}s`, '--bob': `${p.bobDur}s` }"
-    >
-<svg viewBox="0 0 52 58">
-<rect v-for="(px, i) in buildTaoessHd(p.char)" :key="i" :x="px.x + 0.12" :y="px.y + 0.12" width="0.88" height="0.88" rx="0.22" :fill="px.fill" />
-      </svg>
-      <i>{{ (TAOESS_IDS.indexOf(p.char) + 1) }}</i>
-    </span>
-  </div>
-
-  <PixelSage :key="sageChar" :char="sageChar" />
   <BackToTop />
-  <TalismanEgg ref="talisman" />
 </template>
 
 <style scoped>
-/* 胶片噪点：给整站一层纸感/颗粒质感（不拦截交互，低透明度） */
-.grain {
-  position: fixed;
-  inset: -50%;
-  z-index: 1400;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain-shift 1.1s steps(4) infinite;
-}
-@keyframes grain-shift {
-  0% { transform: translate(0, 0); }
-  25% { transform: translate(-2%, 1.4%); }
-  50% { transform: translate(1.6%, -1%); }
-  75% { transform: translate(-1%, -1.8%); }
-  100% { transform: translate(0, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .grain { animation: none; }
-}
-
-.topbar {
+/* ================= 版心口 ================= */
+.masthead {
   position: sticky;
   top: 0;
-  z-index: 900;
+  z-index: 100;
+  background: var(--bg);
+}
+.mast-inner {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-5);
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: calc(10px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 10px calc(20px + env(safe-area-inset-left));
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
+  gap: var(--sp-5);
 }
-.brand { display: flex; align-items: center; gap: 9px; color: var(--fg); }
-.brand:hover { text-decoration: none; }
-.logo { font-size: 1.5rem; filter: drop-shadow(0 0 8px var(--glow)); animation: spin-slow 14s linear infinite; }
-@keyframes spin-slow { to { transform: rotate(360deg); } }
-.name { font-family: var(--cute); font-size: 1.12rem; color: var(--gold-bright); line-height: 1.05; display: flex; flex-direction: column; }
-.name small { font-size: 0.62rem; color: var(--dim); letter-spacing: 0.35em; }
+/* 朱墨双线：2px 墨在上，1px 朱在下——套印刻本翻开的第一道印痕 */
+.mast-rule {
+  height: 0;
+  border-top: var(--rule-mid) solid var(--fg);
+  border-bottom: var(--rule-hair) solid var(--gold);
+}
 
-.nav { display: flex; gap: 6px; flex: 1; align-items: center; justify-content: center; }
-.nav-drop { position: relative; }
-.nav-top {
-  position: relative;
-  display: inline-flex; align-items: center; gap: 7px;
-  white-space: nowrap; color: var(--dim);
-  font-size: 0.88rem; font-family: inherit;
-  padding: 8px 13px; border-radius: 10px;
-  border: 1px solid transparent; background: none; cursor: pointer;
-  transition: all 0.2s ease;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--fg);
+  text-decoration: none;
+  flex: none;
 }
-.nav-top:hover, .nav-top.open { color: var(--gold-bright); background: rgba(232, 196, 115, 0.07); }
-.nav-top.hot { color: var(--gold-bright); }
-.nav-top.hot::after {
-  content: '';
-  position: absolute; left: 13px; right: 13px; bottom: 3px; height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--btn-a), var(--btn-b));
+.brand:hover { text-decoration: none; }
+/* 朱印：实心方章，不是旋转的太极图标 */
+.seal {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--gold);
+  color: var(--on-accent);
+  font-family: var(--display);
+  font-size: 1.32rem;
+  font-weight: 700;
+  border-radius: var(--r-sm);
 }
-.nav-top .cap {
-  font-style: normal;
-  font-family: var(--cute);
-  font-size: 0.72rem;
-  padding: 1px 6px;
-  border: 1px solid rgba(var(--acc-rgb), 0.4);
-  border-radius: 6px;
-  color: var(--gold);
-  background: rgba(var(--acc-rgb), 0.05);
+.wordmark { display: flex; flex-direction: column; line-height: 1.2; }
+.wordmark b {
+  font-family: var(--display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
-.nav-top .caret { font-size: 0.6rem; opacity: 0.6; transition: transform 0.2s ease; }
-.nav-top.open .caret { transform: rotate(180deg); }
-.nav-panel {
-  position: absolute; top: calc(100% + 10px); left: 0;
-  z-index: 950;
-  display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 2px;
-  padding: 8px; min-width: 330px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-}
-.panel-link {
-  display: flex; align-items: center; gap: 8px;
-  padding: 9px 12px; border-radius: 8px;
-  color: var(--dim); font-size: 0.88rem; white-space: nowrap;
-  transition: all 0.16s ease;
-}
-.panel-link:hover { color: var(--gold-bright); background: rgba(232, 196, 115, 0.08); text-decoration: none; }
-.panel-link.router-link-exact-active { color: var(--btn-ink); background: linear-gradient(140deg, var(--btn-a), var(--btn-b)); font-weight: bold; }
-.drop-enter-active { transition: opacity 0.18s ease, transform 0.18s ease; }
-.drop-leave-active { transition: opacity 0.13s ease; }
-.drop-enter-from { opacity: 0; transform: translateY(-6px); }
-.drop-leave-to { opacity: 0; }
-.nav-link {
-  white-space: nowrap;
+.wordmark small {
+  font-size: var(--fs-note);
   color: var(--dim);
-  font-size: 0.86rem;
-  padding: 7px 11px;
-  border-radius: 9px;
-  transition: all 0.2s ease;
+  letter-spacing: var(--ls-cap);
 }
-.nav-link:hover { color: var(--gold-bright); background: rgba(232, 196, 115, 0.07); text-decoration: none; }
-.nav-link.router-link-exact-active { color: var(--btn-ink); background: linear-gradient(140deg, var(--btn-a), var(--btn-b)); font-weight: bold; }
-.nav-link .glyph, .panel-link .glyph {
-  margin-right: 2px;
-  font-size: 0.68rem;
+
+/* ================= 目录（桌面） ================= */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-right: auto;
+}
+.nav-drop { position: relative; }
+/* 目录项是排字，不是药丸按钮：底部一道朱线表示当前所在 */
+.nav-top {
+  background: transparent;
+  border: 0;
+  border-bottom: var(--rule-mid) solid transparent;
+  border-radius: 0;
+  color: var(--dim);
+  font-family: var(--serif);
+  font-size: var(--fs-sub);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  padding: var(--sp-2) var(--sp-3);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 1.35em;
-  height: 1.35em;
-  border: 1px solid rgba(var(--acc-rgb), 0.4);
-  border-radius: 4px;
-  color: var(--gold);
-  line-height: 1;
+  gap: 6px;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
 }
-
-.tools { display: flex; gap: 6px; }
-.snd { padding: 7px 11px; border-radius: 9px; }
-
-/* 设置入口：齿轮常驻顶栏，设置页不再只能手敲地址进 */
-.gear {
-  color: var(--dim);
-  font-size: 1.05rem;
-  padding: 7px 9px;
-  border-radius: 9px;
-  transition: all 0.2s ease;
-}
-.gear:hover { color: var(--gold-bright); background: rgba(232, 196, 115, 0.07); text-decoration: none; rotate: 45deg; }
-
-.footer {
-  text-align: center;
-  color: var(--dim);
-  font-size: 0.78rem;
-  padding: 30px 16px 90px;
-}
-
-.logo.wiggle { animation: logo-wiggle 0.3s ease-in-out infinite; }
-@keyframes logo-wiggle {
-  0%, 100% { transform: rotate(-9deg) scale(1.06); }
-  50% { transform: rotate(9deg) scale(1.14); }
-}
-
-/* 一炷香 */
-.incense {
-  position: fixed;
-  right: 7px;
-  top: 50%;
-  height: 200px;
-  width: 5px;
-  transform: translateY(-50%);
-  z-index: 850;
-  border-radius: 3px;
-  background: rgba(127, 127, 127, 0.12);
-  overflow: visible;
-}
-.incense-stick {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #8a5a3b, #6e4428);
-  transition: height 0.28s ease;
-}
-.incense-tip {
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 7px;
-  height: 7px;
-}
-.incense-tip i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd76e 20%, #ff7a3c 55%, transparent 75%);
-  box-shadow: 0 0 10px 2px rgba(255, 150, 60, 0.75);
-  animation: ember-pulse 1.5s ease-in-out infinite;
-}
-.incense-tip::after {
-  content: '';
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 2px;
-  height: 26px;
-  transform: translateX(-50%);
-  background: linear-gradient(180deg, transparent, rgba(180, 180, 190, 0.35));
-  filter: blur(1.5px);
-  animation: smoke-rise 2.8s linear infinite;
-}
-@keyframes ember-pulse {
-  50% { box-shadow: 0 0 16px 4px rgba(255, 150, 60, 0.95); }
-}
-@keyframes smoke-rise {
-  from { opacity: 0; transform: translateX(-50%) translateY(4px); }
-  25% { opacity: 1; }
-  to { opacity: 0; transform: translateX(-70%) translateY(-18px); }
-}
-@media (max-width: 900px) { .incense { display: none; } }
-
-/* 光标伴飞环 */
-.cursor-ring {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(var(--acc-rgb), 0.65);
-  box-shadow: 0 0 12px rgba(var(--acc-rgb), 0.25), inset 0 0 8px rgba(var(--acc-rgb), 0.12);
-  pointer-events: none;
-  z-index: 2050;
-  transition: width 0.18s ease, height 0.18s ease, border-color 0.18s ease;
-}
-.cursor-ring.hot {
-  width: 40px;
-  height: 40px;
-  border-color: rgba(var(--acc2-rgb), 0.85);
-}
-@media (pointer: coarse) { .cursor-ring { display: none; } }
-
-/* 道长巡游 */
-.parade {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 6px;
-  height: 120px;
-  z-index: 1400;
-  pointer-events: none;
-  overflow: hidden;
-}
-.parader {
-  position: absolute;
-  bottom: -6px;
-  left: -90px;
-  animation: parade-march var(--dur) linear var(--delay) both;
-}
-.parader svg {
-  width: 64px;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
-  animation: parade-bob var(--bob) ease-in-out infinite alternate;
-  transform-origin: 50% 100%;
-}
-.parader i {
-  position: absolute;
-  top: -4px;
-  right: -6px;
+.nav-top:hover, .nav-top.open { background: transparent; color: var(--fg); border-bottom-color: var(--line); }
+.nav-top.hot { color: var(--fg); border-bottom-color: var(--gold); }
+/* 簇首字：朱底小方章，一眼分出算/占/游/藏 */
+.nav-top .cap {
+  font-family: var(--display);
   font-style: normal;
-  font-family: var(--cute);
-  font-size: 0.62rem;
-  color: var(--gold-bright);
-  text-shadow: 0 0 8px rgba(var(--acc-rgb), 0.8);
+  font-size: 0.82rem;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  border: var(--rule-hair) solid var(--gold);
+  border-radius: var(--r-sm);
 }
-@keyframes parade-march {
-  from { left: -90px; }
-  to { left: calc(100vw + 40px); }
-}
-@keyframes parade-bob {
-  from { transform: rotate(-4deg) scaleY(1); }
-  to { transform: rotate(4deg) scaleY(0.97); }
-}
+.nav-top.hot .cap { background: var(--gold); color: var(--on-accent); }
 
+/* 下拉：一张贴上来的小纸，直角、细线、无阴影 */
+.nav-panel {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  left: 0;
+  min-width: 176px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-mid) solid var(--gold);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  color: var(--fg);
+  font-size: var(--fs-sub);
+  text-decoration: none;
+  border-left: var(--rule-mid) solid transparent;
+}
+.panel-link:hover { background: var(--panel-2); text-decoration: none; }
+.panel-link.router-link-exact-active { border-left-color: var(--gold); color: var(--gold); }
+.panel-link .glyph {
+  font-family: var(--display);
+  font-style: normal;
+  color: var(--dim);
+  width: 1.2em;
+  text-align: center;
+}
+.panel-link:hover .glyph, .panel-link.router-link-exact-active .glyph { color: var(--gold); }
+
+/* ================= 工具 ================= */
+/* v2 是四个漂浮的 emoji 圆按钮（🎨🔊⚙）；v3 换成排字小标签，和目录同一族。 */
+.tools { display: flex; align-items: center; gap: var(--sp-1); flex: none; }
+.tool {
+  background: transparent;
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--dim);
+  font-family: var(--serif);
+  font-size: var(--fs-note);
+  font-weight: 400;
+  letter-spacing: var(--ls-cap);
+  padding: 6px var(--sp-2);
+  min-height: 0;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
+}
+.tool:hover { background: transparent; color: var(--gold); border-color: var(--gold); }
+.index-btn { display: none; }
+
+.theme-wrap { position: relative; }
+.theme-pop {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+  width: 232px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-mid) solid var(--gold);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) 0;
+  z-index: 120;
+}
+.pop-cap {
+  font-size: var(--fs-note);
+  color: var(--dim);
+  letter-spacing: var(--ls-cap);
+  padding: var(--sp-1) var(--sp-4) var(--sp-2);
+  border-bottom: var(--rule-hair) solid var(--line);
+  margin-bottom: var(--sp-1);
+}
+.tp-item {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-left: var(--rule-mid) solid transparent;
+  border-radius: 0;
+  padding: var(--sp-2) var(--sp-4);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'sw name' 'sw note';
+  gap: 0 var(--sp-3);
+  text-align: left;
+  color: var(--fg);
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.tp-item:hover { background: var(--panel-2); }
+.tp-item.on { border-left-color: var(--gold); }
+.tp-item.on .tp-name { color: var(--gold); }
+/* 色卡就是这套主题的纸 / 朱 / 次色三块，直角相接 */
+.swatches { grid-area: sw; display: flex; align-self: center; border: var(--rule-hair) solid var(--line); }
+.swatches i { width: 12px; height: 20px; display: block; }
+.tp-name { grid-area: name; font-size: var(--fs-sub); }
+.tp-note { grid-area: note; font-size: var(--fs-note); color: var(--dim); }
+
+/* 下拉/浮层入场：只有 6px 的落纸位移 */
+.drop-enter-active, .drop-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.drop-enter-from, .drop-leave-to { opacity: 0; transform: translateY(-6px); }
+
+/* ================= 窄屏目录页 ================= */
+.index-sheet {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background: var(--panel);
+  border-bottom: var(--rule-mid) solid var(--fg);
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-4) var(--sp-5);
+}
+.idx-group { min-width: 0; }
+.idx-cap { font-size: var(--fs-sub); margin-bottom: var(--sp-2); }
+.idx-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  color: var(--fg);
+  font-size: var(--fs-sub);
+  text-decoration: none;
+  border-bottom: var(--rule-hair) dashed var(--line);
+}
+.idx-link:last-child { border-bottom: none; }
+.idx-link.router-link-exact-active { color: var(--gold); }
+.idx-link .glyph { font-family: var(--display); font-style: normal; color: var(--dim); }
+
+/* ================= 版权脚 ================= */
+.footer {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-5) calc(var(--sp-7) + env(safe-area-inset-bottom));
+  border-top: var(--rule-hair) solid var(--line);
+  color: var(--dim);
+  font-size: var(--fs-note);
+  line-height: var(--lh-body);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+}
+.footer span { position: relative; }
+.footer span + span::before { content: '·'; position: absolute; left: calc(var(--sp-4) / -2 - 2px); }
+
+/* ================= 窄屏 ================= */
+/* v2 在这个断点把 .nav 折成 order:3;width:100%，于是目录、书名、四个浮动按钮
+   全撞在 529px 宽的屏幕上。v3 直接把桌面目录换成"目录"按钮 + 整幅目录页。 */
 @media (max-width: 900px) {
-  .topbar { flex-wrap: wrap; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)); }
-  .nav { order: 3; width: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-  .nav::-webkit-scrollbar { display: none; }
-  .nav-panel {
-    position: fixed; top: calc(env(safe-area-inset-top) + 104px); left: 8px; right: 8px;
-    min-width: 0; grid-template-columns: repeat(2, 1fr);
-    max-height: 62vh; overflow-y: auto;
-  }
-  .name small { display: none; }
+  .nav { display: none; }
+  .index-btn { display: inline-block; }
+  .mast-inner { gap: var(--sp-3); justify-content: space-between; }
+}
+@media (max-width: 560px) {
+  .mast-inner { padding: var(--sp-2) var(--sp-3); }
+  .wordmark small { display: none; }
+  .wordmark b { font-size: 1.04rem; }
+  .seal { width: 30px; height: 30px; font-size: 1.16rem; }
+  .footer { padding: var(--sp-4) var(--sp-3) calc(var(--sp-7) + env(safe-area-inset-bottom)); }
+  .index-sheet { grid-template-columns: repeat(2, 1fr); }
 }
 </style>
+
+
+
+
+
+
+
+

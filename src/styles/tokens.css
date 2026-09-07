@@ -1,17 +1,32 @@
 /*
- * 设计令牌 · Design Tokens
+ * 设计令牌 · Design Tokens v3（朱墨刻本）
  * ============
- * 颜色令牌在 global.css 的 :root / [data-theme] 里（6 套主题成套定义）。
- * 这里补齐尺度令牌：间距、字号、行高、圆角。全站新增/改动样式一律引用令牌，
- * 不再手写裸数值——这是 2026-08 前端审计后的收敛约定（详见仓库根 DESIGN.md）。
+ * 颜色令牌在 global.css 的 :root / [data-theme] 里成套定义。
+ * 这里管尺度：字族、间距、字号、行高、字距、圆角、印痕规、动效。
+ * 全站新增/改动样式一律引用令牌，不写裸数值（约定详见 DESIGN.md）。
  *
- * 示例：
- *   padding: var(--sp-2) var(--sp-4);   (8px 16px)
- *   font-size: var(--fs-sub);           (副文案字号)
- *   gap: var(--sp-3);
+ * v3 要点（相对 v2）：
+ *   - 字族分三个角色：题（--display）/ 文（--serif）/ 数（--mono），
+ *     卡通体退场；--cute 保留为 --display 的别名，只为不打断 37 个旧引用。
+ *   - 圆角降到"纸边"量级 2px：这是刻本，不是卡片。
+ *   - 新增印痕规 --rule-*：块首朱线 3px、分隔 1px、强调 2px。
+ *     刻本靠线的粗细分层，不靠阴影和渐变。
+ *   - 阴影只剩一档且极浅：纸叠在纸上，不是卡片悬浮在深空里。
  */
 
 :root {
+  /* ---- 字族三角色 ----
+     题：楷体优先（Win 自带 KaiTi / mac STKaiti，零字节），无楷体则落到宋体最重档。
+         这里刻意不引 1.9MB 的网络楷体包——首屏比风格重要。
+     文：Noto Serif SC，@fontsource 按 unicode-range 分包，实际只下十几 KB。
+     数：IBM Plex Mono，干支、分数、百分位、表格一律走它。 */
+  --display: 'LXGW WenKai', 'LXGW WenKai TC', KaiTi, STKaiti, 'Kaiti SC',
+             'Noto Serif SC', 'Songti SC', serif;
+  --serif: 'Noto Serif SC', 'Songti SC', SimSun, serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* 旧引用兜底：全站 37 处 var(--cute) 不再指向卡通体 */
+  --cute: var(--display);
+
   /* 间距尺度：4px 基，仅允许取表内档位 */
   --sp-0: 0px;
   --sp-1: 4px;
@@ -23,21 +38,43 @@
   --sp-7: 48px;
   --sp-8: 64px;
 
-  /* 字号尺度：正文最小 16px（可读底线），辅助文字 12-14px 只作短注不做长文 */
-  --fs-display: 2.15rem;
-  --fs-h2: 1.18rem;
+  /* 字号尺度：正文最小 16px；display 为流体尺度，随视口呼吸 */
+  --fs-display: clamp(2.4rem, 5.4vw, 3.9rem);
+  --fs-h1: clamp(1.75rem, 3.2vw, 2.4rem);
+  --fs-h2: 1.22rem;
   --fs-body: 1rem;
-  --fs-sub: 0.86rem;
+  --fs-sub: 0.875rem;
   --fs-note: 0.78rem;
+  /* 单字大字：命盘格里的宫位名、五行字，靠字号不靠圆底徽章 */
+  --fs-glyph: 1.5rem;
 
   /* 行高 */
-  --lh-tight: 1.35;
-  --lh-body: 1.7;
-  --lh-loose: 1.8;
+  --lh-display: 1.18;
+  --lh-tight: 1.4;
+  --lh-body: 1.75;
+  --lh-loose: 1.9;
 
-  /* 圆角 */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
+  /* 字距：竖排眉题 / 小标注用宽字距；朱批小字略收 */
+  --ls-eyebrow: 0.42em;
+  --ls-cap: 0.18em;
+  --ls-display: -0.01em;
+
+  /* 圆角：刻本纸边量级，pill 只留给真正的胶囊 */
+  --r-sm: 2px;
+  --r-md: 2px;
+  --r-lg: 3px;
   --r-pill: 999px;
+
+  /* 印痕规：块首朱线 / 分隔线 / 强调线。刻本靠线宽分层 */
+  --rule-hair: 1px;
+  --rule-mid: 2px;
+  --rule-head: 3px;
+
+  /* 阅读版心：45–75 字符测量线（DESIGN.md 的 Read 模式） */
+  --measure: 34em;
+
+  /* 动效：单一缓动族。回弹 easing（cubic-bezier 过冲）全站禁用 */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.16s;
+  --dur-med: 0.34s;
 }

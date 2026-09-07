@@ -310,7 +310,7 @@ export const SIGNS: Sign[] = [
 ]
 
 export const TIER_STYLE: Record<Tier, { color: string; label: string }> = {
-  上吉: { color: 'var(--gold-bright)', label: '上吉 · 大顺' },
+  上吉: { color: 'var(--gold)', label: '上吉 · 大顺' },
   中吉: { color: 'var(--teal)', label: '中吉 · 向好' },
   平: { color: 'var(--dim)', label: '平签 · 守常' },
   小警: { color: 'var(--red)', label: '小警 · 宜慎' },

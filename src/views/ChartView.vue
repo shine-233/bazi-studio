@@ -50,7 +50,7 @@ function calc(): void {
   result.value = runChart(dtp[0]!, dtp[1]!, dtp[2]!, tmp[0]!, tmp[1]!, gender.value)
   openBlock.value = 0
   voyageSel.value = null
-  window.dispatchEvent(new CustomEvent('sage-say', { detail: `盘面出来了。日主${result.value.dmg}，先看七维雷达再听我细说。` }))
+  toast(`盘面出来了。日主${result.value.dmg}，先看七维雷达，再往下逐格读。`, 4200)
 
   const p = percentile(result.value.tot)
   saveHistory({
@@ -95,7 +95,7 @@ async function selftest(): Promise<void> {
       )
     }
     selftestOut.value = `自检结果 ${pass}/${V.length}\n` + lines.join('\n') + '\n\n容差：tot ±1.5 · 大运 ±1.8 · 紫微 ±0.15（JS 与 Python 历法库起运漂移，natal/yinshi 实际全对齐）'
-    if (pass === V.length) { sfx.ding(); window.dispatchEvent(new CustomEvent('sage-say', { detail: `自检 ${pass}/${V.length} 全过，引擎没偷懒。` })) }
+    if (pass === V.length) { sfx.ding(); toast(`自检 ${pass}/${V.length} 全过，引擎没偷懒。`) }
   } catch (e) {
     selftestOut.value = '自检失败：' + String(e)
   }
@@ -194,14 +194,14 @@ function lunarInfo(): string | null {
   <main class="page">
     <div class="card">
       <h2><DecryptTitle text="四柱排盘 · v5 公开规则引擎" /></h2>
-      <p class="sub" style="margin-bottom: 6px">
+      <p class="sub intro">
         权重：结构22 / 格局20 / 层次10 / 调候16 / 大运联动14 / 紫微10 / 神煞8。每一项的算法都摆在明面上，点开分项就能看到扣分理由。
       </p>
       <div class="form-row">
         <div><label>公历出生日期</label><input v-model="dt" type="date" /></div>
         <div><label>出生时间(24小时制)</label><input v-model="tm" type="time" /></div>
         <div><label>性别</label><select v-model="gender"><option :value="1">男</option><option :value="0">女</option></select></div>
-        <div class="btn-cell"><button @click="calc()">☯ 开始评分</button><button class="ghost" @click="selftest()">⚙ 引擎自检</button></div>
+        <div class="btn-cell"><button @click="calc()">开始评分</button><button class="ghost" @click="selftest()">引擎自检</button></div>
       </div>
       <div class="presets">
         预设：
@@ -210,25 +210,25 @@ function lunarInfo(): string | null {
         <span class="tag teal pointer" @click="preset('1997-10-22', '11:30')">C·1997午时盘</span>
         <span class="tag">{{ lunarInfo() ?? '农历 · 填好日期再看' }}</span>
       </div>
-      <div class="note">⚠️ 晚子时暂不支持｜女命百分位池建设中｜真太阳时未自动校正｜仅供传统文化研究与娱乐参考。</div>
+      <div class="note caveat">晚子时暂不支持｜女命百分位池建设中｜真太阳时未自动校正｜仅供传统文化研究与娱乐参考。</div>
 
       <transition name="pop">
         <pre v-if="selftestOut" class="selftest">{{ selftestOut }}</pre>
       </transition>
-      <span v-if="selftesting" class="sub">⚙ 自检运行中…</span>
+      <span v-if="selftesting" class="sub">自检运行中…</span>
     </div>
 
     <template v-if="result">
       <div class="card">
         <h2>四柱八字 · 点击卡片听翻牌声</h2>
         <PillarsBoard :ps="result.ps" :hide="result.hide" />
-        <p v-if="result.kong" class="note" style="margin-top: 8px; text-align: center">
+        <p v-if="result.kong" class="note kong-note">
           日柱旬空：<b class="tag red">{{ result.kong }}</b> —— 旬空之支力量打折，吉神空亡减福、凶煞空亡减凶
         </p>
-        <p class="sub" style="margin-top: 10px">
+        <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，
           同党占比 r={{ result.r.toFixed(2) }}，喜用参考：
-          <b v-for="f in result.fav" :key="f" class="ele" :class="`ele-${f}`" style="margin-right: 8px">{{ f }}</b>
+          <b v-for="f in result.fav" :key="f" class="ele fav-ele" :class="`ele-${f}`">{{ f }}</b>
         </p>
       </div>
 
@@ -238,22 +238,26 @@ function lunarInfo(): string | null {
           <ScoreRing :value="result.tot" :max="100" label="综合评分" />
           <p class="pctl-line">{{ pctlText }}</p>
           <p v-if="distText" class="dist-note">{{ distText }}</p>
-          <svg width="240" height="130" viewBox="0 0 240 130" class="gauge">
-            <path d="M 20 120 A 100 100 0 0 1 220 120" fill="none" stroke="var(--bar)" stroke-width="13" stroke-linecap="round" />
+          <!-- 百分位刻度弧：墨底刻线 + 朱色实弧，方头收口。
+               v2 这里是 红→黄→青 三停霓虹渐变，读者会以为颜色本身在表态。 -->
+          <svg width="240" height="130" viewBox="0 0 240 130" class="gauge" role="img"
+               :aria-label="`百分位 ${isFinite(percentile(result.tot)) ? percentile(result.tot).toFixed(1) + '%' : '暂不可用'}`">
+            <path d="M 20 120 A 100 100 0 0 1 220 120" fill="none" stroke="var(--bar-bg)" stroke-width="10" />
             <path
               d="M 20 120 A 100 100 0 0 1 220 120" fill="none"
-              stroke="url(#gaugeGrad)" stroke-width="13" stroke-linecap="round"
+              stroke="var(--gold)" stroke-width="10"
               :stroke-dasharray="`${(isFinite(percentile(result.tot)) ? percentile(result.tot) : 0) / 100 * Math.PI * 100} ${Math.PI * 200}`"
             />
-            <defs>
-              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#f87171" /><stop offset="50%" stop-color="#fbbf24" /><stop offset="100%" stop-color="#5eead4" />
-              </linearGradient>
-            </defs>
+            <!-- 四分位刻线：账簿上的分格，让弧长可读而不是只可感 -->
+            <g stroke="var(--line)" stroke-width="1">
+              <line x1="55" y1="55" x2="43.6" y2="43.6" />
+              <line x1="120" y1="28" x2="120" y2="12" />
+              <line x1="185" y1="55" x2="196.4" y2="43.6" />
+            </g>
             <text x="120" y="112" text-anchor="middle" class="gauge-txt">百分位 {{ isFinite(percentile(result.tot)) ? percentile(result.tot).toFixed(1) + '%' : '…' }}</text>
           </svg>
           <div class="note">弧线越长 = 排名越靠前（左低右高）</div>
-          <ShareButton v-if="shareSpec" :spec="shareSpec" filename="tianji-chart.png" style="margin-top: 12px" />
+          <ShareButton v-if="shareSpec" :spec="shareSpec" filename="tianji-chart.png" class="share-chart" />
         </div>
         <div class="card center-card">
           <h2>七维能力雷达</h2>
@@ -265,7 +269,7 @@ function lunarInfo(): string | null {
         <h2>五行气数 · 八个字各归各行</h2>
         <div class="wx-bars">
           <div v-for="e in (['木', '火', '土', '金', '水'] as const)" :key="e" class="wx-row">
-            <span class="cute" :class="`ele-${e}`">{{ e }}</span>
+            <span class="wx-ele" :class="`ele-${e}`">{{ e }}</span>
             <div class="bar wx-bar">
               <i :style="{ width: ((result.cnt[e] ?? 0) / 8) * 100 + '%', background: `var(--${wxColor[e]})` }" />
             </div>
@@ -312,7 +316,7 @@ function lunarInfo(): string | null {
 
       <div v-if="result.dlist.length" class="card" v-reveal>
         <h2>大运山河 · 三维巡游</h2>
-        <p class="sub" style="margin: -4px 0 10px">
+        <p class="sub voyage-lead">
           十年一步化作连绵山峦：山势越高这步运越顺，金色光点正沿你的运途巡回。
           点击任意山峰，下方时间轴会同步定位到那十年。
         </p>
@@ -326,9 +330,9 @@ function lunarInfo(): string | null {
       <div class="card">
         <h2>白话解读 · 悬浮金色词条可看术语通典</h2>
         <details class="fold">
-          <summary>📖 展开 {{ interpretations.length }} 段解读（默认收起）</summary>
+          <summary>展开 {{ interpretations.length }} 段解读（默认收起）</summary>
           <div v-for="sec in interpretations" :key="sec.title" class="interp">
-            <div class="i-title">◆ {{ sec.title }}</div>
+            <div class="i-title">{{ sec.title }}</div>
             <p class="i-text"><RichText :text="sec.text" /></p>
           </div>
         </details>
@@ -351,70 +355,128 @@ function lunarInfo(): string | null {
                   </tbody>
           </table>
         </div>
-        <div style="margin-top: 10px"><button class="ghost" @click="clearHistory(); historyList = []">清空记录</button></div>
+        <div class="clear-history"><button class="ghost" @click="clearHistory(); historyList = []">清空记录</button></div>
       </div>
     </template>
   </main>
 </template>
 
 <style scoped>
-.wx-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
-.wx-row { display: grid; grid-template-columns: 1.6em 1fr 3.2em; align-items: center; gap: 12px; }
-.wx-row .cute { font-size: 1.05rem; }
-.wx-bar { margin: 0; height: 12px; border-radius: 6px; background: var(--bar-bg); }
-.wx-bar i { transform-origin: left; animation: wxgrow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes wxgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.wx-n { font-size: 0.8rem; color: var(--dim); text-align: right; }
+/* 四柱排盘 · v3
+   算法、权重、文案一字未动，换的只是皮相三处：
+   1) 悬停底色原是 rgba(255,255,255,0.03)，在四套浅色纸上等于没有反馈；
+   2) 分数与自检输出原走卡通体，数字纵列对不齐；
+   3) 百分位弧原是红→黄→青三停渐变，颜色自己在替结论表态。 */
 
-.form-row { display: grid; grid-template-columns: 1.4fr 1fr 0.7fr auto; gap: 12px; align-items: end; }
-.btn-cell { display: flex; gap: 8px; padding-bottom: 1px; }
-.presets { margin: 12px 0 8px; font-size: 0.82rem; color: var(--dim); }
+/* ---- 五行气数条 ---- */
+.wx-bars { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-1); }
+.wx-row { display: grid; grid-template-columns: 1.6em 1fr 3.4em; align-items: center; gap: var(--sp-3); }
+.wx-ele { font-family: var(--display); font-size: var(--fs-glyph); font-weight: 700; line-height: 1; }
+.wx-bar { margin: 0; height: 10px; background: var(--bar-bg); }
+.wx-bar i { transform-origin: left; animation: wxgrow var(--dur-med) var(--ease-out) both; }
+@keyframes wxgrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wx-n {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-note);
+  color: var(--dim);
+  text-align: right;
+}
+
+/* ---- 排盘表单 ---- */
+.form-row { display: grid; grid-template-columns: 1.4fr 1fr 0.7fr auto; gap: var(--sp-3); align-items: end; }
+.btn-cell { display: flex; gap: var(--sp-2); padding-bottom: 1px; }
+.presets { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-note); color: var(--dim); }
 .pointer { cursor: pointer; }
 .pointer:hover { border-color: var(--teal); color: var(--teal); }
+/* 免责声明是朱批，不是警告弹窗：左侧立一道朱线就够，不用 ⚠️ */
+.caveat { border-left: var(--rule-mid) solid var(--gold); padding-left: var(--sp-3); margin-top: var(--sp-3); }
 
+/* 自检输出是逐行数字，走等宽；左侧靛线表示"这是机器说的话" */
 .selftest {
-  margin-top: 14px;
+  margin-top: var(--sp-4);
   background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px 16px;
-  font-size: 0.78rem;
-  line-height: 1.9;
-  color: var(--teal);
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-head) solid var(--teal);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3) var(--sp-4);
+  font-family: var(--mono);
+  font-size: var(--fs-note);
+  line-height: var(--lh-loose);
+  color: var(--fg);
   white-space: pre-wrap;
   overflow-x: auto;
 }
 
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+/* ---- 总分 / 雷达 ---- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
 .center-card { text-align: center; }
-.pctl-line { color: var(--amber); font-size: 0.92rem; margin: 8px 0; }
-.dist-note { color: var(--dim); font-size: 0.8rem; margin: 2px auto 8px; max-width: 40ch; line-height: 1.6; }
-.gauge-txt { fill: var(--dim); font-size: 13px; }
+.pctl-line { color: var(--gold); font-size: var(--fs-sub); margin: var(--sp-2) 0; }
+.dist-note {
+  color: var(--dim);
+  font-size: var(--fs-note);
+  margin: 2px auto var(--sp-2);
+  max-width: 40ch;
+  line-height: var(--lh-body);
+}
+.gauge { max-width: 100%; height: auto; }
+.gauge-txt { fill: var(--dim); font-size: 13px; font-family: var(--mono); }
 
-.block-row { padding: 7px 4px; border-bottom: 1px dashed var(--line); cursor: pointer; transition: background 0.2s ease; }
-.block-row:hover { background: rgba(255, 255, 255, 0.03); }
-.block-row:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
-.block-head { display: flex; align-items: center; gap: 14px; }
-.b-name { min-width: 74px; color: var(--fg); font-size: 0.88rem; }
-.b-score { min-width: 86px; text-align: right; color: var(--gold-bright); font-family: var(--cute); }
-.bar { flex: 1; margin: 0 !important; }
-.caret-t { color: var(--dim); width: 14px; }
-.block-detail { padding: 8px 6px 2px 90px; }
+/* ---- 分项明细 ---- */
+.block-row {
+  padding: var(--sp-2) var(--sp-1);
+  border-bottom: var(--rule-hair) dashed var(--line);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.block-row:hover { background: var(--panel-2); }
+.block-row:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: -2px; }
+.block-head { display: flex; align-items: center; gap: var(--sp-4); }
+.b-name { min-width: 74px; color: var(--fg); font-size: var(--fs-sub); }
+.b-score {
+  min-width: 86px;
+  text-align: right;
+  color: var(--fg);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-sub);
+}
+/* 0,2,0 压过全局 .bar 的 0,1,0，不必动 !important */
+.block-head .bar { flex: 1; margin: 0; }
+.caret-t { color: var(--dim); width: 14px; font-family: var(--mono); }
+.block-detail { padding: var(--sp-2) var(--sp-2) 2px 90px; }
 
-.interp { margin-bottom: 14px; }
-.i-title { color: var(--gold); font-family: var(--cute); margin-bottom: 5px; }
-.i-text { color: var(--fg); font-size: 0.88rem; line-height: 2; white-space: pre-line; }
+/* ---- 白话解读 ---- */
+.interp { margin-bottom: var(--sp-4); }
+.i-title {
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  border-left: var(--rule-head) solid var(--gold);
+  padding-left: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+.i-text { color: var(--fg); font-size: var(--fs-sub); line-height: var(--lh-loose); white-space: pre-line; }
 
-.pop-enter-active { transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
-.pop-enter-from { opacity: 0; transform: translateY(-8px); }
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.pop-enter-from { opacity: 0; transform: translateY(-6px); }
 .pop-leave-active { display: none; }
 
 @media (max-width: 720px) {
   .form-row { grid-template-columns: 1fr 1fr; }
   .grid-2 { grid-template-columns: 1fr; }
-  .block-detail { padding-left: 8px; }
+  .block-detail { padding-left: var(--sp-2); }
+  .block-head { gap: var(--sp-2); }
 }
-.fold summary { cursor: pointer; color: var(--gold-bright); font-family: var(--cute); padding: 4px 2px; }
-.fold[open] summary { margin-bottom: 10px; }
-.fold { border-top: 1px dashed var(--line); padding-top: 8px; }
+.fold summary { cursor: pointer; color: var(--gold); font-family: var(--display); padding: var(--sp-1) 2px; }
+.fold[open] summary { margin-bottom: var(--sp-3); }
+.fold { border-top: var(--rule-hair) dashed var(--line); padding-top: var(--sp-2); }
+
+.intro { margin-bottom: var(--sp-2); }
+.kong-note { margin-top: var(--sp-2); text-align: center; }
+.fav-lead { margin-top: var(--sp-3); }
+.fav-ele { margin-right: var(--sp-2); }
+.share-chart { margin-top: var(--sp-3); }
+.voyage-lead { margin: calc(var(--sp-1) * -1) 0 var(--sp-3); }
+.clear-history { margin-top: var(--sp-3); }
 </style>

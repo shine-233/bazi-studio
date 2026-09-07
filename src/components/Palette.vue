@@ -118,7 +118,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <button class="palette-btn" title="Ctrl+K 快速跳转" @click="show()">
-    <span class="pk-glyph">⌘</span>
+    <span class="pk-glyph" aria-hidden="true">⌘</span>
     <span class="pk-label">跳转</span>
     <kbd>Ctrl K</kbd>
   </button>
@@ -156,7 +156,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <b>{{ it.key }}</b>
               <span class="sub-line">{{ it.sub }}</span>
             </button>
-            <p v-if="!items.length" class="note" style="padding: 14px">没有匹配项，换个词试试。</p>
+            <p v-if="!items.length" class="note pal-empty">没有匹配项，换个词试试。</p>
           </div>
 
           <div class="pal-foot note">
@@ -169,98 +169,161 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
+/* 跳转面板 · v3
+   触发键是版心口的一枚排字小标签，和「纸墨 / 有声 / 设置 / 目录」同一族——
+   v2 它继承了全局主按钮样式，于是版心口出现一块比书名还响的实心色块。 */
 .palette-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 11px;
-  border-radius: 9px;
+  background: transparent;
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--r-sm);
+  color: var(--dim);
+  font-family: var(--serif);
+  font-size: var(--fs-note);
+  font-weight: 400;
+  letter-spacing: var(--ls-cap);
+  padding: 6px var(--sp-2);
+  min-height: 0;
+  transition: color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
 }
+.palette-btn:hover { background: transparent; color: var(--gold); border-color: var(--gold); }
+.pk-glyph { font-family: var(--mono); }
+.pk-label { font-size: var(--fs-note); }
 .palette-btn kbd {
-  font-size: 0.6rem;
-  opacity: 0.65;
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--dim);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
   padding: 0 4px;
 }
-.pk-label { font-size: 0.8rem; }
+/* 触屏没有 Ctrl 键，提示就别占位置了 */
+@media (pointer: coarse), (max-width: 560px) {
+  .palette-btn kbd { display: none; }
+}
 
+/* ---- 浮层 ---- */
+/* 一张压在纸上的检索签：墨色帘幕，无毛玻璃、无 80px 投影 */
 .pal-mask {
   position: fixed;
   inset: 0;
   z-index: 2500;
-  background: rgba(5, 6, 10, 0.55);
-  backdrop-filter: blur(3px);
+  background: color-mix(in srgb, #000 46%, transparent);
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 12vh 16px 0;
+  padding: 12vh var(--sp-4) 0;
 }
 .pal-panel {
   width: min(560px, 100%);
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border-color: rgba(var(--acc-rgb), 0.45);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  border-top: var(--rule-head) solid var(--gold);
 }
 .pal-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: var(--rule-hair) solid var(--line);
 }
-.pal-logo { color: var(--gold-bright); filter: drop-shadow(0 0 8px rgba(var(--acc-rgb), 0.7)); }
+.pal-logo { color: var(--gold); font-size: 1.1rem; }
 .pal-input {
   flex: 1;
   background: transparent;
   border: none;
   font-size: 1rem;
+  padding: 0;
   box-shadow: none !important;
 }
 .pal-input:focus { outline: none; }
+.pal-head kbd, .pal-foot kbd {
+  font-family: var(--mono);
+  font-size: var(--fs-note);
+  color: var(--dim);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 1px 5px;
+}
 
-.pal-list { max-height: 46vh; overflow-y: auto; padding: 6px; }
+.pal-list { max-height: 46vh; overflow-y: auto; padding: var(--sp-1) 0; }
+.pal-empty { padding: var(--sp-3); text-align: center; }
+/* 命中项＝左侧一道朱线，不是圆角高亮块 */
 .pal-item {
   display: grid;
   grid-template-columns: auto auto 1fr;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--sp-3);
   width: 100%;
   text-align: left;
   background: transparent;
-  border: none;
-  border-radius: 9px;
-  padding: 8px 11px;
+  border: 0;
+  border-left: var(--rule-mid) solid transparent;
+  border-radius: 0;
+  padding: var(--sp-2) var(--sp-4);
   color: var(--fg);
-  font-weight: normal;
-  font-family: inherit;
-  font-size: 0.9rem;
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: normal;
+  font-size: var(--fs-sub);
 }
-.pal-item.on { background: rgba(var(--acc-rgb), 0.1); }
-.pal-item b { font-family: var(--cute); color: var(--gold-bright); }
+.pal-item.on { background: var(--panel-2); border-left-color: var(--gold); }
+.pal-item b { font-family: var(--display); font-weight: 700; color: var(--fg); }
+.pal-item.on b { color: var(--gold); }
+/* 类别章：方形细线，和全站 .tag 同一套 */
 .kind {
-  font-size: 0.62rem;
-  border-radius: 999px;
-  padding: 1px 7px;
-  border: 1px solid var(--line);
+  font-size: var(--fs-note);
+  border-radius: var(--r-sm);
+  padding: 0 5px;
+  border: var(--rule-hair) solid var(--line);
   color: var(--dim);
+  letter-spacing: var(--ls-cap);
 }
-.k-page { color: var(--teal); border-color: rgba(var(--acc2-rgb), 0.4); }
-.k-term { color: var(--amber); border-color: rgba(var(--acc-rgb), 0.4); }
-.sub-line { color: var(--dim); font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-page { color: var(--teal); border-color: var(--teal); }
+.k-term { color: var(--dim); border-color: var(--line); }
+.sub-line {
+  color: var(--dim);
+  font-size: var(--fs-note);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-.term-card { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
-.term-card b { font-family: var(--cute); color: var(--gold-bright); font-size: 1.05rem; display: block; margin-bottom: 6px; }
-.term-card .cat { font-style: normal; font-size: 0.66rem; color: var(--teal); margin-left: 8px; letter-spacing: 0.2em; }
-.term-card p { font-size: 0.86rem; line-height: 2; color: var(--fg); }
-.term-card em { display: block; text-align: right; font-size: 0.68rem; color: var(--dim); margin-top: 6px; }
+.term-card { padding: var(--sp-4); border-bottom: var(--rule-hair) solid var(--line); }
+.term-card b {
+  font-family: var(--display);
+  color: var(--fg);
+  font-size: 1.06rem;
+  display: block;
+  margin-bottom: var(--sp-2);
+}
+.term-card .cat {
+  font-style: normal;
+  font-family: var(--serif);
+  font-size: var(--fs-note);
+  font-weight: 400;
+  color: var(--teal);
+  margin-left: var(--sp-2);
+  letter-spacing: var(--ls-cap);
+}
+.term-card p {
+  font-size: var(--fs-sub);
+  line-height: var(--lh-loose);
+  color: var(--fg);
+  border-left: var(--rule-mid) solid var(--gold);
+  padding-left: var(--sp-3);
+}
+.term-card em { display: block; text-align: right; font-size: var(--fs-note); color: var(--dim); margin-top: var(--sp-2); }
 
-.pal-foot { padding: 8px 14px; border-top: 1px solid var(--line); text-align: right; }
+.pal-foot { padding: var(--sp-2) var(--sp-4); border-top: var(--rule-hair) solid var(--line); text-align: right; }
 
-.pal-pop-enter-active { transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
-.pal-pop-leave-active { transition: all 0.15s ease; }
+/* 入场只有 6px 落纸位移，没有 scale 弹入 */
+.pal-pop-enter-active, .pal-pop-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
 .pal-pop-enter-from, .pal-pop-leave-to { opacity: 0; }
-.pal-pop-enter-from .pal-panel { transform: translateY(-14px) scale(0.98); }
+.pal-pop-enter-active .pal-panel { transition: transform var(--dur-fast) var(--ease-out); }
+.pal-pop-enter-from .pal-panel { transform: translateY(-6px); }
 </style>

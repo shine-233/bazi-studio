@@ -159,13 +159,13 @@ onBeforeUnmount(() => {
       <span v-if="chapters.length" class="note">共 {{ chapters.length }} 段</span>
       <span class="spacer"></span>
       <button class="ghost mini" :class="{ off: !highlight }" @click="highlight = !highlight; sfx.blip()">
-        {{ highlight ? '✨ 高亮开' : '高亮关' }}
+        {{ highlight ? '高亮开' : '高亮关' }}
       </button>
       <button class="ghost mini" :disabled="fontSize <= 13" @click="fontSize = Math.max(13, fontSize - 1); sfx.tick()">A-</button>
       <button class="ghost mini" :disabled="fontSize >= 26" @click="fontSize = Math.min(26, fontSize + 1); sfx.tick()">A+</button>
     </div>
 
-    <p v-if="loading" class="sub">📜 从藏经阁搬书…</p>
+    <p v-if="loading" class="sub">从藏经阁搬书…</p>
     <p v-else-if="!cur" class="sub">这本书暂时打不开。</p>
 
     <template v-else>
@@ -202,66 +202,87 @@ onBeforeUnmount(() => {
         <span class="note">{{ chapter + 1 }} / {{ chapters.length }}</span>
         <button class="ghost" :disabled="chapter >= chapters.length - 1" @click="go(1)">下一段 →</button>
       </div>
-      <p class="note">金色词都收在术语通典里——悬停或点一下，释义就弹出来。</p>
+      <p class="note">朱色圈点的词都收在术语通典里——悬停或点一下，释义就弹出来。</p>
     </template>
   </div>
 </template>
 
 <style scoped>
-.reader { margin-top: 4px; }
-.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+/* 古籍阅读器 · v3「朱墨刻本」
+   v2 的账：章题与释义标题用 var(--cute) 压 var(--gold-bright)（v3 已无此 token）；
+   正文框 12px 圆角，聚焦是 2px 霓虹青 outline；术语是一块 rgba(--acc-rgb,0.16) 的
+   荧光笔底，4px 圆角，悬停加深到 0.3 还炸一层 text-shadow 0 0 12px rgba(232,196,115,0.6)；
+   释义浮层是 160deg 的 #20263a→#161a28 深色渐变（六套皮肤全被它压成 v2 的夜色）、
+   12px 圆角、rgba(232,196,115,0.45) 边、外挂 0 14px 34px rgba(0,0,0,0.5) 大投影，
+   弹入是 transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1) 带 translateY + scale；
+   字号行距一路写死 rem/px；工具条与「搬书」提示各挂一个彩色 emoji。
+   v3：正文＝一方抄在凹纸上的书页；术语不涂荧光，改朱字加一道朱色圈点线（刻本里
+   要紧的词是圈出来的，不是刷出来的）；释义浮层＝一张贴上去的批注纸——素纸、
+   细墨边、顶上一道朱线，靠不透明底与边界站住，不靠投影。 */
+.reader { margin-top: var(--sp-1); }
+.toolbar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-2); }
 .book-sel { max-width: 240px; }
 .spacer { flex: 1; }
-.mini { padding: 5px 10px; font-size: 0.78rem; }
+.mini { padding: 4px var(--sp-2); font-size: var(--fs-note); }
+.mini.off { color: var(--dim); }
 
 .ch-title {
-  font-family: var(--cute);
-  color: var(--gold-bright);
-  font-size: 1.05rem;
-  margin: 6px 0 10px;
+  font-family: var(--display);
+  color: var(--gold);
+  font-size: var(--fs-h2);
+  margin: var(--sp-1) 0 var(--sp-2);
 }
+/* 正文＝凹纸上的一页书。字号由 A-/A+ 现调（那是功能），行距走最松的一档 */
 .body {
   max-height: 380px;
   overflow-y: auto;
-  line-height: 2.15;
+  line-height: var(--lh-loose);
   color: var(--fg);
   background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-4);
   white-space: pre-wrap;
 }
-.body:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.mini.off { color: var(--dim); }
+.body:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+
+/* 术语＝朱字加一道圈点线；原来是一块荧光笔底加辉光 */
 .term-hit {
-  background: rgba(var(--acc-rgb), 0.16);
-  color: var(--gold-bright);
-  border-radius: 4px;
+  background: transparent;
+  color: var(--gold);
+  border-bottom: var(--rule-hair) dotted currentColor;
+  border-radius: var(--r-sm);
   padding: 0 2px;
   cursor: help;
-  transition: background 0.2s ease, text-shadow 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
-.term-hit:hover, .term-hit:focus-visible { background: rgba(var(--acc-rgb), 0.3); text-shadow: 0 0 12px rgba(232, 196, 115, 0.6); outline: none; }
-.term-hit:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.term-hit:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); outline: none; }
+.term-hit:focus-visible { background: color-mix(in srgb, var(--gold) 12%, transparent); outline: var(--rule-mid) solid var(--gold); outline-offset: 1px; }
 
-/* 共用释义浮层：fixed 定位，不随滚动容器裁切 */
+/* 共用释义浮层：fixed 定位，不随滚动容器裁切。
+   ＝一张贴在书页上的批注纸：素纸底、细墨边、顶上一道朱线。 */
 .reader-tip {
   position: fixed;
   z-index: 1200;
-  background: linear-gradient(160deg, #20263a, #161a28);
-  border: 1px solid rgba(232, 196, 115, 0.45);
-  border-radius: 12px;
-  padding: 11px 14px 9px;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-head) solid var(--gold);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-3);
   pointer-events: auto;
 }
-.reader-tip .t-name { display: block; font-family: var(--cute); color: var(--gold-bright); font-size: 0.95rem; margin-bottom: 5px; }
-.reader-tip p { font-size: 0.78rem; line-height: 1.95; color: var(--fg); margin: 0; }
-.reader-tip .src { display: block; text-align: right; font-size: 0.66rem; color: var(--dim); margin-top: 4px; }
-.tipfade-enter-active { transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.tipfade-leave-active { transition: all 0.12s ease; }
-.tipfade-enter-from { opacity: 0; transform: translateY(6px) scale(0.96); }
+.reader-tip .t-name { display: block; font-family: var(--display); color: var(--gold); font-size: var(--fs-body); margin-bottom: var(--sp-1); }
+.reader-tip p { font-size: var(--fs-note); line-height: var(--lh-loose); color: var(--fg); margin: 0; }
+.reader-tip .src { display: block; text-align: right; font-size: var(--fs-note); color: var(--dim); margin-top: var(--sp-1); }
+/* 弹入只淡进；原来是 transition: all 0.22s 回弹带 translateY(6px) scale(0.96) */
+.tipfade-enter-active,
+.tipfade-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
+.tipfade-enter-from,
 .tipfade-leave-to { opacity: 0; }
 
-.pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; }
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); margin-top: var(--sp-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .term-hit, .tipfade-enter-active, .tipfade-leave-active { transition: none; }
+}
 </style>

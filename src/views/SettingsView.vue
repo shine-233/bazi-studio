@@ -10,10 +10,12 @@ const soundOn = ref(isSoundOn())
 const records = ref(loadRecords())
 const cleared = ref(false)
 
-const KIND_META: Record<string, { icon: string; label: string }> = {
-  liuyao: { icon: '🪙', label: '六爻' },
-  meihua: { icon: '❄', label: '梅花' },
-  sign: { icon: '🎋', label: '灵签' },
+/* 手账每条前面那个字＝这一卦是哪一门。原来是三个彩色 emoji（🪙❄🎋），
+   刻本里不印彩图，改成一个朱字，全名挂在 title 上不丢信息 */
+const KIND_META: Record<string, { glyph: string; label: string }> = {
+  liuyao: { glyph: '爻', label: '六爻' },
+  meihua: { glyph: '梅', label: '梅花易数' },
+  sign: { glyph: '签', label: '灵签' },
 }
 
 function fmtTime(ts: number): string {
@@ -68,7 +70,7 @@ function doClear(): void {
 
     <section v-reveal="0" class="card">
       <h2>衣橱 · 六套主题</h2>
-      <p class="note wardrobe-note">每套主题都是一件整体设计：界面配色、环境装置、牌背纹样、道长的道袍一起换，不会混出脏色。</p>
+      <p class="note">每套主题都是一件整体设计：界面配色、环境装置、牌背纹样、道长的道袍一起换，不会混出脏色。</p>
       <div class="wardrobe">
         <button
           v-for="t in THEMES"
@@ -101,8 +103,8 @@ function doClear(): void {
         手账还是空的。去摇一卦、抽支签，回来就有得翻了。
       </div>
       <ul v-else class="ledger">
-        <li v-for="r in recent" :key="r.ts" class="ledger-row" :style="{ '--i': 0 }">
-          <span class="lg-icon">{{ KIND_META[r.kind]?.icon ?? '☯' }}</span>
+        <li v-for="r in recent" :key="r.ts" class="ledger-row">
+          <span class="lg-icon" :title="KIND_META[r.kind]?.label">{{ KIND_META[r.kind]?.glyph ?? '☯' }}</span>
           <span class="lg-main">
             <b>{{ r.title }}</b>
             <small>{{ r.detail }}</small>
@@ -110,10 +112,10 @@ function doClear(): void {
           <span class="lg-time">{{ fmtTime(r.ts) }}</span>
         </li>
       </ul>
-      <div class="row-actions" style="margin-top: 12px">
-        <button class="ghost" @click="onToggleSound">{{ soundOn ? '🔊 音效已开' : '🔇 音效已关' }}</button>
+      <div class="row-actions">
+        <button class="ghost" @click="onToggleSound">{{ soundOn ? '音效已开' : '音效已关' }}</button>
         <button class="ghost danger" :class="{ armed: confirmArm }" @click="doClear">
-          {{ confirmArm ? '⚠ 再点一次，真的清空（3秒内）' : '🗑 清空全部记录' }}
+          {{ confirmArm ? '再点一次，真的清空（3 秒内）' : '清空全部记录' }}
         </button>
         <transition name="pop">
           <span v-if="cleared" class="tag teal">已清空</span>
@@ -134,12 +136,24 @@ function doClear(): void {
 </template>
 
 <style scoped>
+/* 设置 · v3「朱墨刻本」
+   v2 的账：六张主题卡是 13px 圆角 + 1.5px 边，悬停整块上抬 4px，选中挂
+   0 0 0 3px rgba(232,196,115,0.18) 与 0 10px 24px rgba(0,0,0,0.3) 双层投影，
+   过渡是 transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1) 的回弹；三枚色样是
+   50% 圆点，挂 sw-in 0.4s 逐个弹入（还留着一条 nth-child(4) 的空延迟）；
+   「穿着中」是 140deg 金渐变的 999px 胶囊压 #201804 深字；预览槽底色
+   rgba(255,255,255,0.02)（浅纸上根本看不见）；手账行 10px 圆角、
+   rgba(127,127,127,0.05) 底、悬停整行右移 4px 并描 --card-glow；
+   清空按钮待发时抖一下（arm-shake）；字号一路写死 rem。
+   v3：卡＝纸片，选中＝朱笔勾顶线加一层薄朱；色样是方色标（那三个色是主题的
+   真身，是内容不是装饰，留着）；「穿着中」是一枚朱印；抖动与位移删净。 */
 .wardrobe {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 12px;
-  margin-top: 14px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
 }
+/* 主题卡：全局按钮基线的 700 字重与 0.18em 字距会把主题名与说明挤散，四件中和 */
 .skin {
   position: relative;
   display: flex;
@@ -148,95 +162,105 @@ function doClear(): void {
   gap: 5px;
   text-align: left;
   background: var(--card-2);
-  border: 1.5px solid var(--line);
-  border-radius: 13px;
-  padding: 14px;
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3);
+  min-height: 0;
   cursor: pointer;
   color: var(--fg);
-  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.skin:hover { transform: translateY(-4px); border-color: var(--pv-accent); }
-.skin.active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232, 196, 115, 0.18), 0 10px 24px rgba(0, 0, 0, 0.3); }
+.skin:hover { border-color: var(--gold); background: var(--panel-3); }
+.skin:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+/* 穿着中的那件＝被朱笔勾了顶线 */
+.skin.active {
+  border-color: var(--gold);
+  border-top: var(--rule-head) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+}
 .swatches { display: flex; gap: 6px; }
-.sw { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); animation: sw-in 0.4s ease both; }
-.sw:nth-child(2) { animation-delay: 0.06s; }
-.sw:nth-child(3) { animation-delay: 0.12s; }
-.sw:nth-child(4) { animation-delay: 0.18s; }
-@keyframes sw-in { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+/* 三枚方色标：这三个色是那套主题的真身，是内容。原来是圆点且逐个弹入 */
+.sw { width: 20px; height: 20px; border-radius: var(--r-sm); border: var(--rule-hair) solid var(--line); }
 .sw.bg { background: var(--pv-bg); }
 .sw.accent { background: var(--pv-accent); }
 .sw.robe { background: var(--pv-robe); }
-.skin b { font-family: var(--cute); font-size: 0.98rem; }
-.skin small { font-size: 0.72rem; color: var(--dim); line-height: 1.5; }
+.skin b { font-family: var(--display); font-size: var(--fs-body); }
+.skin small { font-size: var(--fs-note); color: var(--dim); line-height: var(--lh-tight); }
+/* 「穿着中」＝一枚盖在角上的朱印；原来是金渐变胶囊 */
 .on {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  font-size: 0.68rem;
-  font-family: var(--cute);
-  color: #201804;
-  background: linear-gradient(140deg, var(--btn-a), var(--btn-b));
-  padding: 2px 9px;
-  border-radius: 999px;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  font-size: var(--fs-note);
+  font-family: var(--display);
+  color: var(--on-accent);
+  background: var(--gold);
+  padding: 1px var(--sp-2);
+  border-radius: var(--r-sm);
 }
 
 .preview-row {
-  margin-top: 18px;
-  padding: 16px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed var(--line);
+  margin-top: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: var(--r-sm);
+  background: var(--inset);
+  border: var(--rule-hair) dashed var(--line);
   display: flex;
   align-items: flex-end;
-  gap: 18px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
 }
 .preview-note { flex: 1; min-width: 220px; }
 
-.row-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row-actions { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; margin-top: var(--sp-3); }
 .danger:hover { border-color: var(--red); color: var(--red); }
+/* 待发的清空键：红边红字加一层薄红底就够响了，原来还抖一下（arm-shake） */
 .danger.armed {
   border-color: var(--red);
   color: var(--red);
-  background: rgba(var(--red-rgb), 0.1);
-  animation: arm-shake 0.4s ease;
-}
-@keyframes arm-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-3px); }
-  75% { transform: translateX(3px); }
+  background: color-mix(in srgb, var(--red) 10%, var(--inset));
 }
 
-.ledger { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.ledger { list-style: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+/* 手账每行＝一条账簿记录。原来 10px 圆角、灰底，悬停整行右移 4px */
 .ledger-row {
   display: grid;
   grid-template-columns: 2em 1fr auto;
   align-items: baseline;
-  gap: 12px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(127, 127, 127, 0.05);
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-.ledger-row:hover { border-color: var(--card-glow); transform: translateX(4px); }
-.lg-icon { font-size: 1.1rem; }
+.ledger-row:hover { border-color: var(--teal); }
+/* 门类字＝这一行唯一的朱 */
+.lg-icon { font-family: var(--display); font-size: var(--fs-body); color: var(--gold); }
 .lg-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lg-main b { font-family: var(--cute); font-weight: normal; font-size: 0.92rem; }
-.lg-main small { color: var(--dim); font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lg-time { color: var(--dim); font-size: 0.72rem; white-space: nowrap; }
-.empty-line { padding: 8px 0; }
+.lg-main b { font-family: var(--display); font-weight: 400; font-size: var(--fs-sub); }
+.lg-main small { color: var(--dim); font-size: var(--fs-note); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-time { color: var(--dim); font-size: var(--fs-note); font-family: var(--mono); white-space: nowrap; }
+.empty-line { padding: var(--sp-2) 0; }
 
-.pop-enter-active, .pop-leave-active { transition: all 0.3s ease; }
-.pop-enter-from, .pop-leave-to { opacity: 0; transform: scale(0.8); }
+/* 「已清空」只淡进；原来是 transition: all 0.3s 带 scale(0.8) */
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.pop-enter-from { opacity: 0; }
+.pop-leave-active { display: none; }
 
-.about-text { max-width: 720px; }
-.wardrobe-note { margin-top: -4px; }
+.about-text { max-width: var(--measure); }
+
+@media (prefers-reduced-motion: reduce) {
+  .skin, .ledger-row, .pop-enter-active { transition: none; }
+}
 
 /* 窄屏：时间戳挪到标题下面，别跟长标题挤一行 */
 @media (max-width: 560px) {
   .ledger-row { grid-template-columns: 2em 1fr; row-gap: 2px; }
   .lg-time { grid-column: 2; white-space: normal; }
-  .skin { padding: 11px; }
+  .skin { padding: var(--sp-2); }
 }
 </style>

@@ -1,216 +1,262 @@
+/*
+ * 全站样式 · v3「朱墨刻本」
+ * ============
+ * 取法朱墨套印：黑墨走结构（正文、格线、表），朱砂走批注（强调、判词、印章）。
+ * 一页只有两种墨 + 一层纸，不做卡片悬浮、不做霓虹辉光、不做星野视差。
+ *
+ * 六个主题保持原有 id（xuan/yue/zhu/shui/zi/qing），localStorage 与设置页不受影响，
+ * 但每套都按"纸—墨—朱"三件套重新配色，不再是同一公式换色相。
+ *
+ * 变量语义在 v3 有迁移（名字不动，避免动 37 个引用文件）：
+ *   --gold        → 主强调色＝朱（不再是金）
+ *   --gold-bright → 重朱／印泥色
+ *   --teal        → 次强调色＝靛（收敛的冷墨，不是霓虹青）
+ *   --glow        → transparent（body 的散景光斑由此整体消失）
+ *   --shadow      → 纸叠纸的极浅印痕，浅色主题为 none
+ * 对比度：正文与强调色在各自纸色上均过 WCAG AA 4.5:1（逐色算过，见 DESIGN.md）。
+ */
+
+/* ================= 朱墨刻本（默认 · 竹纸浅色） ================= */
 :root {
-  --bg: #0b0d12;
-  --bg-2: #10131c;
-  --card: #161a24;
-  --card-2: #1b2030;
-  --line: #262d40;
-  --fg: #ece9df;
-  --dim: #8b93a7;
-  --gold: #e8c473;
-  --gold-bright: #ffe3a8;
-  --teal: #5eead4;
-  --red: #f87171;
-  --amber: #fbbf24;
-  --wood: #7bc47f;
-  --fire: #ef7d57;
-  --earth: #c9a15f;
-  --metal: #d8dde6;
-  --water: #64a7e8;
-  --panel: #141824;
-  --panel-2: #10131c;
-  --panel-3: #171c29;
-  --inset: #0d1017;
-  --bar: #232a3a;
-  --acc-rgb: 232, 196, 115;
-  --acc2-rgb: 94, 234, 212;
-  --red-rgb: 248, 113, 113;
-  --on-accent: #201804;
-  --input-bg: var(--inset);
-  --bar-bg: var(--bar);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --topbar-bg: rgba(11, 13, 18, 0.82);
-  /* 全站通用氛围变量：辉光色 / 卡片悬停描边 / 主按钮渐变对与墨字 */
-  --glow: rgba(232, 196, 115, 0.55);
-  --card-glow: rgba(232, 196, 115, 0.45);
-  --btn-a: #e8c473;
-  --btn-b: #caa14f;
-  --btn-ink: #201804;
-  --serif: 'Noto Serif SC', 'Songti SC', SimSun, serif;
-  --cute: 'ZCOOL KuaiLe', var(--serif);
+  --bg: #e9eae4;          /* 竹纸：刻意偏青灰，不用暖奶油色 */
+  --bg-2: #e3e5de;
+  --panel: #f3f4ef;       /* 上层纸 */
+  --panel-2: #eceee7;
+  --panel-3: #f7f8f4;
+  --card: #f3f4ef;
+  --card-2: #eceee7;
+  --inset: #fbfbf8;
+  --bar: #d7d9d1;
+  --line: #c6c8bf;        /* 格线 */
+  --fg: #191a18;          /* 墨：微青黑，15.0:1 */
+  --dim: #4e534c;         /* 次墨：6.5:1 */
+  --gold: #b8362b;        /* 朱砂：4.8:1 */
+  --gold-bright: #8c2b22; /* 印泥重朱 */
+  --teal: #2a5a78;        /* 靛：6.1:1 */
+  --red: #b8362b;
+  --amber: #7d5f1d;
+  --wood: #3f6b48;
+  --fire: #b8362b;
+  --earth: #7d5f1d;
+  --metal: #5c6470;
+  --water: #2a5a78;
+  --acc-rgb: 184, 54, 43;
+  --acc2-rgb: 42, 90, 120;
+  --red-rgb: 184, 54, 43;
+  --on-accent: #f7f8f4;
+  --input-bg: #fbfbf8;
+  --bar-bg: #d7d9d1;
+  --shadow: none;
+  --topbar-bg: rgba(233, 234, 228, 0.92);
+  --glow: transparent;
+  --card-glow: rgba(184, 54, 43, 0.55);
+  --btn-a: #b8362b;
+  --btn-b: #8c2b22;
+  --btn-ink: #f7f8f4;
   --par-x: 0;
   --par-y: 0;
 }
 
-/* ---- 月白道袍：浅色 · 黛青主色 ---- */
+/* ---- 月白道袍：月白纸 · 靛青主色（朱退为次） ---- */
 [data-theme='yue'] {
-  --panel: #ffffff;
-  --panel-2: #f2f5f8;
-  --panel-3: #eef2f6;
-  --inset: #ffffff;
-  --bar: #dbe3ea;
-  --bg: #e9edf2;
-  --bg-2: #f2f5f8;
-  --card: #ffffff;
-  --card-2: #f7fafc;
-  --line: #c9d4de;
-  --fg: #2a3644;
-  --dim: #5b6b80;
-  --gold: #3a6ea5;
-  --gold-bright: #2d5a8a;
-  --teal: #c25b4e;
-  --red: #c0392b;
-  --amber: #b7791f;
-  --acc-rgb: 58, 110, 165;
-  --acc2-rgb: 194, 91, 78;
-  --red-rgb: 192, 57, 43;
-  --on-accent: #ffffff;
-  --input-bg: #ffffff;
-  --bar-bg: #dbe3ea;
-  --shadow: 0 10px 26px rgba(42, 54, 68, 0.12);
-  --topbar-bg: rgba(238, 241, 244, 0.88);
-  --glow: rgba(58, 110, 165, 0.35);
-  --card-glow: rgba(58, 110, 165, 0.4);
-  --btn-a: #3a6ea5;
-  --btn-b: #2d5a8a;
-  --btn-ink: #ffffff;
+  --bg: #e6eaee;
+  --bg-2: #e0e5ea;
+  --panel: #f4f7f9;
+  --panel-2: #ecf0f4;
+  --panel-3: #f8fafb;
+  --card: #f4f7f9;
+  --card-2: #ecf0f4;
+  --inset: #fdfefe;
+  --bar: #d3dae1;
+  --line: #bfc9d2;
+  --fg: #172029;
+  --dim: #4a5665;
+  --gold: #23557f;        /* 靛为主 */
+  --gold-bright: #17405f;
+  --teal: #a8402f;        /* 朱为次 */
+  --red: #b03526;
+  --amber: #79601f;
+  --wood: #3a6a4c;
+  --fire: #a8402f;
+  --earth: #79601f;
+  --metal: #57616e;
+  --water: #23557f;
+  --acc-rgb: 35, 85, 127;
+  --acc2-rgb: 168, 64, 47;
+  --red-rgb: 176, 53, 38;
+  --on-accent: #f8fafb;
+  --input-bg: #fdfefe;
+  --bar-bg: #d3dae1;
+  --shadow: none;
+  --topbar-bg: rgba(230, 234, 238, 0.92);
+  --glow: transparent;
+  --card-glow: rgba(35, 85, 127, 0.55);
+  --btn-a: #23557f;
+  --btn-b: #17405f;
+  --btn-ink: #f8fafb;
 }
 
-/* ---- 朱砂符箓：深绛底 · 朱砂主色 ---- */
+/* ---- 碑拓朱印：墨底 · 拓白笔画 · 朱印（深色对位） ---- */
 [data-theme='zhu'] {
-  --panel: #241315;
-  --panel-2: #170e10;
-  --panel-3: #291719;
-  --inset: #1d0e10;
-  --bar: #40232a;
-  --bg: #180b0d;
-  --bg-2: #221013;
-  --card: #2a1518;
-  --card-2: #331a1d;
-  --line: #4a262b;
-  --fg: #f2e6cf;
-  --dim: #b89a8a;
-  --gold: #ff7a5c;
-  --gold-bright: #ffb08c;
-  --teal: #f2c94c;
-  --red: #ff5c5c;
-  --amber: #ffb84c;
-  --acc-rgb: 255, 122, 92;
-  --acc2-rgb: 242, 201, 76;
-  --red-rgb: 255, 92, 92;
-  --on-accent: #2a1008;
-  --input-bg: #1d0e10;
-  --bar-bg: #40232a;
-  --shadow: 0 10px 30px rgba(20, 6, 8, 0.5);
-  --topbar-bg: rgba(24, 11, 13, 0.85);
-  --glow: rgba(255, 122, 92, 0.5);
-  --card-glow: rgba(255, 122, 92, 0.45);
-  --btn-a: #ff7a5c;
-  --btn-b: #d95a40;
-  --btn-ink: #2a1008;
+  --bg: #17181a;
+  --bg-2: #1c1e20;
+  --panel: #202325;
+  --panel-2: #1a1c1e;
+  --panel-3: #262a2c;
+  --card: #202325;
+  --card-2: #1a1c1e;
+  --inset: #131416;
+  --bar: #33383a;
+  --line: #3a3f42;
+  --fg: #e4e3dc;          /* 拓白：不用纯白，12.3:1 */
+  --dim: #9da097;         /* 5.9:1 */
+  /* 朱色以 --panel(#202325) 为底重算过：原 #d4574a 只有 3.96:1，
+     深色主题的正文纸比 --bg 亮一档，按 --bg 算会虚高，故提亮到 5.0:1。 */
+  --gold: #e0705f;
+  --gold-bright: #ee8877;
+  --teal: #7ea8bf;
+  --red: #e0705f;
+  --amber: #c2a05a;
+  --wood: #7fb489;
+  --fire: #e0705f;
+  --earth: #c2a05a;
+  --metal: #aeb6c0;
+  --water: #7ea8bf;
+  --acc-rgb: 224, 112, 95;
+  --acc2-rgb: 126, 168, 191;
+  --red-rgb: 224, 112, 95;
+  --on-accent: #17181a;
+  --input-bg: #131416;
+  --bar-bg: #33383a;
+  --shadow: none;
+  --topbar-bg: rgba(23, 24, 26, 0.92);
+  --glow: transparent;
+  --card-glow: rgba(224, 112, 95, 0.6);
+  /* 深色主题的悬停要更亮，不是更暗：btn-b 比 btn-a 亮一档，
+     :active 再靠 brightness(0.94) 压回去，按下去仍有"盖章"的手感。 */
+  --btn-a: #e0705f;
+  --btn-b: #ee8877;
+  --btn-ink: #17181a;
 }
 
-/* ---- 松烟水墨：宣纸浅色 · 墨色主调 ---- */
+/* ---- 松烟水墨：宣纸 · 纯墨单色（全站唯一一点朱留给印） ---- */
 [data-theme='shui'] {
-  --panel: #fbfaf5;
-  --panel-2: #f4f2ea;
-  --panel-3: #efede3;
-  --inset: #ffffff;
-  --bar: #dedbd0;
-  --bg: #eceae2;
-  --bg-2: #f4f2ea;
-  --card: #fbfaf5;
-  --card-2: #f3f1e8;
-  --line: #cfccc0;
-  --fg: #3a3a34;
-  --dim: #65635a;
-  --gold: #4a5568;
-  --gold-bright: #333d4d;
-  --teal: #7a9e9f;
-  --red: #b04a3a;
-  --amber: #9a6b2f;
-  --acc-rgb: 74, 85, 104;
-  --acc2-rgb: 122, 158, 159;
-  --red-rgb: 176, 74, 58;
-  --on-accent: #f6f4ec;
-  --input-bg: #ffffff;
-  --bar-bg: #dedbd0;
-  --shadow: 0 10px 24px rgba(58, 58, 52, 0.14);
-  --topbar-bg: rgba(240, 238, 230, 0.9);
-  --glow: rgba(74, 85, 104, 0.32);
-  --card-glow: rgba(74, 85, 104, 0.4);
-  --btn-a: #4a5568;
-  --btn-b: #333d4d;
-  --btn-ink: #f6f4ec;
+  --bg: #eeece5;
+  --bg-2: #e8e6de;
+  --panel: #f7f6f1;
+  --panel-2: #f0eee8;
+  --panel-3: #faf9f5;
+  --card: #f7f6f1;
+  --card-2: #f0eee8;
+  --inset: #fcfcfa;
+  --bar: #dbd8ce;
+  --line: #cac7bc;
+  --fg: #24241f;
+  --dim: #55544c;
+  --gold: #33332c;        /* 单色主调：墨自己就是强调 */
+  --gold-bright: #14140f;
+  --teal: #9e4436;        /* 唯一的朱，只落在印与判词 */
+  --red: #9e4436;
+  --amber: #756021;
+  --wood: #47664c;
+  --fire: #9e4436;
+  --earth: #756021;
+  --metal: #575c63;
+  --water: #365a70;
+  --acc-rgb: 51, 51, 44;
+  --acc2-rgb: 158, 68, 54;
+  --red-rgb: 158, 68, 54;
+  --on-accent: #faf9f5;
+  --input-bg: #fcfcfa;
+  --bar-bg: #dbd8ce;
+  --shadow: none;
+  --topbar-bg: rgba(238, 236, 229, 0.92);
+  --glow: transparent;
+  --card-glow: rgba(51, 51, 44, 0.5);
+  --btn-a: #33332c;
+  --btn-b: #14140f;
+  --btn-ink: #faf9f5;
 }
 
-/* ---- 紫霄星穹：深紫底 · 霓虹辅色 ---- */
+/* ---- 紫霄星穹：紫墨底 · 藤纸笔画（深色） ---- */
 [data-theme='zi'] {
-  --panel: #191330;
-  --panel-2: #120e22;
-  --panel-3: #201838;
-  --inset: #130f24;
-  --bar: #2c2350;
-  --bg: #0e0a1d;
-  --bg-2: #130f22;
-  --card: #1a1430;
-  --card-2: #211a3c;
-  --line: #352a5c;
-  --fg: #ece6ff;
-  --dim: #9a90c2;
-  --gold: #c9b0ff;
-  --gold-bright: #e4d6ff;
-  --teal: #7de8c3;
-  --red: #ff7a9e;
-  --amber: #ffd166;
-  --acc-rgb: 201, 176, 255;
-  --acc2-rgb: 125, 232, 195;
-  --red-rgb: 255, 122, 158;
-  --on-accent: #1c1233;
-  --input-bg: #120d24;
-  --bar-bg: #2c2350;
-  --shadow: 0 10px 30px rgba(8, 4, 20, 0.5);
-  --topbar-bg: rgba(14, 10, 29, 0.85);
-  --glow: rgba(201, 176, 255, 0.5);
-  --card-glow: rgba(201, 176, 255, 0.45);
-  --btn-a: #c9b0ff;
-  --btn-b: #9d7fe0;
-  --btn-ink: #1c1233;
+  --bg: #16141c;
+  --bg-2: #1b1824;
+  --panel: #201d2a;
+  --panel-2: #1a1723;
+  --panel-3: #262230;
+  --card: #201d2a;
+  --card-2: #1a1723;
+  --inset: #131120;
+  --bar: #332d44;
+  --line: #393350;
+  --fg: #e6e2ee;
+  --dim: #9c96ad;
+  --gold: #b49ae0;
+  --gold-bright: #d3c4f0;
+  --teal: #86bfae;
+  --red: #d4736a;
+  --amber: #c7a463;
+  --wood: #83b795;
+  --fire: #d4736a;
+  --earth: #c7a463;
+  --metal: #b0b2c4;
+  --water: #7fa6cf;
+  --acc-rgb: 180, 154, 224;
+  --acc2-rgb: 134, 191, 174;
+  --red-rgb: 212, 115, 106;
+  --on-accent: #16141c;
+  --input-bg: #131120;
+  --bar-bg: #332d44;
+  --shadow: none;
+  --topbar-bg: rgba(22, 20, 28, 0.92);
+  --glow: transparent;
+  --card-glow: rgba(180, 154, 224, 0.6);
+  --btn-a: #b49ae0;
+  --btn-b: #8f74c4;
+  --btn-ink: #16141c;
 }
 
-/* ---- 青梅烟雨：墨绿底 · 梅黄点染 ---- */
+/* ---- 青梅烟雨：松绿墨底 · 梅黄点染（深色） ---- */
 [data-theme='qing'] {
-  --panel: #122019;
-  --panel-2: #0d1712;
-  --panel-3: #17251b;
-  --inset: #0d1810;
-  --bar: #22382a;
-  --bg: #0b130e;
-  --bg-2: #0f1a13;
-  --card: #14241a;
-  --card-2: #1a2d21;
-  --line: #27402f;
-  --fg: #e9efe4;
-  --dim: #8fa895;
-  --gold: #ffd76e;
-  --gold-bright: #ffe9a8;
-  --teal: #9fd8bb;
-  --red: #ef8080;
-  --amber: #f2c94c;
-  --acc-rgb: 255, 215, 110;
-  --acc2-rgb: 159, 216, 187;
-  --red-rgb: 239, 128, 128;
-  --on-accent: #1d1608;
-  --input-bg: #0d1810;
-  --bar-bg: #22382a;
-  --shadow: 0 10px 30px rgba(4, 10, 6, 0.45);
-  --topbar-bg: rgba(11, 19, 14, 0.85);
-  --glow: rgba(255, 215, 110, 0.5);
-  --card-glow: rgba(159, 216, 187, 0.45);
-  --btn-a: #ffd76e;
-  --btn-b: #e0b84e;
-  --btn-ink: #1d1608;
+  --bg: #141a16;
+  --bg-2: #18201a;
+  --panel: #1c241e;
+  --panel-2: #171e19;
+  --panel-3: #212a23;
+  --card: #1c241e;
+  --card-2: #171e19;
+  --inset: #111713;
+  --bar: #2d3a30;
+  --line: #344038;
+  --fg: #e3e8de;
+  --dim: #98a89b;
+  --gold: #d8b45c;
+  --gold-bright: #ecd08a;
+  --teal: #8fbfa2;
+  --red: #d4736a;
+  --amber: #d8b45c;
+  --wood: #8fbfa2;
+  --fire: #d4736a;
+  --earth: #d8b45c;
+  --metal: #aeb6b0;
+  --water: #7ea8bf;
+  --acc-rgb: 216, 180, 92;
+  --acc2-rgb: 143, 191, 162;
+  --red-rgb: 212, 115, 106;
+  --on-accent: #141a16;
+  --input-bg: #111713;
+  --bar-bg: #2d3a30;
+  --shadow: none;
+  --topbar-bg: rgba(20, 26, 22, 0.92);
+  --glow: transparent;
+  --card-glow: rgba(216, 180, 92, 0.6);
+  --btn-a: #d8b45c;
+  --btn-b: #b3903f;
+  --btn-ink: #141a16;
 }
 
+/* ================= 基底 ================= */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
@@ -219,13 +265,20 @@ html {
   text-size-adjust: 100%;
 }
 
+/* 一层纸，没有散景光斑、没有星野视差。
+   唯一的底纹是极淡的纤维网格（0.02 alpha），近看有纸感，退一步就消失。 */
 body {
-  background:
-    radial-gradient(1200px 700px at 85% -10%, var(--glow), transparent 60%),
-    radial-gradient(900px 600px at -10% 30%, rgba(94, 234, 212, 0.05), transparent 55%),
-    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--fg) 2.5%, transparent) 0 1px,
+      transparent 1px 26px
+    );
   color: var(--fg);
   font-family: var(--serif);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
@@ -241,247 +294,295 @@ body {
 /* 刘海屏 / 手势条安全区 */
 .safe-x { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 
-/* 星野两层视差 */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-body::before {
-  background-image:
-    radial-gradient(1px 1px at 20% 30%, rgba(127, 127, 127, 0.7), transparent),
-    radial-gradient(1px 1px at 70% 60%, rgba(127, 127, 127, 0.45), transparent),
-    radial-gradient(1.5px 1.5px at 40% 80%, rgba(var(--acc-rgb), 0.6), transparent),
-    radial-gradient(1px 1px at 90% 20%, rgba(127, 127, 127, 0.4), transparent);
-  background-size: 520px 520px;
-  transform: translate(calc(var(--par-x) * 14px), calc(var(--par-y) * 14px));
-}
-[data-theme='yue'] body::before,
-[data-theme='shui'] body::before {
-  background-image:
-    radial-gradient(1.5px 1.5px at 20% 30%, rgba(var(--acc-rgb), 0.25), transparent),
-    radial-gradient(1px 1px at 70% 60%, rgba(var(--acc-rgb), 0.18), transparent),
-    radial-gradient(2px 2px at 40% 80%, rgba(var(--acc2-rgb), 0.22), transparent),
-    radial-gradient(1px 1px at 90% 20%, rgba(var(--acc-rgb), 0.16), transparent);
-}
-body::after {
-  background-image:
-    radial-gradient(1px 1px at 10% 70%, rgba(127, 127, 127, 0.35), transparent),
-    radial-gradient(1px 1px at 50% 10%, rgba(148, 200, 255, 0.5), transparent),
-    radial-gradient(1px 1px at 80% 85%, rgba(127, 127, 127, 0.3), transparent),
-    radial-gradient(1px 1px at 33% 45%, rgba(var(--acc-rgb), 0.4), transparent);
-  background-size: 340px 340px;
-  transform: translate(calc(var(--par-x) * 28px), calc(var(--par-y) * 28px));
-}
-[data-theme='yue'] body::after,
-[data-theme='shui'] body::after {
-  background-image:
-    radial-gradient(1px 1px at 10% 70%, rgba(var(--acc-rgb), 0.15), transparent),
-    radial-gradient(1px 1px at 50% 10%, rgba(var(--acc2-rgb), 0.2), transparent),
-    radial-gradient(1px 1px at 80% 85%, rgba(var(--acc-rgb), 0.12), transparent),
-    radial-gradient(1px 1px at 33% 45%, rgba(var(--acc2-rgb), 0.18), transparent);
-}
-
 #app { position: relative; z-index: 1; }
 
-h1, h2, h3 { font-family: var(--cute); letter-spacing: 0.04em; }
-h1 { font-size: 1.7rem; color: var(--gold-bright); }
-h2 { font-size: 1.05rem; color: var(--gold); margin-bottom: 10px; }
-h2::before { content: '◆ '; font-size: 0.7em; opacity: 0.7; }
-a { color: var(--teal); text-decoration: none; }
-a:hover { text-decoration: underline; }
+/* ================= 字与题 ================= */
+h1, h2, h3 {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: var(--ls-display);
+  line-height: var(--lh-tight);
+}
+h1 {
+  font-size: var(--fs-h1);
+  color: var(--fg);
+}
+/* 区块题：题在朱线之上，靠一道 3px 朱印痕分层，不用装饰性菱形 */
+h2 {
+  font-size: var(--fs-h2);
+  color: var(--fg);
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding-bottom: var(--sp-2);
+  margin-bottom: var(--sp-4);
+  border-bottom: var(--rule-hair) solid var(--line);
+}
+h2::before {
+  content: '';
+  flex: none;
+  width: var(--rule-head);
+  height: 0.86em;
+  background: var(--gold);
+  transform: translateY(0.06em);
+}
+h3 { font-size: 1.02rem; color: var(--fg); }
+
+a { color: var(--gold); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 数字一律走等宽 + 表格数字，纵列对齐是命理表的基本礼貌 */
+.num, .mono, td .num, .big-num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
 
 .page {
   max-width: 1060px;
   margin: 0 auto;
-  padding: 26px 20px 120px;
+  padding: var(--sp-6) var(--sp-5) 120px;
 }
 
+/* ================= 纸块 ================= */
+/* .card 在 22 个文件里用着，名字不动；含义从"渐变卡片"改成"一张有格线的纸"。
+   没有渐变、没有阴影、没有 14px 圆角，靠 1px 格线和留白分区。 */
 .card {
-  background: linear-gradient(160deg, var(--card-2), var(--card));
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 20px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow);
-  transition: transform 0.25s ease, border-color 0.25s ease;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-4);
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
 }
-.card.hoverable:hover { transform: translateY(-3px); border-color: rgba(var(--acc-rgb), 0.35); }
+/* 可点的纸：悬停只换线色与纸色，不位移、不发光 */
+.card.hoverable { cursor: pointer; }
+.card.hoverable:hover {
+  border-color: var(--gold);
+  background: var(--panel-3);
+}
+/* 重点纸：块首一道朱线（判词、结论、今日） */
+.card.marked { border-top: var(--rule-head) solid var(--gold); }
 
-.sub { color: var(--dim); font-size: 0.82rem; line-height: 1.8; }
+.sub { color: var(--dim); font-size: var(--fs-sub); line-height: var(--lh-body); }
+.note { font-size: var(--fs-note); color: var(--dim); line-height: var(--lh-body); }
 
+/* 眉题：竖排小字宽字距，刻本的书眉 */
+.eyebrow {
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-eyebrow);
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+/* ================= 印章式按钮 ================= */
+/* 主按钮＝盖下去的朱印：实色、直角边、按下时轻微加深，没有回弹、没有渐变。 */
 button, .btn {
-  font-family: var(--cute);
-  padding: 9px 18px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: linear-gradient(140deg, var(--gold), color-mix(in srgb, var(--gold) 72%, #000));
-  color: var(--on-accent);
-  font-weight: bold;
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  font-weight: 700;
+  letter-spacing: var(--ls-cap);
+  padding: 10px var(--sp-4);
+  border: var(--rule-hair) solid var(--btn-b);
+  border-radius: var(--r-sm);
+  background: var(--btn-a);
+  color: var(--btn-ink);
   cursor: pointer;
-  font-size: 0.95rem;
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
 }
-button:hover, .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-button:active { transform: scale(0.96); }
-button.ghost {
-  background: var(--card-2);
+button:hover, .btn:hover { background: var(--btn-b); }
+button:active, .btn:active { background: var(--btn-b); filter: brightness(0.94); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 次按钮＝空心印：纸底 + 墨线，悬停转朱 */
+button.ghost, .btn.ghost {
+  background: transparent;
   border-color: var(--line);
   color: var(--fg);
+  font-weight: 400;
 }
-button.ghost:hover { border-color: var(--gold); color: var(--gold-bright); }
+button.ghost:hover, .btn.ghost:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: transparent;
+}
 
-label { font-size: 0.8rem; color: var(--dim); display: block; margin: 10px 0 4px; }
-input, select {
+/* ================= 表单 ================= */
+label {
+  font-size: var(--fs-note);
+  color: var(--dim);
+  display: block;
+  margin: var(--sp-3) 0 var(--sp-1);
+  letter-spacing: var(--ls-cap);
+}
+input, select, textarea {
   width: 100%;
-  padding: 9px 11px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
+  padding: 9px var(--sp-3);
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
   background: var(--input-bg);
   color: var(--fg);
   font-family: inherit;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-size: var(--fs-body);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-input:focus, select:focus {
+/* 数字类输入直接用等宽，生日、时辰、卦数都是数据 */
+input[type='number'], input[type='date'], input[type='time'] { font-family: var(--mono); }
+input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(var(--acc-rgb), 0.15);
+  box-shadow: inset 0 -2px 0 0 var(--gold);
 }
-select option { background: var(--card); color: var(--fg); }
+select option { background: var(--panel); color: var(--fg); }
 
-/* 键盘焦点可见性：鼠标点击不描边（:focus-visible 只对键盘聚焦生效），Tab 导航必见 */
+/* 键盘焦点可见性：鼠标点击不描边，Tab 导航必见 */
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: var(--rule-mid) solid var(--gold);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 
-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-td, th { padding: 6px 9px; text-align: left; border-bottom: 1px solid var(--line); }
-th { color: var(--dim); font-weight: normal; white-space: nowrap; }
+/* ================= 账簿式表格 ================= */
+/* 刻本的表：顶栏一道重墨线，表头一道细线，行间细线，数字等宽对齐。 */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sub);
+  border-top: var(--rule-mid) solid var(--fg);
+}
+td, th {
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  border-bottom: var(--rule-hair) solid var(--line);
+}
+th {
+  color: var(--dim);
+  font-weight: 400;
+  white-space: nowrap;
+  letter-spacing: var(--ls-cap);
+  font-size: var(--fs-note);
+}
+tbody tr:hover { background: var(--panel-2); }
+/* 数值列右对齐 + 等宽：命理表最常见的是分数与百分位 */
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
 /* 窄屏救星：宽表横向滚动，不撑破版面 */
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .restore-btn, button.tag.pointer { cursor: pointer; border: none; font-family: inherit; }
 
-.bar { height: 9px; background: var(--bar-bg); border-radius: 5px; overflow: hidden; margin: 4px 0 8px; }
+/* 量条：方头实心，像账簿上画的一段墨，不做圆角渐变 */
+.bar {
+  height: 6px;
+  background: var(--bar-bg);
+  border-radius: 0;
+  overflow: hidden;
+  margin: var(--sp-1) 0 var(--sp-2);
+}
 .bar > i {
-  display: block; height: 100%; border-radius: 5px;
-  background: linear-gradient(90deg, var(--teal), var(--gold));
-  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width var(--dur-med) var(--ease-out);
 }
 
-.note { font-size: 0.74rem; color: var(--dim); line-height: 1.8; }
-.big-num { font-size: 2.6rem; font-weight: bold; color: var(--gold-bright); font-family: var(--cute); }
+.big-num {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--fg);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
 
-/* ---- 空态引导卡：交互前置页通用（起局/起课前说明会出现什么） ---- */
+/* ================= 空态引导 ================= */
 .empty-hint { border-style: dashed; }
-.hint-list { list-style: none; padding: 0; margin: 10px 0 14px; }
-.hint-list li { padding: 7px 0; border-bottom: 1px dashed var(--line); line-height: 1.7; color: var(--fg); }
-.hint-list li:last-child { border-bottom: none; }
-.empty-hint a, .note a { color: var(--teal); text-decoration: underline; text-underline-offset: 3px; }
-
-.tag {
-  display: inline-block; padding: 2px 10px; margin: 2px;
-  border-radius: 999px; font-size: 0.75rem;
-  border: 1px solid var(--line); color: var(--dim);
-  background: rgba(127, 127, 127, 0.05);
+.hint-list { list-style: none; padding: 0; margin: var(--sp-3) 0 var(--sp-4); }
+.hint-list li {
+  padding: var(--sp-2) 0;
+  border-bottom: var(--rule-hair) dashed var(--line);
+  line-height: var(--lh-body);
+  color: var(--fg);
 }
-.tag.gold { color: var(--gold-bright); border-color: rgba(var(--acc-rgb), 0.4); }
-.tag.red { color: var(--red); border-color: rgba(var(--red-rgb), 0.4); }
-.tag.teal { color: var(--teal); border-color: rgba(var(--acc2-rgb), 0.4); }
+.hint-list li:last-child { border-bottom: none; }
+.empty-hint a, .note a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 
+/* ================= 朱批标签 ================= */
+/* 不是胶囊药丸，是方章：直角、细线、朱字。 */
+.tag {
+  display: inline-block;
+  padding: 1px var(--sp-2);
+  margin: 2px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-note);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--dim);
+  background: transparent;
+  letter-spacing: var(--ls-cap);
+}
+.tag.gold { color: var(--gold); border-color: var(--gold); }
+.tag.red { color: var(--red); border-color: var(--red); }
+.tag.teal { color: var(--teal); border-color: var(--teal); }
+/* 实心朱章：全站最强的一级强调，一屏最多出现一次 */
+.tag.seal {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--on-accent);
+  font-family: var(--display);
+}
+
+/* ================= 五行 ================= */
+/* 五色在每套主题里各自定过，且都在自家纸色上过了 4.5:1。
+   底色用 color-mix 从同一个变量派生，换主题自动跟着走。 */
 .ele-木 { color: var(--wood); }
 .ele-火 { color: var(--fire); }
 .ele-土 { color: var(--earth); }
 .ele-金 { color: var(--metal); }
 .ele-水 { color: var(--water); }
-.bg-木 { background: rgba(123, 196, 127, 0.14); }
-.bg-火 { background: rgba(239, 125, 87, 0.14); }
-.bg-土 { background: rgba(201, 161, 95, 0.14); }
-.bg-金 { background: rgba(216, 221, 230, 0.12); }
-.bg-水 { background: rgba(100, 167, 232, 0.14); }
-[data-theme='shui'] .ele-金,
-[data-theme='yue'] .ele-金 { color: #8a94a6; }
+.bg-木 { background: color-mix(in srgb, var(--wood) 12%, transparent); }
+.bg-火 { background: color-mix(in srgb, var(--fire) 12%, transparent); }
+.bg-土 { background: color-mix(in srgb, var(--earth) 12%, transparent); }
+.bg-金 { background: color-mix(in srgb, var(--metal) 12%, transparent); }
+.bg-水 { background: color-mix(in srgb, var(--water) 12%, transparent); }
 
-.fade-enter-active { transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
-.fade-leave-active { transition: all 0.2s ease; position: absolute; opacity: 0; }
-.fade-enter-from { opacity: 0; transform: translateY(16px); }
+/* ================= 动效 ================= */
+/* 全站只有一种缓动（--ease-out）和两档时长。过冲回弹已从代码里删除。 */
+/* 路由切换：DESIGN.md 标注"别删"的 :duration 兜底依赖这组类名 */
+.fade-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.fade-leave-active { transition: opacity var(--dur-fast) var(--ease-out); position: absolute; opacity: 0; }
+.fade-enter-from { opacity: 0; transform: translateY(8px); }
 .fade-leave-to { opacity: 0; }
 
-/* 滚动浮现 */
+/* 滚动浮现：只走透明度和 6px 位移，像纸落到桌上，不是从下方飞入 */
 .reveal {
   opacity: 0;
-  transform: translateY(26px);
-  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(6px);
+  transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
   transition-delay: var(--rv-d, 0ms);
 }
 .reveal.in { opacity: 1; transform: none; }
 
-/* 光标拖尾 */
-.cursor-trail {
-  position: fixed;
-  z-index: 2000;
-  pointer-events: none;
-  font-size: 13px;
-  animation: trail-fade 0.62s ease forwards;
-}
-@keyframes trail-fade {
-  0% { opacity: 0.9; transform: translateY(0) scale(1) rotate(0deg); }
-  100% { opacity: 0; transform: translateY(-26px) scale(0.4) rotate(160deg); }
-}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bar-bg); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); }
 
-/* 流星 */
-.shooting-star {
-  position: fixed;
-  z-index: -1;
-  width: 130px;
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, rgba(var(--acc-rgb), 0.9));
-  filter: drop-shadow(0 0 6px rgba(var(--acc-rgb), 0.8));
-  pointer-events: none;
-  transform: rotate(-32deg);
-  animation: shoot 1.25s ease-in forwards;
-}
-@keyframes shoot {
-  from { transform: rotate(-32deg) translateX(0); opacity: 1; }
-  to { transform: rotate(-32deg) translateX(46vw); opacity: 0; }
-}
-
-::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-thumb { background: var(--bar-bg); border-radius: 5px; }
-::-webkit-scrollbar-thumb:hover { background: var(--line); }
-
+/* ================= 窄屏 ================= */
 @media (max-width: 720px) {
-  .page { padding: 18px 12px calc(110px + env(safe-area-inset-bottom)); }
+  .page { padding: var(--sp-5) var(--sp-3) calc(110px + env(safe-area-inset-bottom)); }
   .big-num { font-size: 2rem; }
+  .card { padding: var(--sp-4); }
 }
 
-/* 触屏与窄屏：更大的命中区、禁掉长按选中 */
+/* 触屏与窄屏：更大的命中区 */
 @media (pointer: coarse), (max-width: 720px) {
   button, .btn, .tab, .nav-link, a.nav-link { min-height: 40px; }
-  .cursor-trail { display: none; }
-  td, th { padding: 8px 9px; }
+  td, th { padding: var(--sp-2) var(--sp-3); }
 }
 
-.fx-spark {
-  position: fixed;
-  z-index: 2100;
-  pointer-events: none;
-  color: var(--gold-bright);
-  text-shadow: 0 0 6px rgba(var(--acc-rgb), 0.8);
-  animation: spark-fly 0.78s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
-}
-@keyframes spark-fly {
-  from { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
-  to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.3); }
-}
-
-
-/* 无障碍：用户偏好减少动效时，全局关掉循环/过渡动画（保留布局与信息） */
+/* 无障碍：用户偏好减少动效时，全局关掉过渡与动画（保留布局与信息） */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -491,11 +592,11 @@ th { color: var(--dim); font-weight: normal; white-space: nowrap; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .reveal { opacity: 1; transform: none; }
 }
 
-/* ============ 主题签名特效：已由 ThemeDecor 组件接管，旧 .theme-fx 样式移除 ============ */
-
-/* 轻量 toast */
+/* ================= 提示条 ================= */
+/* 夹在纸边的一张小签：直角、朱线、无阴影 */
 .toast-host {
   position: fixed;
   top: calc(64px + env(safe-area-inset-top));
@@ -504,21 +605,28 @@ th { color: var(--dim); font-weight: normal; white-space: nowrap; }
   z-index: 2500;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   pointer-events: none;
 }
 .toast-item {
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  border: 1px solid var(--gold);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-head) solid var(--gold);
   color: var(--fg);
-  font-family: var(--cute);
-  font-size: 0.88rem;
-  padding: 10px 18px;
-  border-radius: 12px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-  animation: toast-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  font-size: var(--fs-sub);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-sm);
+  animation: toast-in var(--dur-fast) var(--ease-out) both;
   max-width: min(86vw, 420px);
-  text-align: center;
 }
-.toast-item.out { opacity: 0; transform: translateY(-8px); transition: all 0.24s ease; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+.toast-item.out { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+
+
+
+
+
+
+
+

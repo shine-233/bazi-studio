@@ -40,30 +40,65 @@ let targetRotX = 0.22
 let camZ = 15
 let camZTarget = 15
 let idleTimer: number | null = null
+let themeObs: MutationObserver | null = null
 const raycaster = new THREE.Raycaster()
 const ndc = new THREE.Vector2()
 
-function finColor(fin: number): number {
-  if (fin >= 0.6) return 0x5eead4
-  if (fin >= 0.3) return 0xe8c473
-  if (fin <= -0.3) return 0xf87171
-  return 0xd8c9a8
+/* WebGL 不认识 CSS 变量，所以这一景的颜色原来是六个写死的数字：
+   0x5eead4 / 0xe8c473 / 0xf87171 的霓虹山峰、0xffd76e 的运途、
+   0x33405a 的地面网格、#07080d 的天幕、还有近白的山名。
+   六套皮肤下这块 380px 高的画布永远是同一片深蓝夜山，
+   压在竹纸卡片里像开了个洞。改法：开场把令牌读成数字，
+   data-theme 一变就重读重建。 */
+function cssColor(name: string, fallback: number): number {
+  if (typeof window === 'undefined') return fallback
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  if (!raw) return fallback
+  try {
+    return new THREE.Color(raw).getHex()
+  } catch {
+    return fallback
+  }
 }
 
-function textSprite(main: string, sub: string, color: string): THREE.Sprite {
+/** 山势三档与时间轴、命运长河同色：靛=顺、土黄=平、朱=逆 */
+function readPal() {
+  return {
+    good: cssColor('--teal', 0x2a5a78),
+    mid: cssColor('--amber', 0x7d5f1d),
+    bad: cssColor('--red', 0xb8362b),
+    // 平档取五行"金"的灰：--line 在纸底上太淡，山会看不见
+    flat: cssColor('--metal', 0x5c6470),
+    route: cssColor('--gold', 0xb8362b),
+    orb: cssColor('--amber', 0x7d5f1d),
+    line: cssColor('--line', 0xc6c8bf),
+    ink: cssColor('--fg', 0x191a18),
+    dim: cssColor('--dim', 0x4e534c),
+    paper: cssColor('--inset', 0xfbfbf8),
+  }
+}
+let pal = readPal()
+
+function finColor(fin: number): number {
+  if (fin >= 0.6) return pal.good
+  if (fin >= 0.3) return pal.mid
+  if (fin <= -0.3) return pal.bad
+  return pal.flat
+}
+
+/** 山名牌：墨字压在纸上，不描光。原来主字 #f4efe2 副字 rgba(190,200,215,.9)，
+    都是给深色天幕配的，换成纸底后等于白纸写白字。 */
+function textSprite(main: string, sub: string): THREE.Sprite {
   const c = document.createElement('canvas')
   c.width = 256
   c.height = 128
   const g = c.getContext('2d')!
   g.textAlign = 'center'
   g.font = '600 56px "Noto Serif SC", serif'
-  g.shadowColor = color
-  g.shadowBlur = 16
-  g.fillStyle = '#f4efe2'
+  g.fillStyle = '#' + pal.ink.toString(16).padStart(6, '0')
   g.fillText(main.slice(0, 2), 128, 52)
   g.font = '400 30px serif'
-  g.shadowBlur = 6
-  g.fillStyle = 'rgba(190,200,215,0.9)'
+  g.fillStyle = '#' + pal.dim.toString(16).padStart(6, '0')
   g.fillText(sub, 128, 100)
   const tex = new THREE.CanvasTexture(c)
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
@@ -104,7 +139,7 @@ function buildVoyage(): void {
     const geo = new THREE.ConeGeometry(0.62 + Math.abs(s.fin) * 0.35, h, 6)
     const mat = new THREE.MeshStandardMaterial({
       color: col,
-      emissive: new THREE.Color(col).multiplyScalar(0.22),
+      emissive: new THREE.Color(col).multiplyScalar(0.06),
       roughness: 0.55,
       metalness: 0.18,
       flatShading: true,
@@ -115,7 +150,7 @@ function buildVoyage(): void {
     group!.add(m)
     pillars.push(m)
 
-    const lab = textSprite(s.gz, s.window, '#' + col.toString(16).padStart(6, '0'))
+    const lab = textSprite(s.gz, s.window)
     lab.position.set(x, h + 0.78, z)
     group!.add(lab)
 
@@ -133,27 +168,30 @@ function buildVoyage(): void {
   if (tops.length >= 2) {
     curve = new THREE.CatmullRomCurve3(tops, false, 'catmullrom', 0.35)
     const tg = new THREE.TubeGeometry(curve, Math.max(48, n * 12), 0.055, 8, false)
-    const tm = new THREE.MeshBasicMaterial({ color: 0xffd76e, transparent: true, opacity: 0.75 })
+    const tm = new THREE.MeshBasicMaterial({ color: pal.route, transparent: true, opacity: 0.75 })
     group.add(new THREE.Mesh(tg, tm))
   } else {
     curve = null
   }
 
-  /* 地面网格 */
-  const grid = new THREE.GridHelper(span + 8, 24, 0x33405a, 0x1d2636)
+  /* 地面网格：格线走墨色，中线略重 */
+  const grid = new THREE.GridHelper(span + 8, 24, pal.dim, pal.line)
   ;(grid.material as THREE.Material).transparent = true
-  ;(grid.material as THREE.Material).opacity = 0.4
+  ;(grid.material as THREE.Material).opacity = 0.32
   group.add(grid)
 
   /* 巡回光点 */
   if (!orb) {
     orb = new THREE.Mesh(
       new THREE.SphereGeometry(0.14, 14, 10),
-      new THREE.MeshBasicMaterial({ color: 0xfff0b8 }),
+      new THREE.MeshBasicMaterial({ color: pal.orb }),
     )
-    orbLight = new THREE.PointLight(0xffe08a, 2.2, 5)
+    orbLight = new THREE.PointLight(pal.orb, 2.2, 5)
     orb.add(orbLight)
     scene.add(orb)
+  } else {
+    ;(orb.material as THREE.MeshBasicMaterial).color.setHex(pal.orb)
+    orbLight?.color.setHex(pal.orb)
   }
 }
 
@@ -256,20 +294,31 @@ onMounted(() => {
   renderer.setSize(el.clientWidth, el.clientHeight)
   el.appendChild(renderer.domElement)
   scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(0x0a0c12, 0.03)
+  // 远山淡出到纸色（原来淡出到 0x0a0c12 的夜色，浅色皮肤下山脚会浮出一圈黑雾）
+  scene.fog = new THREE.FogExp2(pal.paper, 0.03)
   camera = new THREE.PerspectiveCamera(46, el.clientWidth / el.clientHeight, 0.1, 160)
 
-  scene.add(new THREE.AmbientLight(0xf2ead8, 0.72))
-  const key = new THREE.DirectionalLight(0xffeccb, 1.3)
+  scene.add(new THREE.AmbientLight(0xffffff, 0.86))
+  const key = new THREE.DirectionalLight(0xfff6e6, 1.15)
   key.position.set(6, 11, 8)
   scene.add(key)
-  const rim = new THREE.DirectionalLight(0x6fb8ff, 0.45)
+  // 补光取当前皮肤的靛，原为固定的 0x6fb8ff 冷蓝
+  const rim = new THREE.DirectionalLight(cssColor('--teal', 0x2a5a78), 0.34)
   rim.position.set(-9, 6, -8)
   scene.add(rim)
 
   group = new THREE.Group()
   scene.add(group)
   buildVoyage()
+
+  // 换皮肤即重读令牌重建山河
+  themeObs = new MutationObserver(() => {
+    pal = readPal()
+    if (scene?.fog instanceof THREE.FogExp2) scene.fog.color.setHex(pal.paper)
+    rim.color.setHex(cssColor('--teal', 0x2a5a78))
+    buildVoyage()
+  })
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
   el.addEventListener('pointerdown', onPointerDown)
   el.addEventListener('pointermove', onPointerMove)
@@ -284,6 +333,8 @@ onBeforeUnmount(() => {
   disposed = true
   cancelAnimationFrame(raf)
     gate?.dispose()
+  themeObs?.disconnect()
+  themeObs = null
   window.removeEventListener('resize', onResize)
   const el = container.value
   if (el) {
@@ -322,7 +373,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.dv-wrap { position: relative; width: 100%; height: 380px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(120% 90% at 50% 0%, rgba(var(--acc-rgb), 0.06), transparent 60%), #07080d; }
+/* 大运山河 · v3
+   画布本身改成纸色（renderer 是 alpha:true，天幕其实由这层背景决定），
+   原来是 #07080d 加一圈 radial-gradient 光晕——竹纸卡片上开的一个黑洞。
+   两个 HUD 同理：缩放键原是 rgba(11,13,18,.72)+backdrop-blur 的玻璃圆钮，
+   提示条原是 rgba(0,0,0,.3) 的 999px 胶囊，现在都是压了墨线的纸签。 */
+.dv-wrap {
+  position: relative;
+  width: 100%;
+  height: 380px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
+}
 .dv-canvas { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .dv-canvas:active { cursor: grabbing; }
 .zoom-btns {
@@ -336,16 +400,19 @@ onBeforeUnmount(() => {
 .zoom-btns button {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: rgba(11, 13, 18, 0.72);
-  color: var(--gold-bright);
-  font-size: 1.1rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--panel);
+  color: var(--gold);
+  font-size: var(--fs-sub);
+  letter-spacing: normal;
   line-height: 1;
   cursor: pointer;
-  backdrop-filter: blur(4px);
 }
-.zoom-btns button:active { transform: scale(0.92); }
+.zoom-btns button:hover { border-color: var(--gold); }
+.zoom-btns button:active { transform: translateY(1px); }
 .hint-coarse { display: none; }
 @media (pointer: coarse) {
   .hint-fine { display: none; }
@@ -356,11 +423,12 @@ onBeforeUnmount(() => {
   bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.68rem;
+  font-size: var(--fs-note);
   color: var(--dim);
-  background: rgba(0, 0, 0, 0.3);
-  padding: 3px 12px;
-  border-radius: 999px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  padding: 2px 10px;
+  border-radius: var(--r-sm);
   white-space: nowrap;
   pointer-events: none;
 }

@@ -17,16 +17,12 @@ interface Chapter {
   [topic: string]: string | number
 }
 
-const TOPIC_COLORS: Record<string, string> = {
-  旺衰强弱: '#5eead4',
-  格局成败: '#e8c473',
-  六亲: '#ef7d57',
-  女命: '#f0a6ca',
-  岁运: '#64a7e8',
-  神煞: '#c9a15f',
-  调候寒暖: '#f87171',
-  十神: '#7bc47f',
-}
+/* v2 这里有一张 TOPIC_COLORS：八个主题词族各配一个硬编码十六进制（#5eead4 青、
+   #e8c473 金、#ef7d57 橙、#f0a6ca 粉、#64a7e8 蓝…），矩阵表头、56 格密度条、
+   书档标签、章节明细条全靠那八个色区分。八大主题不是五行——全站没有为它们定过
+   主题 token，那八个色六套纸墨换皮时一动不动，八色同屏本身就是一张调色板。
+   而这张表里色是纯冗余的一路：主题写在列头上，量写在条长上，行列位置就是身份。
+   整张表删掉，条一律走朱。 */
 // corpus_chapters.json 的键是两字/四字混合主题名，映射到八大主题
 const KEY_ALIAS: Record<string, string> = {
   旺衰: '旺衰强弱',
@@ -69,10 +65,6 @@ onMounted(async () => {
 })
 
 const books = computed(() => (map.value ? Object.keys(map.value.density_per_wanzi) : []))
-
-function topicColor(t: string): string {
-  return TOPIC_COLORS[t] ?? '#8b93a7'
-}
 
 /** 某书在某主题的密度（万字频次），用于总览条形图 */
 function density(book: string, ti: number): number {
@@ -150,26 +142,28 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
       </div>
     </div>
 
-    <div v-if="loading" class="card"><p class="sub">📜 语料装载中…</p></div>
-    <div v-else-if="loadErr" class="card"><p class="sub">⚠️ 语料装载失败，请检查网络后刷新重试。</p></div>
+    <div v-if="loading" class="card"><p class="sub">语料装载中…</p></div>
+    <div v-else-if="loadErr" class="card"><p class="sub">语料装载失败，请检查网络后刷新重试。</p></div>
 
     <template v-if="map && !loading && !loadErr">
-      <!-- 八大主题 × 七书 密度矩阵 -->
+      <!-- 八大主题 × 七书 密度矩阵。v2 这里 56 格各挂一条 transitionDelay
+           （bi*60 + ti*30，最迟 570ms）依次长出来，一进屏就是一片爬行的条；
+           条长的 0.34s 增长留着——那是数据本身在长。 -->
       <div class="card hoverable">
         <h2>八大主题密度矩阵 <small class="sub">单位：每万字命中次数 · 点击书名筛选下方章节</small></h2>
-        <div class="matrix-scroll">
+        <div class="table-scroll">
           <table class="matrix" @mouseleave="hovCol = null">
           <thead>
             <tr>
               <th>典籍 \ 主题</th>
               <th v-for="(t, ti) in map.topics" :key="t" :class="{ 'col-on': hovCol === ti }">
-                <span :style="{ color: topicColor(t) }">{{ t.replace(/强弱|成败|寒暖/, '') }}</span>
+                {{ t.replace(/强弱|成败|寒暖/, '') }}
               </th>
             </tr>
           </thead>
           <tbody>
             <tr
-              v-for="(b, bi) in books" :key="b"
+              v-for="b in books" :key="b"
               :class="{ on: selBook === b }"
               @click="pickBook(b)"
             >
@@ -180,13 +174,7 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
                 @mouseenter="hovCol = ti"
               >
                 <div class="cellbar" :title="`${b} · ${t}：${density(b, ti).toFixed(1)}/万字`">
-                  <i
-                    :style="{
-                      width: barW(density(b, ti), maxDensity(ti), entered),
-                      background: topicColor(t),
-                      transitionDelay: `${bi * 60 + ti * 30}ms`,
-                    }"
-                  ></i>
+                  <i :style="{ width: barW(density(b, ti), maxDensity(ti), entered) }"></i>
                   <em v-if="density(b, ti) >= maxDensity(ti) * 0.999">{{ density(b, ti).toFixed(0) }}</em>
                 </div>
               </td>
@@ -194,7 +182,7 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
           </tbody>
         </table>
         </div>
-        <p class="note" style="margin-top: 10px">
+        <p class="note read-hint">
           读法示例：《滴天髓阐微》旺衰密度 103.5 次/万字，是典型"讲原理"的书；
           《千里命稿》十神密度 94.9，因为它几乎每段都在用十神语言写实例。
         </p>
@@ -206,16 +194,14 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
           <p class="bp-line">
             <span class="tag gold">{{ bookProfile.n }} 章</span>
             <span class="tag teal">{{ (bookProfile.chars / 10000).toFixed(1) }} 万字</span>
-            <span
-              v-for="tp in bookProfile.top" :key="tp.name"
-              class="bp-topic"
-              :style="{ color: topicColor(tp.name) }"
-            >{{ tp.name }}·{{ tp.v.toFixed(0) }}</span>
+            <span v-for="tp in bookProfile.top" :key="tp.name" class="bp-topic" :title="tp.alias">
+              {{ tp.name }}·{{ tp.v.toFixed(0) }}
+            </span>
           </p>
           <div class="bp-bars">
             <div v-for="tp in bookProfile.top" :key="'b' + tp.name" class="bp-bar-row">
               <span class="bp-name">{{ tp.name }}</span>
-              <span class="bar"><i :style="{ width: `${(tp.v / bookProfile.maxV) * 100}%`, background: topicColor(tp.name) }"></i></span>
+              <span class="bar"><i :style="{ width: `${(tp.v / bookProfile.maxV) * 100}%` }"></i></span>
             </div>
           </div>
           <p class="note">最长三章：{{ bookProfile.longest.map((c) => `${c.chapter}（${Number(c.chars).toLocaleString()}字）`).join(' · ') }}</p>
@@ -240,7 +226,6 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
           <div
             v-for="(c, i) in filtered.slice(0, 60)" :key="c.book + c.chapter"
             class="ch-item"
-            v-tilt="5"
             :class="{ open: openChapter === i }"
             @click="toggleChapter(i)"
           >
@@ -255,10 +240,8 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
             <transition name="pop">
               <div v-if="openChapter === i" class="ch-detail">
                 <div v-for="tp in chapterTopics(c)" :key="tp.name" class="mini-row">
-                  <span class="mini-name" :style="{ color: TOPIC_COLORS[tp.alias] }">{{ tp.name }}</span>
-                  <span class="bar mini"><i
-                    :style="{ width: `${Math.min(100, tp.v * 12.5)}%`, background: TOPIC_COLORS[tp.alias] }"
-                  ></i></span>
+                  <span class="mini-name" :title="tp.alias">{{ tp.name }}</span>
+                  <span class="bar mini"><i :style="{ width: `${Math.min(100, tp.v * 12.5)}%` }"></i></span>
                   <span class="note mini-v">{{ tp.v.toFixed(1) }}%</span>
                 </div>
                 <p class="note">占比为该章内各主题词族的相对密度，最高者即章节标签「{{ c.top_topic }}」。</p>
@@ -266,7 +249,7 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
             </transition>
           </div>
         </transition-group>
-        <p v-if="filtered.length > 60" class="note" style="margin-top: 8px">
+        <p v-if="filtered.length > 60" class="note cap-more">
           仅展示前 60 条，请继续缩小关键词。
         </p>
       </div>
@@ -275,57 +258,86 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
 </template>
 
 <style scoped>
-.stats { display: flex; gap: 26px; margin-top: 14px; flex-wrap: wrap; }
+/* 典籍语料 · v3「朱墨刻本」
+   v2 的账：八个主题各一个硬编码色（那张表的下场记在 script 顶部），矩阵 56 格的条、
+   书档标签、章节明细条全染那八色；行悬停 rgba(232,196,115,0.05)、选中 0.09 再加一圈
+   0.35 的金描边，列悬停是 rgba(94,234,212,0.06) 的霓虹青；格内条 4px 圆角、opacity 0.85、
+   0.85s 增长且逐格延迟；章节行 10px 圆角、悬停整行向右挪 3px；书档边框
+   rgba(var(--acc-rgb),0.4)；两处弹入都带 translateY 位移。
+   v3：色退场——主题写在列头、量写在条长，条一律走朱；选中的行是一圈朱描边，
+   悬停的列是一层薄靛；章节行不挪位，展开＝朱笔勾顶线。 */
+.stats { display: flex; gap: var(--sp-5); margin-top: var(--sp-3); flex-wrap: wrap; }
 .stat { display: flex; align-items: baseline; gap: 7px; }
-.stat .big-num { font-size: 1.9rem; }
+.stat .big-num { font-size: var(--fs-h1); }
+.read-hint, .cap-more { margin-top: var(--sp-2); }
 
-.matrix-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* 表格骨架走全站那张账簿表（顶栏重墨线、行间细线），这里只补列宽与格内条。
+   横向滚动也交给全局 .table-scroll，本地那份 .matrix-scroll 是重复的 */
 .matrix { min-width: 640px; }
-.matrix th, .matrix td { padding: 7px 8px; transition: background 0.2s ease; }
+.matrix th, .matrix td { padding: 7px 8px; transition: background-color var(--dur-fast) var(--ease-out); }
+.matrix tbody tr { cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out); }
+/* 选中那一行＝被朱笔圈一道；底色只留极薄一层，免得压住条 */
+.matrix tbody tr.on { background: color-mix(in srgb, var(--gold) 7%, transparent); outline: var(--rule-hair) solid var(--gold); }
+/* 悬停那一列＝一层薄靛，与朱的行分得开 */
+.matrix .col-on { background: color-mix(in srgb, var(--teal) 9%, transparent); }
+.cellbar { position: relative; height: 14px; min-width: 74px; background: var(--bar-bg); overflow: hidden; }
+.cellbar i { display: block; height: 100%; background: var(--gold); transition: width var(--dur-med) var(--ease-out); }
+/* 一列里的最大值直接写在那道朱上，用反底色的字 */
+.cellbar em {
+  position: absolute; right: 4px; top: 0;
+  font-style: normal; font-size: var(--fs-note); line-height: 14px;
+  color: var(--on-accent); font-family: var(--mono);
+}
 
-.book-profile { border-color: rgba(var(--acc-rgb), 0.4); }
-.bp-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.bp-topic { font-family: var(--cute); font-size: 0.86rem; }
-.bp-bars { max-width: 460px; display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
-.bp-bar-row { display: flex; align-items: center; gap: 12px; }
-.bp-name { width: 56px; text-align: right; font-size: 0.78rem; }
+.book-profile { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.bp-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: var(--sp-2); }
+.bp-topic { font-family: var(--display); font-size: var(--fs-sub); color: var(--fg); }
+.bp-bars { max-width: 460px; display: flex; flex-direction: column; gap: 5px; margin-bottom: var(--sp-2); }
+.bp-bar-row { display: flex; align-items: center; gap: var(--sp-3); }
+.bp-name { width: 56px; text-align: right; font-size: var(--fs-note); }
 .bp-bar-row .bar { flex: 1; margin: 0; }
-.matrix tbody tr { cursor: pointer; transition: background 0.2s ease; }
-.matrix tbody tr:hover { background: rgba(232, 196, 115, 0.05); }
-.matrix tbody tr.on { background: rgba(232, 196, 115, 0.09); outline: 1px solid rgba(232, 196, 115, 0.35); }
-.matrix .col-on { background: rgba(94, 234, 212, 0.06); }
-.cellbar { position: relative; height: 14px; min-width: 74px; background: var(--card-2); border-radius: 4px; overflow: hidden; }
-.cellbar i { display: block; height: 100%; border-radius: 4px; opacity: 0.85; transition: width 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
-.cellbar em { position: absolute; right: 4px; top: -1px; font-style: normal; font-size: 0.62rem; color: var(--panel-2); font-weight: bold; line-height: 15px; }
 
-.search-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.search-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .search-row input { flex: 1; }
 
-.ch-list { display: flex; flex-direction: column; gap: 6px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
-.ch-item { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; transition: border-color 0.2s ease, transform 0.2s ease; }
-.ch-item:hover { transform: translateX(3px); border-color: rgba(94, 234, 212, 0.4); }
-.ch-item.open { border-color: var(--gold); }
-.ch-head { display: flex; align-items: center; gap: 10px; padding: 9px 12px; flex-wrap: wrap; }
-.ch-name { flex: 1; font-size: 0.92rem; color: var(--fg); }
-.ch-meta { display: flex; align-items: center; gap: 8px; }
-.ch-detail { padding: 4px 14px 12px; border-top: 1px dashed var(--line); }
-.mini-row { display: flex; align-items: center; gap: 10px; margin-top: 7px; }
-.mini-name { width: 34px; font-size: 0.78rem; text-align: right; }
+.ch-list { display: flex; flex-direction: column; gap: var(--sp-1); max-height: 560px; overflow-y: auto; padding-right: 4px; }
+/* 章节行＝一条纸签。原来 10px 圆角，悬停时整行向右挪 3px */
+.ch-item {
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.ch-item:hover { border-color: var(--teal); }
+.ch-item.open { border-color: var(--gold); border-top: var(--rule-head) solid var(--gold); }
+.ch-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); flex-wrap: wrap; }
+.ch-name { flex: 1; font-size: var(--fs-body); color: var(--fg); }
+.ch-meta { display: flex; align-items: center; gap: var(--sp-2); }
+.ch-detail { padding: var(--sp-1) var(--sp-3) var(--sp-3); border-top: var(--rule-hair) dashed var(--line); }
+.mini-row { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.mini-name { width: 34px; font-size: var(--fs-note); text-align: right; }
 .bar.mini { flex: 1; margin: 0; height: 7px; }
 .mini-v { width: 46px; }
 
-.rowfade-enter-active { transition: all 0.35s ease; }
-.rowfade-enter-from { opacity: 0; transform: translateY(-6px); }
+/* 检索结果与书档都只淡进；原来两处都带 translateY 位移 */
+.rowfade-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.rowfade-enter-from { opacity: 0; }
 .rowfade-leave-active { display: none; }
 
-.pop-enter-active { transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
-.pop-enter-from { opacity: 0; transform: translateY(-8px); }
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.pop-enter-from { opacity: 0; }
 .pop-leave-active { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .matrix th, .matrix td, .matrix tbody tr, .ch-item, .cellbar i,
+  .rowfade-enter-active, .pop-enter-active { transition: none; }
+}
 
 @media (max-width: 560px) {
   .search-row { flex-direction: column; }
-  .stats { gap: 14px; }
-  .matrix th, .matrix td { padding: 6px 5px; font-size: 0.78rem; }
-  .bp-bar-row { gap: 8px; }
+  .stats { gap: var(--sp-3); }
+  .matrix th, .matrix td { padding: 6px 5px; font-size: var(--fs-note); }
+  .bp-bar-row { gap: var(--sp-2); }
 }
 </style>

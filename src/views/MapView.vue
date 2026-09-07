@@ -2,6 +2,7 @@
 /** 道观地图：把全站功能串成一座观，点哪进哪殿 */
 import { useRouter } from 'vue-router'
 import { sfx } from '../lib/sfx'
+import { toast } from '../lib/toast'
 import { vReveal } from '../lib/reveal'
 
 const router = useRouter()
@@ -52,12 +53,12 @@ const GROUPS: Array<{ name: string; halls: Hall[] }> = [
 
 function go(to: string): void {
   const g = GUIDE[to]
-  if (g) window.dispatchEvent(new CustomEvent('sage-say', { detail: `${g.who}：「${g.line}」` }))
+  if (g) toast(`${g.who}：「${g.line}」`, 4200)
   sfx.ding()
   router.push(to)
 }
 
-/** 各殿当值道长的引路话——跨路由也听得见，角标那位会替她捎到 */
+/** 各殿当值道长的引路话——跨路由也留在屏上，随身批注替她捎到 */
 const GUIDE: Record<string, { who: string; line: string }> = {
   '/chart': { who: '丹霞', line: '客官里边请，罗盘都替你擦亮了。' },
   '/ziwei': { who: '星阑', line: '今夜星空刚归位，就差点灯人了。' },
@@ -103,38 +104,53 @@ const GUIDE: Record<string, { who: string; line: string }> = {
 </template>
 
 <style scoped>
-.zone { margin-bottom: 20px; }
-.hall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+/* 道观地图 · v3「朱墨刻本」
+   v2 二十块殿牌是 13px 圆角的 160deg 渐变卡，悬停整块上抬 4px、
+   殿名那个字还要 scale(1.2) rotate(-8deg) 甩一下（cubic-bezier(0.34,1.56,0.64,1)），
+   右下角的箭头平时 opacity:0，只在 hover 时露出来——触屏上等于没有。
+   v3：殿牌＝一块纸牌，悬停只换朱边；箭头一直在，只是平时是墨色。
+   另外这些 <button> 只改了 font-family，全局按钮的 700 字重和 0.18em 字距
+   还压在殿名和小注上，所以四件中和一并补上。 */
+.zone { margin-bottom: var(--sp-5); }
+.hall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--sp-3); }
 .hall {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 5px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: linear-gradient(160deg, var(--card-2), var(--card));
+  padding: var(--sp-3) var(--sp-4) var(--sp-5);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
   color: var(--fg);
   font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  min-height: 0;
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.hall:hover { transform: translateY(-4px); border-color: rgba(var(--acc-rgb), 0.5); }
-.h-glyph { font-size: 1.45rem; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.hall:hover .h-glyph { transform: scale(1.2) rotate(-8deg); }
-.h-label { font-family: var(--cute); font-size: 1rem; color: var(--gold-bright); }
-.h-line { font-size: 0.7rem; color: var(--dim); }
+.hall:hover { border-color: var(--gold); background: var(--panel-3); }
+.hall:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+/* 殿名那个字＝匾上的一个朱字，这一牌只留这一处朱 */
+.h-glyph { font-family: var(--display); font-size: var(--fs-h2); color: var(--gold); line-height: var(--lh-tight); }
+.h-label { font-family: var(--display); font-size: var(--fs-body); color: var(--fg); }
+.h-line { font-size: var(--fs-note); color: var(--dim); line-height: var(--lh-tight); }
+/* 箭头常驻，悬停转朱：原来平时 opacity:0，触屏上根本看不见 */
 .h-arrow {
   position: absolute;
-  right: 14px;
-  bottom: 12px;
+  right: var(--sp-3);
+  bottom: var(--sp-3);
   font-style: normal;
-  color: var(--teal);
-  opacity: 0;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  font-family: var(--mono);
+  color: var(--dim);
+  transition: color var(--dur-fast) var(--ease-out);
 }
-.hall:hover .h-arrow { opacity: 1; transform: translateX(3px); }
+.hall:hover .h-arrow { color: var(--gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hall, .h-arrow { transition: none; }
+}
 </style>

@@ -5,7 +5,6 @@ import { hourGods } from '../data/oracleData'
 import { ALL_SIGNS, drawSign, hashStr, todayKey, TIER_STYLE, type Sign } from '../data/dailySigns'
 import { addRecord } from '../lib/records'
 import { sfx } from '../lib/sfx'
-import { sparkle } from '../lib/sparkle'
 import { toast } from '../lib/toast'
 
 const dateKey = todayKey()
@@ -111,7 +110,6 @@ function shakeTube(): void {
       markCollected(shown.value.no)
       revealed.value = true
       sfx.ding()
-      sparkle(window.innerWidth / 2, window.innerHeight * 0.42, 14)
       history.value.unshift({ sign: shown.value, q: question.value.trim(), ts: Date.now() })
       if (history.value.length > 6) history.value.pop()
       addRecord({
@@ -119,11 +117,9 @@ function shakeTube(): void {
         title: `随手签 · 第${shown.value.no}签 ${shown.value.tier}`,
         detail: question.value.trim() ? `问「${question.value.trim()}」` : shown.value.poem.join('，'),
       })
-      window.dispatchEvent(new CustomEvent('sage-say', {
-        detail: shown.value.tier === '小警'
-          ? '这支签提个醒而已，不是坏兆头。'
-          : `第${shown.value.no}签，${shown.value.tier}。解语你自己品品。`,
-      }))
+      toast(shown.value.tier === '小警'
+        ? '这支签提个醒而已，不是坏兆头。'
+        : `第${shown.value.no}签，${shown.value.tier}。解语你自己品品。`, 4200)
     }, 620)
   }, 900)
 }
@@ -216,15 +212,15 @@ function reshuffle(): void {
 
       <!-- 签文卡 -->
       <div v-else class="sign-wrap">
-        <article class="sign-card" :class="{ flipping: true }">
+        <article class="sign-card">
           <header class="head">
             <span class="no">{{ kindLabel }} · 第 {{ shown.no }} 签</span>
             <b class="tier" :style="{ color: tierStyle.color }">{{ tierStyle.label }}</b>
           </header>
           <svg class="seal" viewBox="0 0 32 52" aria-hidden="true">
-            <circle cx="16" cy="26" r="15" fill="none" stroke="var(--gold)" stroke-width="1" opacity="0.5" />
-            <circle cx="16" cy="26" r="12.5" fill="none" stroke="var(--gold)" stroke-width="0.6" opacity="0.35" />
-            <rect v-for="(b, i) in sealBars" :key="i" :x="b.x" :y="b.y" :width="b.w" height="3.4" rx="1" fill="var(--gold-bright)" />
+            <circle cx="16" cy="26" r="15" class="s-rim" />
+            <circle cx="16" cy="26" r="12.5" class="s-rim2" />
+            <rect v-for="(b, i) in sealBars" :key="i" :x="b.x" :y="b.y" :width="b.w" height="3.4" class="s-bar" />
           </svg>
           <div class="poem big">
             <span v-for="(l, i) in shown.poem" :key="i" :style="{ '--d': `${0.15 + i * 0.16}s` }">{{ l }}</span>
@@ -297,82 +293,110 @@ function reshuffle(): void {
 </template>
 
 <style scoped>
-.grid-top { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; align-items: stretch; }
+/* 云鹤灵签 · v3
+   这一页的糖分集中在三处：签筒是四层渐变＋内外投影的塑料筒，
+   签文卡是 radial+linear 渐变底＋16px 圆角＋0 18px 44px 巨影＋rotateX(70deg) 翻卡，
+   集签册 60 个格子 hover 各自 translateY(-4px) rotate(-2deg) 回弹。
+   v3 把它们改回刻本：筒是墨线勾的一只竹筒，卡是压了朱线的一张纸，格子只描边。 */
+.grid-top { display: grid; grid-template-columns: 1fr 1.25fr; gap: var(--sp-3); align-items: stretch; }
 
 /* 小六壬入口卡（功能已收敛到独立页 /xiaoliuren） */
-.xlr-entry { display: flex; align-items: center; justify-content: space-between; gap: 14px; text-decoration: none; color: inherit; transition: transform 0.25s ease, border-color 0.25s ease; }
-.xlr-entry:hover { transform: translateY(-3px); border-color: var(--card-glow); }
-.xlr-go { flex-shrink: 0; color: var(--teal); font-family: var(--cute); white-space: nowrap; }
+.xlr-entry {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-3); text-decoration: none; color: inherit;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.xlr-entry:hover { border-color: var(--gold); background: var(--panel-2); }
+.xlr-go { flex-shrink: 0; color: var(--teal); font-family: var(--display); white-space: nowrap; }
 
 .today-card {
   text-align: center;
   cursor: pointer;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.today-card:hover { transform: translateY(-4px); border-color: var(--card-glow); }
-.badge { display: block; font-size: 0.74rem; color: var(--teal); letter-spacing: 0.16em; margin-bottom: 10px; }
-.tap-hint { opacity: 0.7; margin-top: 10px; }
+.today-card:hover { border-color: var(--gold); background: var(--panel-2); }
+.badge { display: block; font-size: var(--fs-note); color: var(--teal); letter-spacing: var(--ls-cap); margin-bottom: var(--sp-2); }
+.tap-hint { margin-top: var(--sp-2); }
 
-.poem { display: flex; justify-content: center; gap: clamp(14px, 4vw, 26px); margin: 14px 0; min-height: 120px; }
+.poem { display: flex; justify-content: center; gap: clamp(14px, 4vw, 26px); margin: var(--sp-3) 0; min-height: 120px; }
+/* 签诗竖排：原来挂 text-shadow 0 0 18px var(--glow)——而 --glow 已是 transparent，
+   那行发光其实早就不生效了，一并删掉；入场也不再从 blur(4px) 里浮出来。
+   0.38em 与筒身纸签的 0.32em 都不走 --ls-* token：竖排里这个值调的是字与字的间隔，
+   跟横排的字距不是一件事，--ls-cap(0.18em) 会挤成一柱，--ls-eyebrow(0.42em) 又散。 */
 .poem span {
   writing-mode: vertical-rl;
   font-family: var(--serif);
-  font-size: 1.24rem;
+  font-size: var(--fs-h2);
   letter-spacing: 0.38em;
-  color: var(--gold-bright);
-  text-shadow: 0 0 18px var(--glow);
+  color: var(--gold);
   opacity: 0;
-  animation: verse-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: verse-in var(--dur-med) var(--ease-out) forwards;
   animation-delay: var(--d);
 }
-.poem.big span { font-size: 1.4rem; }
+.poem.big span { font-size: var(--fs-glyph); }
 @keyframes verse-in {
-  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
-.jie { font-size: 0.84rem; color: var(--dim); line-height: 2; }
+.jie { font-size: var(--fs-sub); color: var(--dim); line-height: var(--lh-body); }
 
-.hours { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.hours { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-2) 0; }
 .hour-chip {
   position: relative;
   display: flex; flex-direction: column; align-items: center;
   min-width: 58px;
-  padding: 6px 8px 5px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: rgba(127, 127, 127, 0.06);
+  min-height: 0;
+  padding: 6px var(--sp-2) 5px;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
   color: inherit;
   font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
-.hour-chip:hover { transform: translateY(-2px); border-color: var(--card-glow); }
-.hour-chip b { font-family: var(--cute); font-size: 0.9rem; color: var(--fg); }
-.hour-chip em { font-style: normal; font-size: 0.66rem; margin-top: 2px; color: var(--dim); }
-.hour-chip.yellow em { color: var(--gold-bright); }
+.hour-chip:hover { background: var(--panel-3); border-color: var(--gold); }
+.hour-chip b { font-family: var(--display); font-weight: 700; font-size: var(--fs-sub); color: var(--fg); }
+.hour-chip em { font-style: normal; font-size: var(--fs-note); margin-top: 2px; color: var(--dim); }
+.hour-chip.yellow em { color: var(--gold); }
+/* 「现在」是贴在角上的一枚方签，不是圆胶囊 */
+.hour-chip.now { border-color: var(--teal); }
 .hour-chip.now::after {
   content: '现在';
   position: absolute;
   top: -9px; right: -6px;
-  font-size: 0.62rem;
+  font-size: var(--fs-note);
+  color: var(--on-accent);
   background: var(--teal);
-  border-radius: 999px;
-  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  padding: 0 5px;
 }
 
 .q-row { max-width: 420px; }
 
 .stage { text-align: center; position: relative; }
-.tube-wrap { height: 150px; display: flex; align-items: flex-end; justify-content: center; margin-top: 12px; }
+.tube-wrap { height: 150px; display: flex; align-items: flex-end; justify-content: center; margin-top: var(--sp-3); }
+/* 签筒＝墨线勾的一只竹筒：筒身一色，筒口一道横线交代圆口。
+   原来是两层渐变叠出的塑料光泽，外加 inset 0 6px 14px 与 0 14px 30px 双层投影。
+   筒身用 --panel-2 而不是 --wood：--wood 是五行「木」那一支的色（绿，
+   BranchWheel 的三合线、六爻的木字都在用），拿来当竹料色会把两套语义焊死，
+   而刻本里的一只筒本就是纸色加墨线。筒里的签比筒身浅一档，才分得开。 */
 .tube {
   position: relative;
   width: 112px; height: 132px;
-  border-radius: 15px 15px 20px 20px;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.3)),
-    linear-gradient(180deg, #7a5c38, #5f4628);
-  border: 2px solid #46351f;
-  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.5), 0 14px 30px rgba(0, 0, 0, 0.4);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  border: var(--rule-mid) solid var(--fg);
+}
+.tube::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 12px;
+  height: var(--rule-hair);
+  background: var(--fg);
+  opacity: 0.45;
 }
 .tube .stick {
   position: absolute;
@@ -380,25 +404,33 @@ function reshuffle(): void {
   left: calc(50% + (var(--n) - 6.5) * 8px);
   width: 7px;
   height: var(--h);
-  background: linear-gradient(180deg, #d9b57c, #a87f45);
-  border-radius: 3px;
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--fg);
+  border-radius: var(--r-sm);
   transform-origin: bottom center;
   transform: rotate(var(--r));
 }
+/* 筒身贴的一条纸签。筒身从绿改纸色后，原来的 --inset 白字就没影了，
+   所以字与框一并转墨，底下再垫一层浅纸表示"贴上去的"。 */
 .tube .band {
   position: absolute;
   left: 50%; top: 60%;
   transform: translate(-50%, -50%) rotate(-4deg);
   writing-mode: vertical-rl;
-  color: #f2e2b8;
+  font-family: var(--display);
+  color: var(--fg);
+  background: var(--inset);
   letter-spacing: 0.32em;
-  font-size: 0.9rem;
-  padding: 9px 4px;
-  border: 1px solid rgba(242, 226, 184, 0.5);
-  border-radius: 4px;
+  font-size: var(--fs-sub);
+  padding: var(--sp-2) var(--sp-1);
+  border: var(--rule-hair) solid color-mix(in srgb, var(--fg) 45%, transparent);
+  border-radius: var(--r-sm);
 }
-.shaking .tube { animation: tube-shake 0.18s ease-in-out infinite; }
-.shaking .stick { animation: stick-rattle 0.15s ease-in-out infinite; }
+/* 摇筒与签的抖动：user 触发、900ms 后由 JS 关掉，infinite 只是"按住这段时间一直抖"。
+   ease-in-out 没有对应 token 也不该换成 --ease-out——抖动两端都要收，
+   单向减速会抖成一瘸一拐。 */
+.shaking .tube { animation: tube-shake var(--dur-fast) ease-in-out infinite; }
+.shaking .stick { animation: stick-rattle var(--dur-fast) ease-in-out infinite; }
 @keyframes tube-shake {
   0%, 100% { transform: rotate(-5deg) translateY(-2px); }
   50% { transform: rotate(6deg) translateY(-2px); }
@@ -408,14 +440,18 @@ function reshuffle(): void {
   50% { transform: rotate(calc(var(--r) - 3deg)) translateY(-3px); }
 }
 
+/* 飞出来的那支签：和筒里的签同一副画法。
+   0.62s 不是漏掉的 token——它对着 shakeTube() 里那个 620ms 的 setTimeout：
+   签飞完的同一刻签文才落定。改这个数要连着 script 一起改。 */
 .flying-stick {
   position: absolute;
   left: 50%; top: 30%;
   width: 8px; height: 66px;
   margin-left: -4px;
-  background: linear-gradient(180deg, #d9b57c, #a87f45);
-  border-radius: 4px;
-  animation: fly-up 0.62s cubic-bezier(0.3, 0.9, 0.5, 1) forwards;
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--fg);
+  border-radius: var(--r-sm);
+  animation: fly-up 0.62s var(--ease-out) forwards;
 }
 @keyframes fly-up {
   0% { transform: translateY(60px) rotate(0); opacity: 0; }
@@ -423,91 +459,109 @@ function reshuffle(): void {
   100% { transform: translateY(-130px) rotate(24deg); opacity: 0; }
 }
 
-.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
-.big-btn { font-size: 1rem; }
-.hint { margin-top: 12px; }
+.actions { display: flex; gap: var(--sp-2); justify-content: center; flex-wrap: wrap; margin-top: var(--sp-4); }
+.big-btn { font-size: var(--fs-body); }
+.hint { margin-top: var(--sp-3); }
 
 .sign-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
+/* 签文卡＝抽出来的一张签纸：朱色块首线压顶，双框收边，不再是发光渐变卡 */
 .sign-card {
   position: relative;
-  background:
-    radial-gradient(circle at 88% 6%, rgba(232, 196, 115, 0.12), transparent 40%),
-    linear-gradient(165deg, var(--card-2), var(--card));
-  border: 1px solid var(--card-glow);
-  border-radius: 16px;
-  padding: 24px 26px 20px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
-  animation: sign-flip 0.68s cubic-bezier(0.34, 1.2, 0.5, 1);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-head) solid var(--gold);
+  border-radius: var(--r-md);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  animation: sign-flip var(--dur-med) var(--ease-out);
 }
+/* 原来是 rotateX(70deg) 立起来翻下去；纸不会那样翻，改成落定 */
 @keyframes sign-flip {
-  from { transform: rotateX(70deg) translateY(-12px); opacity: 0.2; }
+  from { transform: translateY(-6px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
-.head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 10px; }
+.head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: var(--rule-hair) dashed var(--line); padding-bottom: var(--sp-2); }
 
+/* 卦印：一枚盖上去的朱印，落印用缩放不用回弹 */
 .seal {
   position: absolute;
-  right: 16px;
+  right: var(--sp-4);
   top: 46px;
   width: 46px;
   opacity: 0.85;
-  filter: drop-shadow(0 0 6px var(--glow));
-  animation: seal-in 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both 0.5s;
+  animation: seal-in var(--dur-med) var(--ease-out) both 0.4s;
 }
 @keyframes seal-in {
-  from { opacity: 0; transform: rotate(-14deg) scale(1.5); }
+  from { opacity: 0; transform: rotate(-8deg) scale(1.2); }
   to { opacity: 0.85; transform: none; }
 }
-.no { font-family: var(--cute); color: var(--dim); letter-spacing: 0.12em; font-size: 0.86rem; }
-.tier { font-family: var(--cute); font-size: 1.02rem; }
-.note-text { line-height: 2.05; color: var(--fg); font-size: 0.9rem; margin-top: 14px; }
-.asked { margin-top: 8px; }
+/* 印的两道边与六根爻都走朱色：颜色写在样式里，
+   免得 CSS 与 SVG presentation 属性两处各说一套；爻线切方口，不倒角 */
+.seal .s-rim { fill: none; stroke: var(--gold); stroke-width: 1; opacity: 0.5; }
+.seal .s-rim2 { fill: none; stroke: var(--gold); stroke-width: 0.6; opacity: 0.35; }
+.seal .s-bar { fill: var(--gold); }
+.no { font-family: var(--display); color: var(--dim); letter-spacing: var(--ls-cap); font-size: var(--fs-sub); }
+.tier { font-family: var(--display); font-size: var(--fs-body); }
+.note-text { line-height: var(--lh-loose); color: var(--fg); font-size: var(--fs-sub); margin-top: var(--sp-3); }
+.asked { margin-top: var(--sp-2); }
 
-.dd { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+.dd { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-4); }
 
-.album-wrap { margin-top: 10px; }
-.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 7px; min-width: 480px; }
+.album-wrap { margin-top: var(--sp-2); }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; min-width: 480px; }
+/* 集签册＝一版空格子，抽到的那些印上号码：得手的格子走朱字朱边，
+   原来靠 linear-gradient 卡面＋inset 发光＋hover 抬起旋转来表示"已得" */
 .slot {
   aspect-ratio: 3 / 4;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: rgba(127, 127, 127, 0.05);
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
   color: var(--dim);
-  font-family: var(--cute);
-  font-size: 0.86rem;
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: normal;
+  font-size: var(--fs-sub);
   cursor: default;
   display: flex; align-items: center; justify-content: center;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .slot.got {
-  border-color: rgba(232, 196, 115, 0.55);
-  color: var(--gold-bright);
-  background: linear-gradient(160deg, var(--card-2), var(--card));
-  box-shadow: inset 0 0 12px var(--glow);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+  color: var(--gold);
+  background: var(--panel-2);
   cursor: pointer;
 }
-.slot.got:hover { transform: translateY(-4px) rotate(-2deg); }
+.slot.got:hover { background: var(--panel-3); border-color: var(--gold); }
 .slot.today { border-style: dashed; border-color: var(--teal); }
-.slot.on { transform: scale(1.08); border-color: var(--gold-bright); z-index: 2; }
-.slot.deny { animation: slot-deny 0.42s ease; }
+.slot.on { border-color: var(--gold); outline: var(--rule-hair) solid var(--gold); z-index: 2; }
+/* 点了没抽到的格子：摇头一下，幅度收窄 */
+.slot.deny { animation: slot-deny var(--dur-med) var(--ease-out); }
 @keyframes slot-deny {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-4px) rotate(-3deg); }
-  60% { transform: translateX(4px) rotate(3deg); }
+  25% { transform: translateX(-3px); }
+  60% { transform: translateX(3px); }
 }
-.dd span { padding: 9px 12px; border-radius: 9px; font-size: 0.82rem; line-height: 1.7; }
-.dd b { display: inline-block; margin-right: 8px; font-family: var(--cute); font-size: 0.9rem; }
-.do { background: rgba(94, 234, 212, 0.08); border: 1px solid rgba(94, 234, 212, 0.25); }
+.dd span { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: var(--fs-sub); line-height: var(--lh-tight); }
+.dd b { display: inline-block; margin-right: var(--sp-2); font-family: var(--display); font-size: var(--fs-sub); }
+.do { background: var(--inset); border: var(--rule-hair) solid color-mix(in srgb, var(--teal) 42%, var(--line)); }
 .do b { color: var(--teal); }
-.dont { background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.25); }
+.dont { background: var(--inset); border: var(--rule-hair) solid color-mix(in srgb, var(--red) 42%, var(--line)); }
 .dont b { color: var(--red); }
 
 @media (max-width: 720px) {
   .grid-top { grid-template-columns: 1fr; }
   .tube-wrap { height: 128px; }
   .tube { width: 88px; height: 108px; }
-  .poem span { font-size: 1.05rem; }
-  .poem.big span { font-size: 1.18rem; }
+  .poem span { font-size: var(--fs-body); }
+  .poem.big span { font-size: var(--fs-h2); }
   .dd { grid-template-columns: 1fr; }
+}
+
+/* 减弱动效：诗行、印章、签筒都停在终态。
+   .poem span 基线是 opacity: 0 靠动画点亮，关动画必须补回不透明。 */
+@media (prefers-reduced-motion: reduce) {
+  .shaking .tube, .shaking .stick, .flying-stick, .seal, .slot.deny, .sign-card { animation: none; }
+  .poem span { animation: none; opacity: 1; }
 }
 </style>

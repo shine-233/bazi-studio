@@ -1,52 +1,15 @@
 /**
- * 站级动效层：
- * - Lenis 惯性平滑滚动（尊重 prefers-reduced-motion，触屏保持原生）
- * - 顶部滚动进度条
+ * 站级动效层 · v3
  * - v-magnetic 磁吸按钮
  * - v-countup 数字滚动
+ *
+ * 删掉的两件：
+ *   Lenis 惯性滚动——刻本按原生滚动读，且它的 rAF 循环在后台标签/隐藏窗口里
+ *   会被节流停掉，把整页滚动一起冻住；依赖已从 package.json 移除。
+ *   watchScrollProgress——唯一的消费者是顶部进度条 ScrollProgress.vue，
+ *   那条一直在动的细线是 v2 环境特效之一，已随组件一起删除。
  */
-import Lenis from 'lenis'
 import type { Directive } from 'vue'
-import type { Router } from 'vue-router'
-
-let lenis: Lenis | null = null
-
-export function initSmoothScroll(router: Router): void {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduced) return
-  lenis = new Lenis({
-    duration: 1.05,
-    easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    smoothWheel: true,
-    syncTouch: false, // 触屏保留原生手感
-  })
-  function raf(time: number): void {
-    lenis?.raf(time)
-    requestAnimationFrame(raf)
-  }
-  requestAnimationFrame(raf)
-  router.afterEach(() => {
-    lenis?.scrollTo(0, { immediate: true })
-  })
-}
-
-/** 顶部阅读进度条：返回 0~100 */
-export function watchScrollProgress(onProgress: (pct: number) => void): () => void {
-  const update = (): void => {
-    const doc = document.documentElement
-    const max = doc.scrollHeight - window.innerHeight
-    const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0
-    onProgress(pct)
-  }
-  window.addEventListener('scroll', update, { passive: true })
-  window.addEventListener('resize', update)
-  lenis?.on('scroll', update)
-  update()
-  return () => {
-    window.removeEventListener('scroll', update)
-    window.removeEventListener('resize', update)
-  }
-}
 
 /** v-magnetic：指针靠近时元素轻微吸附（触屏自动禁用） */
 export const vMagnetic: Directive<HTMLElement, number | undefined> = {

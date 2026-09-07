@@ -25,7 +25,6 @@ const GUAS: Gua[] = [
 const angle = ref(-90)
 const dragging = ref(false)
 const settled = ref<number | null>(null)
-const pulsed = ref(false)
 
 let lastX = 0
 let lastT = 0
@@ -61,9 +60,6 @@ function settle(): void {
     else {
       settled.value = idx.value
       sfx.ding()
-      // 定格金光脉冲：外环泛开一圈
-      pulsed.value = false
-      requestAnimationFrame(() => (pulsed.value = true))
     }
   }
   raf = requestAnimationFrame(step)
@@ -83,6 +79,11 @@ function glide(): void {
   raf = requestAnimationFrame(step)
 }
 
+/**
+ * 无人动时卦环极慢地漂——这是罗盘针未定的样子，一碰即停且定格后不再启动，
+ * 系统要求减少动效时完全不启。（刻着字的盘面本身不转，v2 那道 80s 自转已删：
+ * 真罗盘上刻线是死的，转的是针与盘心。）
+ */
 function idleSpin(t: number): void {
   if (!dragging.value && settled.value === null && !reducedMotion) {
     angle.value += 0.02 + Math.sin(t / 2400) * 0.015
@@ -93,7 +94,6 @@ function idleSpin(t: number): void {
 function down(e: PointerEvent): void {
   dragging.value = true
   settled.value = null
-  pulsed.value = false
   cancelAnimationFrame(raf)
   lastX = e.clientX
   lastT = performance.now()
@@ -135,17 +135,15 @@ onBeforeUnmount(() => {
 <template>
   <div class="compass-wrap">
     <div class="hint note">按住拖转 · 松手听签</div>
-    <div class="ring-outer" :class="{ grabbing: dragging, pulsed }">
-      <div class="pulse-ring" aria-hidden="true"></div>
+    <div class="ring-outer" :class="{ grabbing: dragging }">
       <svg viewBox="0 0 320 320" class="dial">
-        <circle cx="160" cy="160" r="152" fill="none" stroke="rgba(232,196,115,0.16)" />
-        <circle cx="160" cy="160" r="128" fill="none" stroke="rgba(232,196,115,0.28)" stroke-dasharray="3 6" />
+        <circle cx="160" cy="160" r="152" class="rim-outer" />
+        <circle cx="160" cy="160" r="128" class="rim-inner" stroke-dasharray="3 6" />
         <g v-for="n in 24" :key="n" class="tick-g">
           <line
             x1="160" y1="10" x2="160"
             :y2="n % 6 === 0 ? 26 : 18"
-            :stroke="n % 6 === 0 ? 'rgba(232,196,115,0.7)' : 'rgba(139,147,167,0.4)'"
-            :stroke-width="n % 6 === 0 ? 2 : 1"
+            :class="n % 6 === 0 ? 'tick major' : 'tick minor'"
             :transform="`rotate(${(n - 1) * 15} 160 160)`"
           />
         </g>
@@ -176,75 +174,88 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.compass-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; user-select: none; }
-.hint { letter-spacing: 0.25em; padding-left: 0.25em; }
+/* 八卦罗盘 · v3「朱墨刻本」
+   v2 的账：外环两圈是 rgba(232,196,115,.16/.28) 的死金，刻度是 rgba(232,196,115,.7)
+   与 rgba(139,147,167,.4)；盘面挂 80s 无限反向自转；吸附成功时外圈泛一道
+   0 0 42px 的金光（.pulse-ring + gold-pulse）；八个卦位是 50% 圆的 radial-gradient
+   筹码，悬停 0 0 18px 金晕，选中挂 0 0 26px 青晕并无限 lit-pulse 呼吸；
+   核心 ☯ 挂 drop-shadow(0 0 20px)；断辞卡用 cubic-bezier(0.34,1.56,0.64,1) 回弹。
+   v3：环与刻度都是线（墨为底、朱为大刻度）；盘面不自转——罗盘该停在手放下的地方；
+   卦位是方纸片，定格＝朱笔勾顶线加一层薄朱底；光晕投影回弹删净。
+   拖拽惯性与 420ms 吸附留着：那是这件器物本身的动作，不是装饰。 */
+.compass-wrap { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); user-select: none; }
+.hint { letter-spacing: var(--ls-cap); padding-left: var(--ls-cap); }
 
 .ring-outer { position: relative; width: 300px; height: 300px; cursor: grab; touch-action: pan-y; }
 .ring-outer.grabbing { cursor: grabbing; }
-.dial { position: absolute; inset: 0; pointer-events: none; animation: dial-drift 80s linear infinite reverse; }
-@keyframes dial-drift { to { transform: rotate(360deg); } }
-
-/* 定格金光：吸附成功时外环泛开一圈 */
-.pulse-ring {
-  position: absolute; inset: -6px;
-  border-radius: 50%;
-  border: 2px solid rgba(232, 196, 115, 0.85);
-  opacity: 0;
-  pointer-events: none;
-}
-.ring-outer.pulsed .pulse-ring { animation: gold-pulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-@keyframes gold-pulse {
-  0% { opacity: 0.9; transform: scale(0.96); box-shadow: 0 0 0 rgba(232, 196, 115, 0); }
-  100% { opacity: 0; transform: scale(1.14); box-shadow: 0 0 42px rgba(232, 196, 115, 0.35); }
-}
+/* 原来这里挂 dial-drift 80s linear infinite reverse */
+.dial { position: absolute; inset: 0; pointer-events: none; }
+/* 罗盘的环是刻线：外圈一道墨，内圈一道淡朱虚线 */
+.rim-outer { fill: none; stroke: var(--line); stroke-width: 1; }
+.rim-inner { fill: none; stroke: color-mix(in srgb, var(--gold) 45%, var(--line)); stroke-width: 1; }
+.tick.major { stroke: var(--gold); stroke-width: var(--rule-mid); }
+.tick.minor { stroke: var(--line); stroke-width: var(--rule-hair); }
 
 .gua-ring { position: absolute; inset: 0; transition: none; }
-.ring-outer:not(.grabbing) .gua-ring { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.ring-outer:not(.grabbing) .gua-ring { transition: transform var(--dur-med) var(--ease-out); }
 
+/* 八个卦位＝八张方纸片。全局按钮基线的 700 字重与 0.18em 字距会把卦名挤散，四件中和 */
 .gua {
   position: absolute;
   left: calc(50% + 118px * cos(var(--a) - 90deg) - 27px);
   top: calc(50% + 118px * sin(var(--a) - 90deg) - 27px);
   width: 54px; height: 54px;
-  border-radius: 50%;
-  border: 1px solid rgba(232, 196, 115, 0.3);
-  background: radial-gradient(closest-side, var(--card-2), var(--panel));
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--card-2);
   color: var(--fg);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-family: inherit;
+  gap: 1px;
+  padding: 0;
+  min-height: 0;
+  font-family: inherit; font-weight: 400; letter-spacing: normal;
   cursor: pointer;
-  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.gua b { font-size: 1.15rem; line-height: 1.1; color: var(--gold-bright); }
-.gua span { font-size: 0.68rem; color: var(--dim); }
-.gua:hover { border-color: var(--gold); box-shadow: 0 0 18px rgba(232, 196, 115, 0.35); }
+.gua b { font-family: var(--display); font-size: var(--fs-body); line-height: 1.1; color: var(--gold); }
+.gua span { font-size: var(--fs-note); color: var(--dim); }
+.gua:hover { border-color: var(--gold); background: var(--panel-3); }
+.gua:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+/* 定格的那一卦＝被朱笔勾了顶线，底下压一层薄朱；原来是青光晕加无限呼吸 */
 .gua.lit {
-  border-color: var(--teal);
-  box-shadow: 0 0 26px rgba(94, 234, 212, 0.5);
-  animation: lit-pulse 1.6s ease-in-out infinite;
+  border-color: var(--gold);
+  border-top: var(--rule-head) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--inset));
 }
-@keyframes lit-pulse {
-  0%, 100% { box-shadow: 0 0 14px rgba(94, 234, 212, 0.35); }
-  50% { box-shadow: 0 0 30px rgba(94, 234, 212, 0.65); }
-}
+.gua.lit span { color: var(--fg); }
 
+/* 天心＝一枚纸做的转钮，一圈细墨为界，☯ 是墨字。原来是金 radial-gradient + 0 0 20px 光晕 */
 .core {
   position: absolute; left: 50%; top: 50%;
   width: 84px; height: 84px;
   transform: translate(-50%, -50%);
+  /* 这一处 50% 不是圆角，是轴心本来的形状 */
   border-radius: 50%;
+  border: var(--rule-hair) solid var(--line);
   display: flex; align-items: center; justify-content: center;
-  font-size: 2.5rem;
-  background: radial-gradient(closest-side, rgba(232, 196, 115, 0.14), transparent);
-  filter: drop-shadow(0 0 20px rgba(232, 196, 115, 0.5));
+  font-family: var(--display);
+  font-size: var(--fs-h1);
+  color: var(--fg);
+  background: var(--inset);
   cursor: grab;
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-.ring-outer.grabbing .core { cursor: grabbing; }
+.ring-outer.grabbing .core { border-color: var(--gold); cursor: grabbing; }
 
-.verdict { max-width: 340px; text-align: center; margin-top: 2px; padding: 13px 18px; }
-.v-name { font-family: var(--cute); font-size: 1.2rem; color: var(--gold-bright); margin-right: 8px; }
+.verdict { max-width: 340px; text-align: center; margin-top: 2px; padding: var(--sp-3) var(--sp-4); }
+.v-name { font-family: var(--display); font-size: var(--fs-h2); color: var(--gold); margin-right: var(--sp-2); }
 
-.verdict-pop-enter-active { transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.verdict-pop-enter-from { opacity: 0; transform: translateY(10px) scale(0.95); }
+/* 断辞淡进来，不弹——原来是 0.4s cubic-bezier(0.34,1.56,0.64,1) 回弹带位移与缩放 */
+.verdict-pop-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.verdict-pop-enter-from { opacity: 0; }
 .verdict-pop-leave-active { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-outer:not(.grabbing) .gua-ring, .gua, .core, .verdict-pop-enter-active { transition: none; }
+}
 </style>

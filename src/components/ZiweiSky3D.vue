@@ -1,7 +1,25 @@
 <script setup lang="ts">
 /**
- * 紫微星空盘：十二宫升上夜空，主星化作发光星体
- * 互动：拖拽旋转 / 滚轮缩放 / 点击宫位选中（与平面盘联动）/ 闲置自转
+ * 紫微星空盘 · v3「朱墨刻本」
+ * 互动：拖拽旋转 / 滚轮升降 / 点击宫位选中（与平面盘联动）/ 闲置自转
+ *
+ * v2 是一方夜空：#07080d 的底压一层金色 radial-gradient，FogExp2(0x0b0d14)，
+ * 十二宫是 0x223047 深蓝标准材质（命宫 0x8a6a2f、选中 0x6b5bd6）各带 emissive，
+ * 三盏灯（0xf2ead8 环境 + 0xffeccb 金主光 + 0x6fb8ff 蓝轮廓光）往上打；
+ * 每颗星是一个实心球外套一个 opacity 0.16 的大光球，星名贴图还把 shadowBlur = 18
+ * 的辉光烤进纹理；选中光环按 0.32 + 0.26·sin(t·4.2) 永远呼吸；三百点星尘飘在四周。
+ * 四套浅色纸主题上，这一框是页面中间挖开的一个发光黑洞。
+ *
+ * v3 当它是一幅刻在纸上的星图：底透明露出纸，雾色即纸色，灯全撤（版画不布光，
+ * 材质一律 MeshBasicMaterial），十二宫是纸上一圈淡分野，宫界与内外圈用墨线画出来
+ * ——深度靠线，不靠光。星尘撤走（纸上的散点只会读成脏）。
+ *
+ * 星的分类换了记法：v2 把 禄/权/科/忌 从星名里剥掉、改用四个写死的颜色区分，
+ * 可六套皮肤的色板本来就窄——xuan 的 --red 与 --gold 同色、shui 的 --teal 与 --red
+ * 同色，四类颜色一落到纸上就塌成两类。刻本的办法是把那个字写回去：星名用墨，
+ * 四化那个字用朱补在后面（忌用赤），煞星整名染赤。字比色经得住换皮。
+ *
+ * 换皮时整盘重画：星名宫名的颜色是烤进 CanvasTexture 的，改材质救不回来。
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
@@ -30,7 +48,7 @@ let haloMesh: THREE.Mesh | null = null
 let raf = 0
 let disposed = false
 let gate: FrameGate | null = null
-
+let themeObs: MutationObserver | null = null
 let dragging = false
 let lastX = 0
 let movedPx = 0
@@ -41,53 +59,101 @@ let idleTimer: number | null = null
 const raycaster = new THREE.Raycaster()
 const ndc = new THREE.Vector2()
 
+let motionQ: MediaQueryList | null = null
+function reduceMotion(): boolean {
+  if (typeof window === 'undefined') return false
+  motionQ = motionQ ?? window.matchMedia('(prefers-reduced-motion: reduce)')
+  return motionQ.matches
+}
+
+/** three.js 与 canvas 都读不到 CSS 变量，只能在建场景时把当前主题的色抄下来 */
+function cssHex(name: string, fallback: string): string {
+  const v = typeof document === 'undefined'
+    ? ''
+    : getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  return v || fallback
+}
+function cssColor(name: string, fallback: string): THREE.Color {
+  return new THREE.Color(cssHex(name, fallback))
+}
+const paper = (): THREE.Color => cssColor('--inset', '#fbfbf8')
+const plate = (): THREE.Color => cssColor('--panel-2', '#eceee7')
+const rule = (): THREE.Color => cssColor('--line', '#c6c8bf')
+const ink = (): THREE.Color => cssColor('--fg', '#191a18')
+const verm = (): THREE.Color => cssColor('--gold', '#b8362b')
+/** 在 sRGB 里混色：THREE.Color 存的是线性值，直接 lerp 会把一档淡色混得过亮
+ *  （在 zhu 上量过一次：0.26 的朱在线性空间里混出来是一整片鲜红楔形） */
+function mixSrgb(a: THREE.Color, b: THREE.Color, k: number): THREE.Color {
+  const x = a.getHex(THREE.SRGBColorSpace)
+  const y = b.getHex(THREE.SRGBColorSpace)
+  const ch = (v: number, s: number): number => (v >> s) & 255
+  const m = (s: number): number => Math.round(ch(x, s) * (1 - k) + ch(y, s) * k)
+  return new THREE.Color().setHex((m(16) << 16) | (m(8) << 8) | m(0), THREE.SRGBColorSpace)
+}
+/** 宫格底色：素纸一档，命宫与选中各朝朱色压一档 */
+function plateWash(k: number): THREE.Color {
+  return k <= 0 ? plate() : mixSrgb(plate(), verm(), k)
+}
+
+function angleOf(i: number): number {
+  return -Math.PI / 2 + (i * Math.PI * 2) / 12
+}
+
 function disposeSceneObjects(): void {
-  sectorMeshes.forEach((m) => {
-    m.geometry.dispose()
-    ;(m.material as THREE.Material).dispose()
-  })
   sectorMeshes = []
-  if (haloMesh) {
-    haloMesh.geometry.dispose()
-    // 材质是跨重建缓存的共享实例，只摘不销毁，下次选宫还要用
-    group?.remove(haloMesh)
-    haloMesh = null
-  }
-  if (group && scene) {
-    group.traverse((o) => {
-      if (o instanceof THREE.Sprite) {
-        o.material.map?.dispose()
-        o.material.dispose()
-      } else if (o instanceof THREE.Mesh || o instanceof THREE.Points) {
-        const mm = (o as THREE.Mesh).material as THREE.Material | undefined
-        if (mm && !(sectorMeshes.includes(o as THREE.Mesh))) mm.dispose()
-        const gg = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined
-        gg?.dispose()
-      }
-    })
-    scene.remove(group)
-    group = null
-  }
+  haloMesh = null
+  if (!group) return
+  group.traverse((o) => {
+    if (o instanceof THREE.Sprite) {
+      // 贴片的 geometry 是 three 模块级的共享实例，只能放贴图与材质
+      o.material.map?.dispose()
+      o.material.dispose()
+      return
+    }
+    const obj = o as THREE.Mesh
+    obj.geometry?.dispose()
+    const mat = obj.material as THREE.Material | THREE.Material[] | undefined
+    const release = (m: THREE.Material): void => {
+      // 选中光环的材质跨重建缓存，只摘不销毁，下次选宫还要用
+      if (m === _haloMat) return
+      m.dispose()
+    }
+    if (Array.isArray(mat)) mat.forEach(release)
+    else if (mat) release(mat)
+  })
+  scene?.remove(group)
+  group = null
 }
 
 let _haloMat: THREE.MeshBasicMaterial | null = null
+/** 选中宫的那道朱弧。缓存一份，重建时顺手按当前主题重上色 */
 function haloMaterial(): THREE.MeshBasicMaterial {
-  if (!_haloMat) _haloMat = new THREE.MeshBasicMaterial({ color: 0xffd76e, transparent: true, opacity: 0.4, side: THREE.DoubleSide })
+  if (!_haloMat) _haloMat = new THREE.MeshBasicMaterial({ color: verm(), transparent: true, opacity: 0.85 })
+  else _haloMat.color.copy(verm())
   return _haloMat
 }
 
-function textSprite(text: string, color: string, scale = 1): THREE.Sprite {
+interface Run { t: string; c: string }
+/** 贴片上的字：一枚 canvas 贴图，字族用刻本正文那一套。
+ *  原来写死 '600 52px "Noto Serif SC"'，还把 shadowBlur = 18 的辉光烤进纹理——纸上不要辉光。
+ *  runs 分段上色，是为了「星名用墨、四化那个字用朱」能落在同一枚贴片里。 */
+function textSprite(runs: Run[], scale = 1): THREE.Sprite {
   const c = document.createElement('canvas')
   c.width = 256
   c.height = 96
   const g = c.getContext('2d')!
-  g.font = '600 52px "Noto Serif SC", serif'
-  g.textAlign = 'center'
+  g.font = `400 52px ${cssHex('--display', 'serif')}`
+  // 字族列表带引号与空格，万一整条 font 没解析成功，canvas 会留在 10px sans-serif
+  if (!/52px/.test(g.font)) g.font = '400 52px serif'
+  g.textAlign = 'left'
   g.textBaseline = 'middle'
-  g.shadowColor = color
-  g.shadowBlur = 18
-  g.fillStyle = color
-  g.fillText(text.slice(0, 4), 128, 50)
+  const w = runs.map((r) => g.measureText(r.t).width)
+  let x = 128 - w.reduce((a, b) => a + b, 0) / 2
+  runs.forEach((r, i) => {
+    g.fillStyle = r.c
+    g.fillText(r.t, x, 50)
+    x += w[i]!
+  })
   const tex = new THREE.CanvasTexture(c)
   tex.anisotropy = 2
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
@@ -96,15 +162,46 @@ function textSprite(text: string, color: string, scale = 1): THREE.Sprite {
   return sp
 }
 
-function starColor(name: string): string {
-  if (/禄$|权$|魁$|钺$/.test(name)) return '#ffe08a'
-  if (/忌$|^擎羊|^陀罗|^火星|^铃星|^地空|^地劫/.test(name)) return '#ff8585'
-  if (/^文昌|^文曲|^左辅|^右弼|^禄存|^天马/.test(name)) return '#7de8c3'
-  return '#e9e2cf'
+/** 煞星：整名染赤。原来的判定把「化忌」也算进煞，现在忌是四化里的一个字，各归各处 */
+const SHA_RE = /^(擎羊|陀罗|火星|铃星|地空|地劫)/
+const HUA_RE = /^(.+?)(禄|权|科|忌)$/
+
+/** 星名分段：名用墨（煞星用赤），四化那个字补在后面用朱（忌用赤） */
+function starRuns(name: string): Run[] {
+  const m = HUA_RE.exec(name)
+  const base = (m ? m[1]! : name).slice(0, 4)
+  const mark = m ? m[2]! : ''
+  const red = cssHex('--red', '#b8362b')
+  const runs: Run[] = [{ t: base, c: SHA_RE.test(base) ? red : cssHex('--fg', '#191a18') }]
+  if (mark) runs.push({ t: mark, c: mark === '忌' ? red : cssHex('--gold', '#b8362b') })
+  return runs
 }
 
-function angleOf(i: number): number {
-  return -Math.PI / 2 + (i * Math.PI * 2) / 12
+function ringLine(r: number, y: number, mat: THREE.LineBasicMaterial): THREE.LineLoop {
+  const pts: THREE.Vector3[] = []
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * Math.PI * 2
+    pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r))
+  }
+  return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), mat)
+}
+
+/** 星图的墨线：内外两圈、十二道宫界、中宫一圈。盘的深度是这几道线画出来的，不是灯打出来的 */
+function addChartRules(): void {
+  const g = group
+  if (!g) return
+  const fine = new THREE.LineBasicMaterial({ color: rule() })
+  const edge = new THREE.LineBasicMaterial({ color: ink(), transparent: true, opacity: 0.5 })
+  g.add(ringLine(3.1, 0.015, fine))
+  g.add(ringLine(1.05, 0.08, fine))
+  g.add(ringLine(6.3, 0.015, edge))
+  const pts: THREE.Vector3[] = []
+  for (let i = 0; i < 12; i++) {
+    const a = angleOf(i) - Math.PI / 12
+    pts.push(new THREE.Vector3(Math.cos(a) * 3.1, 0.015, -Math.sin(a) * 3.1))
+    pts.push(new THREE.Vector3(Math.cos(a) * 6.3, 0.015, -Math.sin(a) * 6.3))
+  }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), fine))
 }
 
 function buildSky(): void {
@@ -116,103 +213,85 @@ function buildSky(): void {
   scene.add(group)
   sectorMeshes = []
 
-  const pal = props.palaces
-  pal.forEach((p, i) => {
+  const inkHex = cssHex('--fg', '#191a18')
+  const vermHex = cssHex('--gold', '#b8362b')
+  props.palaces.forEach((p, i) => {
     const a0 = angleOf(i) - Math.PI / 12 + 0.028
     const a1 = angleOf(i) + Math.PI / 12 - 0.028
     const geo = new THREE.RingGeometry(3.1, 6.3, 20, 1, -a1, a1 - a0)
     geo.rotateX(-Math.PI / 2)
     const isMing = p.index === props.mingIndex
     const isSel = props.selected === i
-    const mat = new THREE.MeshStandardMaterial({
-      color: isSel ? 0x6b5bd6 : isMing ? 0x8a6a2f : 0x223047,
-      emissive: new THREE.Color(isSel ? 0x2a2350 : isMing ? 0x3a2c10 : 0x101a28),
-      roughness: 0.62,
-      metalness: 0.25,
-      transparent: true,
-      opacity: 0.94,
-    })
+    // 宫格＝纸上一块淡分野；原来是带 emissive 的深蓝／金／紫标准材质。
+    // 两档朱只压到 0.20／0.10：这一块是整个扇形的底，比 CSS 里那些小签的 12% 底吃眼得多
+    const mat = new THREE.MeshBasicMaterial({ color: plateWash(isSel ? 0.2 : isMing ? 0.1 : 0) })
     const mesh = new THREE.Mesh(geo, mat)
     mesh.userData.palaceIndex = i
     group!.add(mesh)
     sectorMeshes.push(mesh)
 
-    /* 宫位名贴片 */
+    /* 宫位名：命宫染朱，其余用墨 */
     const lr = 6.95
-    const nameSp = textSprite(p.name, isMing ? '#ffe3a8' : 'rgba(214,222,236,0.85)', 0.86)
+    const nameSp = textSprite([{ t: p.name.slice(0, 4), c: isMing ? vermHex : inkHex }], 0.86)
     nameSp.position.set(Math.cos(angleOf(i)) * lr, 0.16, -Math.sin(angleOf(i)) * lr)
     group!.add(nameSp)
 
-    /* 主星辰体 */
-    const stars = p.mains.split(/\s+/).filter(Boolean)
-    stars.forEach((s, k) => {
+    /* 星辰＝一颗墨点，主星大一档、余星小一档（星图里点的大小就是亮度）。
+       原来每颗星外面还套一个 opacity 0.16 的大光球，那是纯粹的辉光几何 */
+    p.mains.split(/\s+/).filter(Boolean).forEach((s, k) => {
       const rr = 3.75 + ((k * 0.53 + i * 0.31) % 1.9)
       const aa = angleOf(i) + (((k % 3) - 1) * 0.075)
       const hh = 0.42 + ((k * 0.37 + i * 0.19) % 0.66)
-      const col = starColor(s)
-      const sg = new THREE.SphereGeometry(k === 0 ? 0.17 : 0.125, 14, 10)
-      const sm = new THREE.MeshBasicMaterial({ color: col })
-      const smesh = new THREE.Mesh(sg, sm)
+      const sg = new THREE.SphereGeometry(k === 0 ? 0.15 : 0.105, 14, 10)
+      const smesh = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: ink() }))
       smesh.position.set(Math.cos(aa) * rr, hh, -Math.sin(aa) * rr)
       group!.add(smesh)
-
-      const glowGeo = new THREE.SphereGeometry((k === 0 ? 0.34 : 0.26), 12, 8)
-      const glowMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16 })
-      const glow = new THREE.Mesh(glowGeo, glowMat)
-      glow.position.copy(smesh.position)
-      group!.add(glow)
-
-      const lab = textSprite(s.replace(/(禄|权|科|忌)$/, ''), col, 0.62)
+      const lab = textSprite(starRuns(s), 0.62)
       lab.position.set(smesh.position.x, smesh.position.y + 0.46, smesh.position.z)
       group!.add(lab)
     })
   })
 
-  /* 中央太极台 */
+  addChartRules()
+
+  /* 中宫＝一枚素纸台，台面压一枚朱印☯；原来是 metalness 0.5 的 0x1a2130 金属饼 */
   const core = new THREE.Mesh(
     new THREE.CylinderGeometry(1.05, 1.05, 0.14, 40),
-    new THREE.MeshStandardMaterial({ color: 0x1a2130, roughness: 0.4, metalness: 0.5 }),
+    new THREE.MeshBasicMaterial({ color: plate() }),
   )
   group.add(core)
-  const tai = textSprite('☯', '#e8c473', 1.7)
+  const tai = textSprite([{ t: '☯', c: vermHex }], 1.7)
   tai.position.set(0, 0.85, 0)
   group.add(tai)
 
-  /* 选中光环 */
+  /* 选中宫的内圈压一道朱弧；原来这道弧在 animate 里按 sin 永远呼吸 */
   if (props.selected !== null && props.selected >= 0) {
     const hg = new THREE.RingGeometry(3.02, 3.24, 24, 1, -(angleOf(props.selected) + Math.PI / 12), Math.PI / 6)
     hg.rotateX(-Math.PI / 2)
     haloMesh = new THREE.Mesh(hg, haloMaterial())
+    haloMesh.position.y = 0.02
     group.add(haloMesh)
   }
+}
 
-  /* 星尘 */
-  const n = 300
-  const pos = new Float32Array(n * 3)
-  for (let k = 0; k < n; k++) {
-    pos[k * 3] = (Math.random() - 0.5) * 30
-    pos[k * 3 + 1] = Math.random() * 9 + 0.4
-    pos[k * 3 + 2] = (Math.random() - 0.5) * 30
-  }
-  const dg = new THREE.BufferGeometry()
-  dg.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xbfcbe0, size: 0.06, transparent: true, opacity: 0.55 }))
-  group.add(dust)
+/** 换皮：星名宫名的颜色是烤进 CanvasTexture 的，改材质救不回来——整盘重画 */
+function watchTheme(): void {
+  if (typeof MutationObserver === 'undefined') return
+  themeObs = new MutationObserver(() => {
+    if (scene?.fog instanceof THREE.FogExp2) scene.fog.color.copy(paper())
+    buildSky()
+  })
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 }
 
 function animate(): void {
   if (disposed || !renderer || !scene || !camera || !group) return
   raf = requestAnimationFrame(animate)
-  if (!dragging) targetRotY += 0.0016
+  if (!dragging && !reduceMotion()) targetRotY += 0.0016
   group.rotation.y += (targetRotY - group.rotation.y) * 0.09
   camY += (camYTarget - camY) * 0.08
   camera.position.y = camY
   camera.lookAt(0, 0.4, 0)
-  const t = performance.now() / 1000
-  if (haloMesh) {
-    const m = haloMaterial()
-    m.opacity = 0.32 + 0.26 * Math.sin(t * 4.2)
-  }
   if (gate?.shouldRender) renderer.render(scene, camera)
 }
 
@@ -272,6 +351,7 @@ function onWheel(e: WheelEvent): void {
 }
 function scheduleIdle(): void {
   if (idleTimer !== null) window.clearTimeout(idleTimer)
+  if (reduceMotion()) return
   idleTimer = window.setTimeout(() => {
     targetRotY += Math.PI * 2
   }, 5200)
@@ -288,26 +368,23 @@ onMounted(() => {
   if (!el) return
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   renderer.setPixelRatio(dprCap(2))
+  // 底透明：露出下面那张纸，不再自带一块 #07080d 的夜空
+  renderer.setClearAlpha(0)
   gate = gate ?? new FrameGate(renderer.domElement)
   renderer.setSize(el.clientWidth, el.clientHeight)
   el.appendChild(renderer.domElement)
   scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(0x0b0d14, 0.028)
+  // 雾色即纸色：盘的远边融进页面，而不是沉进黑里
+  scene.fog = new THREE.FogExp2(paper().getHex(), 0.028)
   camera = new THREE.PerspectiveCamera(46, el.clientWidth / el.clientHeight, 0.1, 140)
   camera.position.set(0, camY, 11.4)
   camera.lookAt(0, 0.3, 0)
-
-  scene.add(new THREE.AmbientLight(0xf2ead8, 0.75))
-  const key = new THREE.DirectionalLight(0xffeccb, 1.25)
-  key.position.set(4, 10, 7)
-  scene.add(key)
-  const rim = new THREE.DirectionalLight(0x6fb8ff, 0.5)
-  rim.position.set(-8, 5, -9)
-  scene.add(rim)
+  // 三盏灯全撤了：版画不需要布光，场上材质一律 MeshBasicMaterial
 
   group = new THREE.Group()
   scene.add(group)
   buildSky()
+  watchTheme()
 
   el.addEventListener('pointerdown', onPointerDown)
   el.addEventListener('pointermove', onPointerMove)
@@ -321,7 +398,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   disposed = true
   cancelAnimationFrame(raf)
-    gate?.dispose()
+  gate?.dispose()
+  themeObs?.disconnect()
+  themeObs = null
   window.removeEventListener('resize', onResize)
   const el = container.value
   if (el) {
@@ -355,47 +434,76 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.zs-wrap { position: relative; width: 100%; height: 400px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(120% 90% at 50% 0%, rgba(var(--acc-rgb), 0.07), transparent 60%), #07080d; }
+/* 紫微星空盘 · v3「朱墨刻本」
+   v2 的账：这一框是 14px 圆角，底是 rgba(--acc-rgb,0.07) 的 radial-gradient 压在
+   #07080d 上（六套皮肤全被它压成 v2 的夜色）；两枚缩放钮是半透明黑圆钮，挂
+   backdrop-filter: blur(4px) 毛玻璃、--gold-bright 的字（v3 已无此 token），按下还
+   scale(0.92)；提示条是 999px 黑胶囊压 0.68rem 写死字号。
+   v3：框＝一张托着星图的纸，钮与提示都是贴在纸上的纸片（与五行体素天穹同一套）。 */
+.zs-wrap {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
+}
 .zs-canvas { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .zs-canvas:active { cursor: grabbing; }
+
 .zoom-btns {
   position: absolute;
-  right: 10px;
-  bottom: 34px;
+  right: var(--sp-3);
+  bottom: var(--sp-6);
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+/* 全局按钮基线的 700 字重与 0.18em 字距会把 ＋－ 挤歪，四件中和一并补上 */
 .zoom-btns button {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: rgba(11, 13, 18, 0.72);
-  color: var(--gold-bright);
-  font-size: 1.1rem;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
+  color: var(--fg);
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  font-size: var(--fs-sub);
   line-height: 1;
   cursor: pointer;
-  backdrop-filter: blur(4px);
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.zoom-btns button:active { transform: scale(0.92); }
+.zoom-btns button:hover { border-color: var(--gold); color: var(--gold); }
+.zoom-btns button:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+
 .hint-coarse { display: none; }
 @media (pointer: coarse) {
   .hint-fine { display: none; }
   .hint-coarse { display: inline; }
 }
+/* 提示条＝夹在图下的一条纸签 */
 .zs-hint {
   position: absolute;
-  bottom: 10px;
-  left: 50%;
+  left: 50%; bottom: var(--sp-2);
   transform: translateX(-50%);
-  font-size: 0.68rem;
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--line);
+  padding: 3px var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-note);
   color: var(--dim);
-  background: rgba(0, 0, 0, 0.3);
-  padding: 3px 12px;
-  border-radius: 999px;
   white-space: nowrap;
   pointer-events: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .zoom-btns button { transition: none; }
+}
 @media (max-width: 720px) { .zs-wrap { height: 320px; } }
 </style>
+

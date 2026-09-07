@@ -6,7 +6,6 @@ import { Lunar } from 'lunar-javascript'
 import { addRecord } from '../lib/records'
 import { ELE_B } from '../lib/constants'
 import { sfx } from '../lib/sfx'
-import { sparkle } from '../lib/sparkle'
 
 type Phase = 'ready' | 'casting' | 'done'
 
@@ -41,7 +40,6 @@ function castOnce(): void {
   for (let i = 0; i < 3; i++) if (Math.random() < 0.5) backs++
   tosses.value.push(backs)
   sfx.pop()
-  sparkle(window.innerWidth / 2 + (Math.random() - 0.5) * 200, window.innerHeight * 0.4, 5)
 }
 
 function startCast(): void {
@@ -243,7 +241,7 @@ const libRows = computed(() => {
 
     <section class="card lib-card-wrap">
       <div class="board-head2">
-        <h2 style="margin-bottom: 0">六十四卦卦库 · 不摇卦也能预习</h2>
+        <h2>六十四卦卦库 · 不摇卦也能预习</h2>
         <button class="ghost small" @click="libOpen = !libOpen; sfx.toggle()">{{ libOpen ? '收起卦库 ▴' : '展开卦库 ▾' }}</button>
       </div>
       <p class="sub">按京房八宫次序排列。点任意一卦，立刻看它的纳甲、六亲、世应与白话点睛。</p>
@@ -276,44 +274,53 @@ const libRows = computed(() => {
 </template>
 
 <style scoped>
-.form-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+/* 六爻纳甲 · v3
+   原来最"塑料"的是三枚铜钱：radial 高光＋145deg 渐变＋#8a6524 描边＋
+   0 6px 14px 落影＋inset 内圈，摇卦时再换一层更大的影子。
+   爻线是圆角发光条（阳爻挂 0 0 8px 金光），动爻每 1.6 秒 brightness(1.5) 闪一下，
+   卦库格子 hover 抬四像素、选中挂 0 0 14px 光晕。
+   v3 一律改成刻印：铜钱＝纸底＋两道墨圈＋方孔，爻线＝墨条（阴阳靠长短分，
+   本来就不需要颜色），动爻改用朱色标出来而不是闪。
+   顺手修一个真 bug：.gua-row.hit 的底色写的是 var(--glow)，而 --glow 六套皮肤
+   下都是 transparent——用神那一行的高亮底其实一直没画出来，只剩左边一道线。 */
+.form-row { display: flex; gap: var(--sp-3); align-items: flex-end; flex-wrap: wrap; }
 .q-wrap { flex: 1; min-width: 180px; }
 .mode-toggle { min-width: 130px; }
 .mode-toggle button:disabled { opacity: 0.45; cursor: not-allowed; }
-.small { padding: 8px 12px; font-size: 0.82rem; }
+.small { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sub); }
 
-.cast-btn { font-size: 1rem; }
+.cast-btn { font-size: var(--fs-body); }
 .coin-stage {
   display: flex; justify-content: center; gap: 26px;
   padding: 30px 0 10px;
 }
+/* 铜钱＝纸上刻的一枚方孔钱：外圈墨线，内圈用 outline 再描一道（不是投影），
+   中间那个方孔透出纸色 */
 .coin {
   position: relative;
   width: 64px; height: 64px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.35), transparent 42%),
-    linear-gradient(145deg, var(--gold-bright), var(--gold) 55%, #a87f35);
-  border: 3px solid #8a6524;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4), inset 0 0 0 4px rgba(138, 101, 36, 0.35);
+  background: var(--inset);
+  border: var(--rule-mid) solid var(--fg);
+  outline: var(--rule-hair) solid var(--fg);
+  outline-offset: -7px;
   display: flex; align-items: center; justify-content: center;
-  transition: transform 0.3s ease;
 }
 .coin .hole {
   position: absolute;
   width: 16px; height: 16px;
-  background: var(--bg);
-  border: 2px solid #8a6524;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--fg);
 }
 .coin .glyph {
   position: absolute;
   bottom: -22px;
-  font-size: 0.72rem;
+  font-size: var(--fs-note);
   color: var(--dim);
-  letter-spacing: 0.2em;
+  letter-spacing: var(--ls-cap);
   opacity: 0;
 }
+/* 抛掷是真在发生的事，动作留着；落影去掉 */
 .coin.spin { animation: coin-toss 0.85s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes coin-toss {
   0% { transform: translateY(0) rotateX(0); }
@@ -322,51 +329,60 @@ const libRows = computed(() => {
   85% { transform: translateY(4px) rotateX(700deg); }
   100% { transform: translateY(0) rotateX(720deg); }
 }
-.coin-stage.shaking .coin { box-shadow: 0 14px 24px rgba(0, 0, 0, 0.5), inset 0 0 0 4px rgba(138, 101, 36, 0.35); }
 
-.manual { margin-top: 14px; }
-.pick-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.manual { margin-top: var(--sp-4); }
+.pick-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
 .lines { list-style: none; margin-top: 18px; display: flex; flex-direction: column-reverse; gap: 7px; }
 .line-item {
-  display: flex; align-items: center; gap: 14px;
+  display: flex; align-items: center; gap: var(--sp-4);
   padding: 6px 10px;
-  border-bottom: 1px dashed var(--line);
-  font-size: 0.86rem;
+  border-bottom: var(--rule-hair) dashed var(--line);
+  font-size: var(--fs-sub);
 }
-.line-in-enter-active { transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--i) * 0.04s); }
+.line-in-enter-active {
+  transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+  transition-delay: calc(var(--i) * 0.04s);
+}
 .line-in-enter-from { opacity: 0; transform: translateX(-24px); }
 .pos { color: var(--dim); white-space: nowrap; }
-.tt { color: var(--dim); font-size: 0.78rem; }
-.mark.move { color: var(--red); font-size: 0.76rem; }
+.tt { color: var(--dim); font-size: var(--fs-note); }
+.mark.move { color: var(--gold); font-size: var(--fs-note); }
 .mark.move.dark { color: var(--amber); }
 
+/* 爻线＝墨条：阳一长、阴两短，长短本身就把阴阳说清楚了，
+   所以两者同为墨色，原来阳爻是金条还挂 0 0 8px 的光。
+   顺手把阴爻收成两段半宽——原来两段各 52px，阴爻反而比阳爻长出一倍。 */
 .yao { display: inline-flex; gap: 7px; align-items: center; height: 14px; }
-.yao i { display: block; width: 52px; height: 8px; border-radius: 4px; background: var(--dim); opacity: 0.75; }
-.yao.yang i { background: var(--gold); opacity: 1; box-shadow: 0 0 8px rgba(232, 196, 115, 0.5); }
+.yao i { display: block; width: 52px; height: 8px; border-radius: var(--r-sm); background: var(--fg); }
+.yao:not(.yang) i { width: 22px; }
 
-.board-head { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.board-head { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
 .gua-board { display: flex; flex-direction: column; gap: 4px; }
 .gua-row {
   display: grid;
   grid-template-columns: 3.2em 3.2em 4.6em 1fr 2.4em;
-  align-items: center; gap: 10px;
+  align-items: center; gap: var(--sp-2);
   padding: 5px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.02);
-  font-size: 0.88rem;
+  border-radius: var(--r-sm);
+  background: var(--inset);
+  font-size: var(--fs-sub);
 }
+/* 用神那一行：朱底朱线压左，原来底色写的是已经透明的 var(--glow) */
 .gua-row.hit {
-  background: var(--glow);
-  border-left: 3px solid var(--gold-bright);
-  animation: hit-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+  border-left: var(--rule-head) solid var(--gold);
+  animation: hit-in var(--dur-med) var(--ease-out) both;
   animation-delay: 0.5s;
 }
 @keyframes hit-in {
   from { opacity: 0; transform: translateX(-10px); }
   to { opacity: 1; transform: none; }
 }
-.row-in-enter-active { transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); transition-delay: calc(var(--i) * 0.09s); }
+.row-in-enter-active {
+  transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+  transition-delay: calc(var(--i) * 0.09s);
+}
 .row-in-enter-from { opacity: 0; transform: translateY(-14px); }
 .beast, .lq { color: var(--dim); }
 .gz { font-weight: bold; letter-spacing: 0.08em; }
@@ -376,82 +392,86 @@ const libRows = computed(() => {
 .gz[data-e='金'] { color: var(--metal); }
 .gz[data-e='水'] { color: var(--water); }
 .yao-cell { position: relative; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
-.yao-cell.moving .yao i { animation: move-pulse 1.6s ease-in-out infinite; }
-@keyframes move-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.5); } }
-.mk { color: var(--red); font-size: 0.72rem; }
+/* 动爻：改用朱色刻出来，原来是每 1.6 秒 brightness(1.5) 闪一次 */
+.yao-cell.moving .yao i { background: var(--gold); }
+.mk { color: var(--gold); font-size: var(--fs-note); }
 
 .lib-card-wrap { margin-top: 4px; }
-.board-head2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.board-head2 { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.board-head2 h2 { margin-bottom: 0; }
 .lib-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
 }
+/* 卦库格子＝一版卦画：纸底墨框，选中加朱边，不再抬起来也不发光 */
 .lib-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   padding: 10px 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: linear-gradient(160deg, var(--card-2), transparent);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--inset);
   color: var(--fg);
   font-family: inherit;
-  font-weight: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  min-height: 0;
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.22s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.lib-cell:hover { transform: translateY(-4px); border-color: rgba(var(--acc-rgb), 0.5); }
-.lib-cell.on { border-color: var(--gold); box-shadow: 0 0 14px rgba(var(--acc-rgb), 0.25); }
+.lib-cell:hover { border-color: var(--gold); background: var(--panel-2); }
+.lib-cell.on { border-color: var(--gold); outline: var(--rule-hair) solid var(--gold); }
 .lib-lines { display: flex; flex-direction: column-reverse; gap: 3px; width: 46px; }
-.lib-lines i { display: block; height: 4px; border-radius: 2px; background: var(--dim); opacity: 0.55; }
-.lib-lines i.yang { background: var(--gold-bright); opacity: 1; box-shadow: 0 0 6px rgba(var(--acc-rgb), 0.5); }
+.lib-lines i { display: block; height: 4px; border-radius: var(--r-sm); background: var(--fg); }
 .lib-lines i:not(.yang) { max-width: 60%; }
-.lib-name { font-size: 0.72rem; color: var(--dim); }
-.lib-cell.on .lib-name { color: var(--gold-bright); }
+.lib-name { font-size: var(--fs-note); color: var(--dim); }
+.lib-cell.on .lib-name { color: var(--gold); }
 
 .lib-detail {
-  margin-top: 16px;
-  border: 1px dashed rgba(var(--acc-rgb), 0.4);
-  border-radius: 12px;
-  padding: 14px 16px;
+  margin-top: var(--sp-4);
+  border: var(--rule-hair) dashed color-mix(in srgb, var(--gold) 45%, var(--line));
+  border-radius: var(--r-sm);
+  padding: var(--sp-4) var(--sp-4);
 }
 .lib-detail h3 { color: var(--fg); }
-.lib-detail h3 small { font-size: 0.72rem; color: var(--dim); margin-left: 6px; font-weight: normal; }
-.lib-tip { font-family: var(--cute); color: var(--gold-bright); margin: 6px 0 12px; letter-spacing: 0.08em; }
-.lib-yaos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 18px; margin-bottom: 10px; }
-.lib-yao { display: inline-flex; align-items: center; gap: 8px; font-size: 0.84rem; }
+.lib-detail h3 small { font-size: var(--fs-note); color: var(--dim); margin-left: 6px; font-weight: 400; }
+.lib-tip { font-family: var(--display); color: var(--gold); margin: 6px 0 12px; letter-spacing: 0.08em; }
+.lib-yaos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 18px; margin-bottom: var(--sp-2); }
+.lib-yao { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sub); }
 .lib-mark {
   font-style: normal;
   width: 18px;
   text-align: center;
-  color: var(--gold-bright);
-  font-family: var(--cute);
+  color: var(--gold);
+  font-family: var(--display);
 }
 .lib-glyphs { display: inline-flex; gap: 4px; margin-left: auto; }
-.lib-glyphs i { width: 20px; height: 5px; border-radius: 2px; background: var(--teal); opacity: 0.85; }
-.lib-glyphs i + i { max-width: 17px; }
-.sy { text-align: center; color: transparent; font-family: var(--cute); }
-.sy.on { color: var(--gold-bright); text-shadow: 0 0 8px rgba(232, 196, 115, 0.6); }
+.lib-glyphs i { width: 20px; height: 5px; border-radius: var(--r-sm); background: var(--fg); }
+.lib-glyphs i:not(.yang) { width: 8px; }
+.sy { text-align: center; color: transparent; font-family: var(--display); }
+.sy.on { color: var(--gold); }
 
-.verdict-card { border-color: var(--card-glow); }
-.verdict-text { font-size: 1rem; line-height: 2; margin-bottom: 12px; }
+/* 断语卡：朱线压顶交代"这是结论"，原来是一圈 --card-glow 的描边 */
+.verdict-card { border-top: var(--rule-head) solid var(--gold); }
+.verdict-text { font-size: var(--fs-body); line-height: var(--lh-loose); margin-bottom: var(--sp-3); }
 .phrases { list-style: none; }
 .phrases li {
   padding: 7px 0 7px 18px;
   position: relative;
   color: var(--fg);
-  font-size: 0.9rem;
-  line-height: 1.9;
-  animation: phrase-in 0.5s ease both;
+  font-size: var(--fs-sub);
+  line-height: var(--lh-loose);
+  animation: phrase-in var(--dur-med) var(--ease-out) both;
   animation-delay: calc(var(--i) * 0.12s + 0.3s);
 }
-.phrases li::before { content: '❖'; position: absolute; left: 0; color: var(--gold); font-size: 0.7rem; top: 11px; }
+.phrases li::before { content: '▪'; position: absolute; left: 0; color: var(--gold); font-size: var(--fs-note); top: 9px; }
 @keyframes phrase-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.meter { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-.meter-label { font-size: 0.78rem; color: var(--dim); white-space: nowrap; }
+.meter { display: flex; align-items: center; gap: var(--sp-3); margin-top: var(--sp-4); }
+.meter-label { font-size: var(--fs-note); color: var(--dim); white-space: nowrap; }
 .meter { flex-wrap: wrap; }
 .bar { flex: 1; min-width: 160px; }
 .meter-val[data-c='旺'] { color: var(--teal); }
@@ -459,8 +479,14 @@ const libRows = computed(() => {
 .meter-val[data-c='弱'] { color: var(--red); }
 
 @media (max-width: 720px) {
-  .gua-row { grid-template-columns: 3em 3em 4em 1fr 2em; gap: 6px; font-size: 0.8rem; }
+  .gua-row { grid-template-columns: 3em 3em 4em 1fr 2em; gap: 6px; font-size: var(--fs-note); }
   .coin { width: 54px; height: 54px; }
   .lib-yaos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+
+/* 减弱动效：铜钱不再翻，断语与卦行直接落定 */
+@media (prefers-reduced-motion: reduce) {
+  .coin.spin, .gua-row.hit, .phrases li { animation: none; }
+  .line-in-enter-active, .row-in-enter-active { transition: none; }
 }
 </style>

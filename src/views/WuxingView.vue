@@ -4,7 +4,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import VoxelWuxing from '../components/VoxelWuxing.vue'
 import RichText from '../components/RichText.vue'
-import { Element, ELE_S, ELE_B, ELEMENT_DESC, SHENG_ORDER } from '../lib/constants'
+import { ELE_S, ELE_B, ELEMENT_DESC, SHENG_ORDER } from '../lib/constants'
+import type { Element } from '../lib/constants'
 import { elementAdvice } from '../lib/interpret'
 import type { ChartResult } from '../lib/engine'
 import { loadHistory, HistoryItem } from '../lib/history'
@@ -45,17 +46,16 @@ function clearChart(): void {
 
 <template>
   <main class="page">
-    <div class="card" style="padding-bottom: 8px">
+    <div class="card intro">
       <h2><DecryptTitle text="五行天穹 · 体素建模" /></h2>
       <p class="sub">
-        木火土金水五个体素模型环绕太极台徐徐公转，金色弧线为相生循环，赤色虚线为相克对角。
+        木火土金水五个体素模型环绕太极台徐徐公转，朱色弧线为相生循环，虚线为相克对角。
         点击任意元素聚焦查看它的生克关系；排盘后各元素会按命局字数改变体量。
       </p>
     </div>
 
     <div class="sky-stage">
       <VoxelWuxing ref="voxel" :counts="chart ? chart.cnt : null" @select="onSelect" />
-      <div class="cine-overlay" aria-hidden="true"></div>
     </div>
 
     <div class="grid-2">
@@ -70,8 +70,11 @@ function clearChart(): void {
             <span :class="`ele-${e}`">{{ e }}</span>
           </button>
         </div>
-        <div class="profile" :style="{ borderColor: ELEMENT_DESC[selected].color + '55' }">
-          <div class="p-head" :style="{ color: ELEMENT_DESC[selected].color }">
+        <!-- 五行的色是有信息量的一路（全站 .ele-* / --wood 等六套主题都带），
+             但原来这里取的是 ELEMENT_DESC[].color 里的硬编码十六进制，换皮时一动不动。
+             改成 data-e 挂钩主题 token，与 LiuyaoView 的 .gz[data-e] 一个写法。 -->
+        <div class="profile" :data-e="selected">
+          <div class="p-head" :class="`ele-${selected}`">
             <span class="p-char">{{ selected }}</span>
             <span class="p-kw">{{ ELEMENT_DESC[selected].keyword }}</span>
           </div>
@@ -102,22 +105,23 @@ function clearChart(): void {
             <div v-for="e in SHENG_ORDER" :key="e" class="cnt-item">
               <div class="cnt-num ele" :class="`ele-${e}`">{{ chart.cnt[e] }}</div>
               <div class="note">{{ e }}</div>
-              <div class="cnt-bar"><i :class="`bg-${e}`" :style="{ width: `${Math.min(100, (chart.cnt[e] / 8) * 100)}%`, background: ELEMENT_DESC[e].color }"></i></div>
+              <!-- 只有 width 是真动态值，才留在 style 里；填色交给 data-e -->
+              <div class="cnt-bar"><i :data-e="e" :style="{ width: `${Math.min(100, (chart.cnt[e] / 8) * 100)}%` }"></i></div>
             </div>
           </div>
           <p class="sub">四柱 {{ chart.ps.join(' ') }} · 日主 {{ chart.dmg }} · 喜用 {{ chart.fav.join('、') || '中和' }}</p>
         </template>
-        <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap">
+        <div class="act-row">
           <button v-if="!chart && lastHistory" @click="recount()">☯ 用最近一次排盘联动</button>
           <button v-if="chart" class="ghost" @click="clearChart()">还原默认体量</button>
-            <button v-if="!chart && !lastHistory" @click="router.push('/chart')">去排盘 →</button>
+          <button v-if="!chart && !lastHistory" @click="router.push('/chart')">去排盘 →</button>
         </div>
 
-        <h2 style="margin-top: 20px">干支速查五行</h2>
+        <h2 class="gz-h">干支速查五行</h2>
         <div class="gz-map">
           <span v-for="(e, g) in ELE_S" :key="'g' + g" class="tag" :class="`ele-${e}`">{{ g }}·{{ e }}</span>
         </div>
-        <div class="gz-map" style="margin-top: 6px">
+        <div class="gz-map gz-map-2">
           <span v-for="(e, b) in ELE_B" :key="'b' + b" class="tag" :class="`ele-${e}`">{{ b }}·{{ e }}</span>
         </div>
       </div>
@@ -126,47 +130,70 @@ function clearChart(): void {
 </template>
 
 <style scoped>
-/* 电影感叠加：暗角 + 轻胶片颗粒，压在 3D 画布上（不挡交互） */
+/* 五行天穹 · v3「朱墨刻本」
+   v2 在 3D 画布上盖了一层「电影感」：feTurbulence 生成的 SVG 胶片颗粒
+   （mix-blend-mode: soft-light）加一圈 radial-gradient(… rgba(4,6,12,0.4)) 暗角
+   （mix-blend-mode: multiply）。刻本不做布光，两层一并删掉——四套浅色纸上
+   那圈暗角本来就是一坨脏。元素档案的边框、标题色、条形填色原先都取
+   ELEMENT_DESC[].color 里的硬编码十六进制，换皮时纹丝不动，现在一律走
+   --wood/--fire/--earth/--metal/--water 六套主题 token。 */
 .sky-stage { position: relative; }
-.cine-overlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: 16px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: soft-light;
-}
-.cine-overlay::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 16px;
-  background: radial-gradient(120% 90% at 50% 42%, transparent 58%, rgba(4, 6, 12, 0.4) 100%);
-  mix-blend-mode: multiply;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cine-overlay { display: none; }
-}
 
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
-.ele-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-.tab-btn { flex: 1; font-size: 1.05rem; padding: 8px; }
-.tab-btn.on { border-color: var(--gold); background: rgba(232, 196, 115, 0.08); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); margin-top: var(--sp-4); }
+.intro { padding-bottom: var(--sp-2); }
 
-.profile { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; transition: border-color 0.3s ease; }
-.p-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-.p-char { font-family: var(--cute); font-size: 2rem; text-shadow: 0 0 18px currentColor; }
-.p-kw { color: var(--dim); font-size: 0.85rem; }
-.p-table td, .p-table th { padding: 6px 8px; }
+.ele-tabs { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.tab-btn { flex: 1; font-size: var(--fs-body); padding: var(--sp-2); }
+/* 原来是 rgba(232,196,115,0.08) 的死金 */
+.tab-btn.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--inset)); }
 
-.cnt-row { display: flex; gap: 14px; justify-content: space-between; margin: 12px 0; }
+/* 元素档案＝一格框，框色随当值元素走 */
+.profile {
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3) var(--sp-4);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.profile[data-e='木'] { border-color: color-mix(in srgb, var(--wood) 45%, var(--line)); }
+.profile[data-e='火'] { border-color: color-mix(in srgb, var(--fire) 45%, var(--line)); }
+.profile[data-e='土'] { border-color: color-mix(in srgb, var(--earth) 45%, var(--line)); }
+.profile[data-e='金'] { border-color: color-mix(in srgb, var(--metal) 45%, var(--line)); }
+.profile[data-e='水'] { border-color: color-mix(in srgb, var(--water) 45%, var(--line)); }
+
+.p-head { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+/* 原来 font-family: var(--cute) 且挂 text-shadow: 0 0 18px currentColor */
+.p-char { font-family: var(--display); font-size: var(--fs-h1); line-height: var(--lh-tight); }
+.p-kw { color: var(--dim); font-size: var(--fs-sub); }
+.p-table td, .p-table th { padding: 6px var(--sp-2); }
+
+.cnt-row { display: flex; gap: var(--sp-3); justify-content: space-between; margin: var(--sp-3) 0; }
 .cnt-item { text-align: center; flex: 1; }
-.cnt-num { font-family: var(--cute); font-size: 1.7rem; }
-.cnt-bar { height: 8px; background: var(--bar); border-radius: 4px; overflow: hidden; margin-top: 5px; }
-.cnt-bar > i { display: block; height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+.cnt-num { font-family: var(--display); font-size: var(--fs-glyph); line-height: var(--lh-tight); }
+/* 计数条：一道方口墨槽，填色是那一行五行自己的色 */
+.cnt-bar {
+  height: 8px;
+  background: var(--bar);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  margin-top: 5px;
+}
+.cnt-bar > i { display: block; height: 100%; transition: width var(--dur-med) var(--ease-out); }
+.cnt-bar > i[data-e='木'] { background: var(--wood); }
+.cnt-bar > i[data-e='火'] { background: var(--fire); }
+.cnt-bar > i[data-e='土'] { background: var(--earth); }
+.cnt-bar > i[data-e='金'] { background: var(--metal); }
+.cnt-bar > i[data-e='水'] { background: var(--water); }
 
-.gz-map { display: flex; flex-wrap: wrap; gap: 3px; }
-.advice { margin-top: 10px; line-height: 1.9; }
+.act-row { margin-top: var(--sp-3); display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.gz-h { margin-top: var(--sp-5); }
+.gz-map { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.gz-map-2 { margin-top: var(--sp-1); }
+.advice { margin-top: var(--sp-3); line-height: var(--lh-loose); }
+
+@media (prefers-reduced-motion: reduce) {
+  .profile, .cnt-bar > i { transition: none; }
+}
 
 @media (max-width: 720px) {
   .grid-2 { grid-template-columns: 1fr; }

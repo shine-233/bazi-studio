@@ -1,9 +1,19 @@
 <script setup lang="ts">
+/* 规则库 · v3「朱墨刻本」
+   v2 这一页最扎眼的是两张写死的色表：八个主题各一种色（#5eead4 蓝绿、
+   #f0a6ca 粉、#64a7e8 天蓝…），七部典籍又各一种色，标签底色、边框色
+   全靠内联 :style 拼出来。六套纸墨换皮时它们一动不动——朱墨纸上飘一排
+   马卡龙色胶囊，正是"难看"的来源。
+   v3 的做法：条文页只有两种墨。书名走朱（.tag.gold），主题走墨（.tag）；
+   筛选选中态＝转朱 + 一圈朱框，和全站 .chip.on / .lib-cell.on 同一套语言。
+   同时去掉：条文卡的 165deg 渐变面、悬停 translateX(3px) + 0 6px 18px 黑影、
+   抽中条目的 lucky-glow 光晕呼吸、⇓ 箭头的无限上下浮动、用神字的
+   0 0 14px 光晕、9/10/11px 圆角、var(--cute) 与所有裸 rem。 */
 import DecryptTitle from '../components/DecryptTitle.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Directive } from 'vue'
 import { sfx } from '../lib/sfx'
-import { sparkle } from '../lib/sparkle'
+import { toast } from '../lib/toast'
 
 interface RuleRow {
   book: string
@@ -42,17 +52,6 @@ const srQuery = ref('')
 const srLimit = ref(12)
 
 const DM_ORDER = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']
-
-const TOPIC_COLORS: Record<string, string> = {
-  旺衰: '#5eead4',
-  格局: '#e8c473',
-  十神: '#7bc47f',
-  六亲: '#ef7d57',
-  女命: '#f0a6ca',
-  岁运: '#64a7e8',
-  神煞: '#c9a15f',
-  调候: '#f87171',
-}
 
 const loadErr = ref(false)
 
@@ -95,11 +94,6 @@ const filtered = computed(() => {
     return r.rule.includes(q) || r.chapter.includes(q) || r.book.includes(q)
   })
 })
-
-function topicColor(t: string): string {
-  const k = Object.keys(TOPIC_COLORS).find((key) => t.includes(key))
-  return k ? TOPIC_COLORS[k]! : '#8b93a7'
-}
 
 /** ── 虚拟分组折叠：按主题把渲染中的条文分组，开合状态存 sessionStorage，回跳还原 ── */
 interface RGroup { topic: string; items: { r: RuleRow; gi: number }[] }
@@ -144,8 +138,25 @@ const groupedRender = computed<RGroup[]>(() => {
   return groups
 })
 
-/** ── 渐进入场：单个共享 IntersectionObserver，首次入视口 reveal 一次即 unobserve ── */
+/** ── 渐进入场：单个共享 IntersectionObserver，首次入视口 reveal 一次即 unobserve。
+ *  兜底同 lib/reveal.ts：IO 在后台标签页/路由切换后偶发不回调，一旦不回调，
+ *  80 条条文会一直停在 opacity:0——整份规则库变成空白。所以挂载时已在视口内的
+ *  行立即落定，其余最多等 1.4s 强制可见。动效可以丢，内容不能丢。 ── */
 let listIO: IntersectionObserver | null = null
+const rinFallbacks = new WeakMap<HTMLElement, number>()
+function rinSettle(el: HTMLElement): void {
+  el.style.transitionDelay = el.style.getPropertyValue('--rvd')
+  el.classList.remove('rv-hide')
+  window.setTimeout(() => {
+    el.style.transitionDelay = ''
+    el.style.removeProperty('--rvd')
+  }, 80)
+  const t = rinFallbacks.get(el)
+  if (t !== undefined) {
+    window.clearTimeout(t)
+    rinFallbacks.delete(el)
+  }
+}
 function ensureListIO(): IntersectionObserver {
   if (!listIO) {
     listIO = new IntersectionObserver(
@@ -154,12 +165,7 @@ function ensureListIO(): IntersectionObserver {
           if (!en.isIntersecting) continue
           const el = en.target as HTMLElement
           listIO!.unobserve(el)
-          el.style.transitionDelay = el.style.getPropertyValue('--rvd')
-          el.classList.remove('rv-hide')
-          window.setTimeout(() => {
-            el.style.transitionDelay = ''
-            el.style.removeProperty('--rvd')
-          }, 80)
+          rinSettle(el)
         }
       },
       { threshold: 0.05, rootMargin: '0px 0px -6% 0px' },
@@ -173,10 +179,21 @@ const vRin: Directive<HTMLElement, number | undefined> = {
     if (!('IntersectionObserver' in window)) return
     el.style.setProperty('--rvd', `${binding.value ?? 0}ms`)
     el.classList.add('rv-hide')
+    const r = el.getBoundingClientRect()
+    if (r.top < (window.innerHeight || 800) && r.bottom > 0) {
+      rinSettle(el)
+      return
+    }
+    rinFallbacks.set(el, window.setTimeout(() => rinSettle(el), 1400))
     ensureListIO().observe(el)
   },
   unmounted(el) {
     listIO?.unobserve(el)
+    const t = rinFallbacks.get(el)
+    if (t !== undefined) {
+      window.clearTimeout(t)
+      rinFallbacks.delete(el)
+    }
   },
 }
 
@@ -201,13 +218,11 @@ const RENDER_N = 80
 
 let rollTimer: number | null = null
 
-function lucky(e?: MouseEvent): void {
+function lucky(): void {
   const poolN = Math.min(filtered.value.length, RENDER_N)
   if (rolling.value || poolN === 0) return
   rolling.value = true
   sfx.toggle()
-  const px = e?.clientX ?? window.innerWidth / 2
-  const py = e?.clientY ?? window.innerHeight / 2
   let ticks = 9 + Math.floor(Math.random() * 4)
   rollTimer = window.setInterval(() => {
     luckyIdx.value = Math.floor(Math.random() * poolN)
@@ -222,8 +237,7 @@ function lucky(e?: MouseEvent): void {
       const picked = filtered.value[luckyIdx.value]
       if (picked) {
         ensureGroupOpen(picked.topic)
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) sparkle(px, py, 8)
-        window.dispatchEvent(new CustomEvent('sage-say', { detail: `抽中《${picked.book}》一条${picked.topic}条文，细读比多读有用。` }))
+        toast(`抽中《${picked.book}》一条${picked.topic}条文，细读比多读有用。`, 4200)
       }
       document.getElementById('lucky-rule')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
@@ -234,19 +248,6 @@ onBeforeUnmount(() => {
   if (rollTimer !== null) window.clearInterval(rollTimer)
   rollTimer = null
 })
-
-const BOOK_COLORS: Record<string, string> = {
-  滴天髓阐微: '#5eead4',
-  三命通会: '#e8c473',
-  渊海子平: '#64a7e8',
-  神峰通考: '#ef7d57',
-  子平真诠评注: '#7bc47f',
-  穷通宝鉴: '#f0a6ca',
-  千里命稿: '#c9a15f',
-}
-function bookColor(b: string): string {
-  return BOOK_COLORS[b] ?? '#8b93a7'
-}
 
 /** 女命关键词统计 */
 const nvKw = computed(() => {
@@ -312,32 +313,31 @@ function moreSr(): void {
       </div>
     </div>
 
-    <div v-if="loading" class="card"><p class="sub">📜 规则库装载中…</p></div>
-    <div v-else-if="loadErr" class="card"><p class="sub">⚠️ 规则库装载失败，请检查网络后刷新重试。</p></div>
+    <div v-if="loading" class="card"><p class="sub">规则库装载中…</p></div>
+    <div v-else-if="loadErr" class="card"><p class="sub">规则库装载失败，请检查网络后刷新重试。</p></div>
 
     <template v-if="!loading && !loadErr">
-      <!-- 筛选 -->
+      <!-- 筛选：主题与书名都是墨字方章，选中转朱。v2 在这里给每个主题/每部书
+           内联一种写死的色，八种主题八种色、七部书七种色，换皮不跟。 -->
       <div class="card">
         <h2>主题筛选 <small class="sub">点击主题 / 书名过滤下方条文</small></h2>
         <div class="filter-row">
           <span
             v-for="t in topics" :key="t.name"
             class="tag cat-tag" :class="{ on: selTopic === t.name }"
-            :style="selTopic === t.name ? { background: topicColor(t.name), borderColor: 'transparent', color: 'var(--panel-2)' } : {}"
             @click="pickTopic(t.name)"
           >{{ t.name }} <b>{{ t.n }}</b></span>
         </div>
         <div class="filter-row">
           <span
             v-for="b in books" :key="b"
-            class="tag cat-tag book-tag" :class="{ on: selBook === b }"
-            :style="{ color: selBook === b ? 'var(--panel-2)' : bookColor(b), borderColor: bookColor(b) + '55' }"
+            class="tag cat-tag" :class="{ on: selBook === b }"
             @click="pickBook(b)"
           >{{ b }}</span>
         </div>
         <div class="search-row">
           <input v-model="query" type="text" placeholder="搜索条文关键词，如：中和、用神、妻、子…" />
-          <button class="ghost luck-btn" :class="{ rolling }" @click="lucky()">🎲 抽古法签</button>
+          <button class="ghost luck-btn" :class="{ rolling }" @click="lucky()">抽古法签</button>
         </div>
         <p class="note">当前 {{ filtered.length }} 条{{ selTopic ? ` · 「${selTopic}」` : '' }}{{ selBook ? ` · 《${selBook}》` : '' }}</p>
       </div>
@@ -350,7 +350,7 @@ function moreSr(): void {
             :aria-expanded="groupOpen(g.topic)"
             @click="toggleGroup(g.topic)"
           >
-            <span class="tag" :style="{ color: topicColor(g.topic), borderColor: topicColor(g.topic) + '66' }">{{ g.topic }}</span>
+            <span class="tag">{{ g.topic }}</span>
             <span class="note">{{ g.items.length }} 条</span>
             <span class="caret-t">{{ groupOpen(g.topic) ? '▾' : '▸' }}</span>
           </button>
@@ -364,7 +364,7 @@ function moreSr(): void {
             >
               <div class="r-head">
                 <span class="tag gold r-book">{{ it.r.book }}</span>
-                <span class="tag" :style="{ color: topicColor(it.r.topic), borderColor: topicColor(it.r.topic) + '66' }">{{ it.r.topic }}</span>
+                <span class="tag">{{ it.r.topic }}</span>
                 <span class="note">{{ it.r.chapter }}</span>
                 <span class="caret-t">{{ openIdx === it.gi ? '▾' : '▸' }}</span>
               </div>
@@ -398,14 +398,14 @@ function moreSr(): void {
           </transition-group>
         </template>
       </div>
-      <p v-if="filtered.length > 80" class="note" style="margin-top: 8px">
+      <p v-if="filtered.length > 80" class="note over-note">
         仅展示前 80 条——共 {{ filtered.length }} 条，请用主题/书名/关键词缩小范围。
       </p>
 
       <!-- 女命专题 -->
       <div v-if="nv.length" class="card hoverable">
         <h2>女命专题 <small class="sub">nvming_rules · 关键词标注 {{ nvKw.length }} 类</small></h2>
-        <div class="filter-row" style="margin-bottom: 10px">
+        <div class="filter-row gap-below">
           <span v-for="[k, n] in nvKw.slice(0, 12)" :key="k" class="tag teal">{{ k }}·{{ n }}</span>
         </div>
         <div class="nv-list">
@@ -419,7 +419,7 @@ function moreSr(): void {
       <!-- 调候速查表 -->
       <div v-if="tiaohou.length" class="card hoverable">
         <h2>调候速查表 <small class="sub">穷通宝鉴 · {{ tiaohou.length }} 条调候用神</small></h2>
-        <p class="sub" style="margin-bottom: 10px">
+        <p class="sub gap-below">
           选日主，看每个月该用什么字来「调气候」。先取为第一用神，次用为辅助——寒者暖之，燥者润之，全书宗旨不过此一句。
         </p>
         <div class="filter-row">
@@ -452,14 +452,13 @@ function moreSr(): void {
       <!-- 六亲断语 -->
       <div v-if="sixrel.length" class="card hoverable">
         <h2>六亲断语 · 妻 <small class="sub">五书互证 · {{ sixrel.length }} 条</small></h2>
-        <p class="sub" style="margin-bottom: 10px">
+        <p class="sub gap-below">
           古人论妻妾、论婚姻的原始条文，按书目分栏。断语带着时代的滤镜，读它是为了懂古人的推理，不是照搬结论。
         </p>
         <div class="filter-row">
           <span
             v-for="b in srBooks" :key="b"
-            class="tag cat-tag book-tag" :class="{ on: srBook === b }"
-            :style="{ color: srBook === b ? 'var(--panel-2)' : bookColor(b), borderColor: bookColor(b) + '55' }"
+            class="tag cat-tag" :class="{ on: srBook === b }"
             @click="pickSrBook(b)"
           >{{ b }}</span>
         </div>
@@ -473,7 +472,7 @@ function moreSr(): void {
             <p class="rule-text">{{ r.rule.trim() }}</p>
           </div>
         </div>
-        <div v-if="srFiltered.length > srLimit" style="text-align: center; margin-top: 12px">
+        <div v-if="srFiltered.length > srLimit" class="more-row">
           <button class="ghost" @click="moreSr()">再看 {{ Math.min(16, srFiltered.length - srLimit) }} 条 ↓</button>
         </div>
       </div>
@@ -482,115 +481,166 @@ function moreSr(): void {
 </template>
 
 <style scoped>
-.stats { display: flex; gap: 26px; margin-top: 14px; flex-wrap: wrap; }
-.stat { display: flex; align-items: baseline; gap: 7px; }
-.stat .big-num { font-size: 1.9rem; }
+.stats { display: flex; gap: var(--sp-6); margin-top: var(--sp-4); flex-wrap: wrap; }
+.stat { display: flex; align-items: baseline; gap: var(--sp-2); }
+.stat .big-num { font-size: var(--fs-h1); }
+.gap-below { margin-bottom: var(--sp-3); }
+.over-note { margin-top: var(--sp-2); }
+.more-row { text-align: center; margin-top: var(--sp-3); }
 
-.filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
-.cat-tag { cursor: pointer; transition: all 0.2s ease; padding: 4px 12px; }
-.cat-tag:hover { border-color: var(--gold); color: var(--gold-bright); transform: translateY(-1px); }
-.cat-tag.on { font-weight: bold; }
-.cat-tag b { opacity: 0.65; font-size: 0.85em; margin-left: 3px; }
+/* 筛选章：墨字方章，选中转朱＋一圈朱框。不位移、不换字重（字重一变就抖行） */
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: var(--sp-2); }
+.cat-tag {
+  cursor: pointer;
+  padding: 2px var(--sp-3);
+  transition: border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+.cat-tag:hover { border-color: var(--gold); color: var(--gold); }
+.cat-tag.on {
+  border-color: var(--gold);
+  outline: var(--rule-hair) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+  color: var(--gold);
+}
+.cat-tag b { font-family: var(--mono); font-weight: 400; opacity: 0.7; margin-left: 3px; }
 
-.search-row { display: flex; gap: 10px; margin: 10px 0 8px; }
+.search-row { display: flex; gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-2); }
 .search-row input { flex: 1; }
 .luck-btn { white-space: nowrap; }
+/* 摇签时按钮轻摆：这是"摇"这个动作本身，不是装饰，留着但收窄幅度 */
 .luck-btn.rolling { animation: shake 0.25s linear infinite; }
 @keyframes shake {
   0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-4deg) translateY(-1px); }
-  75% { transform: rotate(4deg) translateY(1px); }
+  25% { transform: rotate(-2deg); }
+  75% { transform: rotate(2deg); }
 }
 
-.r-groups { display: flex; flex-direction: column; gap: 10px; }
+/* 主题分组头：一条虚线的骑缝，点开合。悬停只换线色与字色 */
+.r-groups { display: flex; flex-direction: column; gap: var(--sp-3); }
 .grp-head {
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: var(--sp-3);
   width: 100%; text-align: left;
-  background: transparent; border: 1px dashed var(--line); border-radius: 9px;
-  padding: 7px 13px; cursor: pointer; color: var(--dim);
-  transition: border-color 0.2s ease, color 0.2s ease;
+  background: transparent;
+  border: var(--rule-hair) dashed var(--line);
+  border-radius: var(--r-sm);
+  padding: 6px var(--sp-3); cursor: pointer; color: var(--dim);
+  font-family: var(--serif); font-size: var(--fs-sub);
+  font-weight: 400; letter-spacing: normal; min-height: 0;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.grp-head:hover { border-color: rgba(94, 234, 212, 0.5); color: var(--fg); }
+.grp-head:hover { background: transparent; border-color: var(--gold); color: var(--fg); }
 .grp-head .caret-t { margin-left: auto; }
-.r-list { display: flex; flex-direction: column; gap: 7px; }
+.r-list { display: flex; flex-direction: column; gap: 6px; }
+/* 条文行＝一张纸条。原来是 165deg 渐变面 + 11px 圆角，悬停右移 3px 并压
+   一层 0 6px 18px 的黑影；现在悬停只把左边那道墨线换成朱线。 */
 .r-item {
-  border: 1px solid var(--line); border-radius: 11px;
-  background: linear-gradient(165deg, var(--panel-3), var(--panel));
-  padding: 11px 14px; cursor: pointer;
-  opacity: 0; transform: translateY(12px);
-  transition:
-    opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.25s ease, box-shadow 0.25s ease;
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-mid) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  padding: var(--sp-3) var(--sp-4); cursor: pointer;
+  transition: opacity var(--dur-med) var(--ease-out),
+              transform var(--dur-med) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
 }
-.r-item.rv-hide { opacity: 0; transform: translateY(12px); }
-.r-item:not(.rv-hide) { opacity: 1; transform: none; }
-.grp-items { animation: grp-in 0.3s ease both; }
+.r-item.rv-hide { opacity: 0; transform: translateY(8px); }
+.grp-items { animation: grp-in var(--dur-med) var(--ease-out) both; }
 @keyframes grp-in {
   from { opacity: 0; transform: translateY(-4px); }
 }
-.r-item:hover { border-color: rgba(94, 234, 212, 0.45); transform: translateX(3px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
-.r-item.open { border-color: var(--gold); }
-.r-item.lucky { outline: 2px solid var(--amber); animation: lucky-glow 1.4s ease infinite alternate; }
-@keyframes lucky-glow {
-  from { box-shadow: 0 0 6px rgba(251, 191, 36, 0.25); }
-  to { box-shadow: 0 0 22px rgba(251, 191, 36, 0.6); }
+.r-item:hover { border-left-color: var(--gold); background: var(--panel-3); }
+.r-item.open { border-color: var(--gold); border-left-color: var(--gold); }
+/* 抽中的那一条：块首朱线 + 一圈朱框，替掉 lucky-glow 的光晕呼吸 */
+.r-item.lucky {
+  border-top: var(--rule-head) solid var(--gold);
+  outline: var(--rule-hair) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
 }
 
-.r-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.r-head { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: 6px; }
 .r-book { white-space: nowrap; }
 .caret-t { margin-left: auto; color: var(--dim); width: 14px; }
-.rule-text { color: var(--fg); font-size: 0.88rem; line-height: 2; }
+.rule-text { color: var(--fg); font-size: var(--fs-sub); line-height: var(--lh-loose); }
 
-.dissect { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; }
-.d-block { border-radius: 10px; padding: 10px 13px; margin-bottom: 6px; position: relative; }
-.d-block.cond { background: rgba(94, 234, 212, 0.07); border: 1px solid rgba(94, 234, 212, 0.35); }
-.d-block.conc { background: rgba(232, 196, 115, 0.07); border: 1px solid rgba(232, 196, 115, 0.4); }
-.d-block.plain { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
-.d-block p { color: var(--fg); font-size: 0.86rem; line-height: 2; }
-.d-label { display: inline-block; font-family: var(--cute); font-size: 0.72rem; margin-bottom: 5px; letter-spacing: 0.08em; }
-.cond .d-label { color: var(--teal); }
-.conc .d-label { color: var(--gold-bright); }
-.plain .d-label { color: var(--dim); }
-.d-arrow { text-align: center; color: var(--dim); font-size: 0.72rem; margin: 2px 0 6px; animation: bob 1.6s ease-in-out infinite; }
-@keyframes bob {
-  0%, 100% { transform: translateY(0); opacity: 0.7; }
-  50% { transform: translateY(3px); opacity: 1; }
+/* 解剖视图：条件用墨框，结论用朱框——一眼看出哪半是前提、哪半是断语。
+   原来两块分别刷 rgba(94,234,212,.07) 与 rgba(232,196,115,.07) 的写死底色。 */
+.dissect { margin-top: var(--sp-3); border-top: var(--rule-hair) dashed var(--line); padding-top: var(--sp-3); }
+.d-block {
+  border-radius: var(--r-sm);
+  padding: var(--sp-3); margin-bottom: 6px; position: relative;
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
 }
-.d-meta { display: flex; gap: 6px; margin-top: 8px; }
+.d-block.cond { border-left: var(--rule-mid) solid var(--fg); }
+.d-block.conc { border-left: var(--rule-mid) solid var(--gold); background: color-mix(in srgb, var(--gold) 5%, var(--inset)); }
+.d-block.plain { border-left: var(--rule-mid) solid var(--line); }
+.d-block p { color: var(--fg); font-size: var(--fs-sub); line-height: var(--lh-loose); }
+.d-label {
+  display: inline-block; font-family: var(--display); font-size: var(--fs-note);
+  margin-bottom: 4px; letter-spacing: var(--ls-cap);
+}
+.cond .d-label { color: var(--fg); }
+.conc .d-label { color: var(--gold); }
+.plain .d-label { color: var(--dim); }
+/* 推出箭头：原来无限上下浮动，现在是一行静止的小字 */
+.d-arrow { text-align: center; color: var(--dim); font-size: var(--fs-note); margin: 2px 0 6px; letter-spacing: var(--ls-cap); }
+.d-meta { display: flex; gap: 6px; margin-top: var(--sp-2); }
 
-.nv-list { display: flex; flex-direction: column; gap: 8px; }
-.nv-item { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 9px 13px; }
-.nv-item .rule-text { margin-top: 6px; }
+.nv-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.nv-item {
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-mid) solid var(--line);
+  border-radius: var(--r-sm); background: var(--panel); padding: var(--sp-2) var(--sp-4);
+}
+.nv-item .rule-text { margin-top: 4px; }
 
-.dm-btn { padding: 6px 16px; font-size: 0.95rem; border-radius: 9px; transition: all 0.2s ease; }
-.dm-btn.on { border-color: var(--gold); color: var(--gold-bright); background: rgba(232, 196, 115, 0.1); }
+/* 日主十字：一排空心印，选中的那个转朱 */
+.dm-btn {
+  padding: 6px var(--sp-4); font-size: var(--fs-body); border-radius: var(--r-sm);
+  min-height: 0; font-weight: 400; letter-spacing: normal;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+.dm-btn.on {
+  border-color: var(--gold); color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+}
 .th-list { display: flex; flex-direction: column; gap: 6px; }
 .th-item {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  border: 1px solid var(--line); border-radius: 10px;
-  background: linear-gradient(165deg, var(--panel-3), var(--panel));
-  padding: 9px 13px; cursor: pointer;
-  transition: border-color 0.25s ease, transform 0.25s ease;
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-mid) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  padding: var(--sp-2) var(--sp-4); cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.th-item:hover { border-color: rgba(94, 234, 212, 0.45); transform: translateX(3px); }
-.th-item.open { border-color: var(--gold); }
+.th-item:hover { border-left-color: var(--gold); background: var(--panel-3); }
+.th-item.open { border-color: var(--gold); border-left-color: var(--gold); }
 .th-month { white-space: nowrap; }
-.th-core { display: flex; align-items: baseline; gap: 6px; font-size: 1.02rem; }
-.th-yongshen { font-family: var(--cute); font-size: 1.35rem; text-shadow: 0 0 14px currentColor; }
+.th-core { display: flex; align-items: baseline; gap: 6px; font-size: var(--fs-body); }
+/* 用神那一个字：靠字号立住，原来挂 0 0 14px currentColor 的光晕 */
+.th-yongshen { font-family: var(--display); font-size: var(--fs-glyph); }
 .th-item .caret-t { margin-left: auto; color: var(--dim); }
-.th-ctx { flex-basis: 100%; margin: 2px 4px 0; line-height: 2; }
+.th-ctx { flex-basis: 100%; margin: 2px 4px 0; line-height: var(--lh-loose); }
 
-.rowfade-enter-active { transition: all 0.35s ease; }
+.rowfade-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
 .rowfade-enter-from { opacity: 0 !important; transform: translateY(-6px) !important; }
 .rowfade-leave-active { display: none; }
-.rowfade-move { transition: transform 0.35s ease; }
+.rowfade-move { transition: transform var(--dur-med) var(--ease-out); }
 
-.pop-enter-active { transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
 .pop-enter-from { opacity: 0; transform: translateY(-8px); }
 .pop-leave-active { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .grp-items { animation: none; }
+  .luck-btn.rolling { animation: none; }
+  .r-item, .th-item, .rowfade-enter-active, .rowfade-move, .pop-enter-active { transition: none; }
 }
 
 @media (max-width: 720px) {

@@ -1,4 +1,12 @@
 <script setup lang="ts">
+/** 梅花易数 · v3「朱墨刻本」
+   v2 这一页是全站动画最密的地方：结果卡整体 card-in 上浮，两个卦宫
+   trig-pop 从 scale(0.6) 弹出（cubic-bezier(0.34,1.56,0.64,1) 明显回弹），
+   卦符再 sym-spin 转 180°，断语和每条解说各自按 --i 排队淡入，右上角那枚
+   「动」字还挂着 1.4s 一闪的红色光晕；卦宫是 14px 圆角 + 160deg 渐变面，
+   悬停上抬 4px 并歪 1°。断语条按吉/小凶/凶换三种边色底色（青绿/琥珀/浅红）。
+   v3：卦宫＝直角纸片，悬停只换朱边；「动」＝一枚朱印（朱底纸字），不闪；
+   断语一律朱线起头，吉凶靠字面；所有 --i 排队入场连同 keyframes 一起删掉。 */
 import { computed, ref } from 'vue'
 import { Lunar } from 'lunar-javascript'
 import { chartText, fromNumbers, timeChart, TRIG_SYMBOL, TRIG_DESC, TRIG_WUXING, type MeihuaChart } from '../lib/meihua'
@@ -75,8 +83,8 @@ function reroll(): void {
 
     <SectionCard>
       <div class="tabs">
-        <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">⏱ 以当下时辰起卦</button>
-        <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">🔢 以两数起卦</button>
+        <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">以当下时辰起卦</button>
+        <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">以两数起卦</button>
       </div>
 
       <div v-if="mode === 'time'" class="time-info">
@@ -99,9 +107,9 @@ function reroll(): void {
     </SectionCard>
 
     <template v-if="revealed && chart">
-      <SectionCard class="result">
+      <SectionCard>
         <div class="trig-row">
-          <div class="trig upper" :style="{ '--i': 0 }">
+          <div class="trig upper">
             <span class="sym">{{ TRIG_SYMBOL[chart.upperName] }}</span>
             <b>{{ chart.upperName }}</b>
             <i>{{ TRIG_DESC[chart.upperName] }}</i>
@@ -109,7 +117,7 @@ function reroll(): void {
             <u v-if="chart.movingLine > 3">动</u>
           </div>
           <div class="vs">上<br />下</div>
-          <div class="trig lower" :style="{ '--i': 1 }">
+          <div class="trig lower">
             <span class="sym">{{ TRIG_SYMBOL[chart.lowerName] }}</span>
             <b>{{ chart.lowerName }}</b>
             <i>{{ TRIG_DESC[chart.lowerName] }}</i>
@@ -118,16 +126,16 @@ function reroll(): void {
           </div>
         </div>
 
-        <div class="verdict" :data-level="chart.verdict.level" :style="{ '--i': 2 }">
+        <div class="verdict" :data-level="chart.verdict.level">
           {{ chart.verdict.level }} —— {{ chart.verdict.text }}
         </div>
 
         <ul class="explain">
-          <li v-for="(t, i) in texts" :key="i" :style="{ '--i': i }">{{ t }}</li>
+          <li v-for="(t, i) in texts" :key="i">{{ t }}</li>
         </ul>
 
         <div class="related">
-          <span class="tag teal">互卦 {{ chart.huUpper }}{{ chart.huLower }}</span>
+          <span class="tag">互卦 {{ chart.huUpper }}{{ chart.huLower }}</span>
           <span class="tag gold">变卦 {{ chart.changedUpper }}{{ chart.changedLower }}</span>
         </div>
       </SectionCard>
@@ -136,85 +144,93 @@ function reroll(): void {
 </template>
 
 <style scoped>
-.tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-.tabs button { font-size: 0.88rem; }
-.tabs button.active { background: var(--btn-a); color: var(--btn-ink); }
-.tabs button:not(.active) { background: var(--card-2); color: var(--fg); border-color: var(--line); }
+.tabs { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+/* 起卦方式＝两枚方章，选中转朱（同小六壬的 .m-btn） */
+.tabs button {
+  background: transparent; border-color: var(--line); color: var(--fg);
+  font-weight: 400; padding: 6px var(--sp-3);
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.tabs button:hover { border-color: var(--gold); color: var(--gold); background: transparent; }
+.tabs button.active {
+  border-color: var(--gold); color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+}
 
-.time-info { margin-bottom: 6px; }
+.time-info { margin-bottom: var(--sp-2); }
 
-.num-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 220px)); gap: 12px; margin-bottom: 6px; }
+.num-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 220px)); gap: var(--sp-3); margin-bottom: var(--sp-2); }
 
-.go-btn { margin-top: 16px; width: 100%; padding: 13px; font-size: 1.05rem; }
+.go-btn { margin-top: var(--sp-4); width: 100%; padding: var(--sp-3); font-size: var(--fs-body); }
 
-.result { animation: card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes card-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-
-.trig-row { display: flex; align-items: stretch; justify-content: center; gap: 26px; margin-bottom: 18px; }
-.vs { display: flex; align-items: center; color: var(--dim); font-size: 0.72rem; text-align: center; line-height: 2; }
+.trig-row { display: flex; align-items: stretch; justify-content: center; gap: var(--sp-6); margin-bottom: var(--sp-5); }
+.vs { display: flex; align-items: center; color: var(--dim); font-size: var(--fs-note); text-align: center; line-height: var(--lh-loose); }
+/* 卦宫＝一张直角纸片。原来 14px 圆角 + 160deg 渐变面，
+   trig-pop 从 scale(0.6) 回弹入场，悬停上抬 4px 并歪 1° */
 .trig {
   position: relative;
   min-width: 130px;
   text-align: center;
-  padding: 18px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: linear-gradient(160deg, var(--card-2), var(--card));
-  animation: trig-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: calc(var(--i) * 0.15s);
-  transition: transform 0.25s ease;
+  padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--panel-2);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-.trig:hover { transform: translateY(-4px) rotate(-1deg); }
-@keyframes trig-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
-.trig .sym { display: block; font-size: 2.6rem; color: var(--gold-bright); line-height: 1.2; animation: sym-spin 0.9s ease both; }
-@keyframes sym-spin { from { opacity: 0; transform: rotate(-180deg) scale(0.4); } to { opacity: 1; transform: none; } }
-.trig b { display: block; font-family: var(--cute); font-size: 1.15rem; margin-top: 4px; }
-.trig i { display: block; font-style: normal; font-size: 0.76rem; color: var(--dim); margin-top: 3px; }
-.trig em { display: inline-block; font-style: normal; font-size: 0.72rem; margin-top: 6px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); }
+.trig:hover { border-color: var(--gold); background: var(--panel-3); }
+/* 卦符：原来还要 sym-spin 转 180° 进场 */
+.trig .sym { display: block; font-size: var(--fs-h1); color: var(--gold); line-height: var(--lh-tight); }
+.trig b { display: block; font-family: var(--display); font-size: var(--fs-h2); margin-top: 4px; }
+.trig i { display: block; font-style: normal; font-size: var(--fs-note); color: var(--dim); margin-top: 3px; }
+.trig em {
+  display: inline-block; font-style: normal; font-size: var(--fs-note);
+  margin-top: 6px; padding: 1px var(--sp-2); border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line); color: var(--dim); letter-spacing: var(--ls-cap);
+}
+/* 「动」＝一枚朱印：朱底纸字、直角。原来是红胶囊 + 1.4s 一闪的红光晕 */
 .trig u {
-  position: absolute; top: 8px; right: 8px;
+  position: absolute; top: 6px; right: 6px;
   text-decoration: none;
-  font-family: var(--cute);
-  font-size: 0.68rem;
-  color: #fff;
-  background: var(--red);
-  padding: 2px 8px;
-  border-radius: 999px;
-  animation: move-glow 1.4s ease-in-out infinite;
+  font-family: var(--display);
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-cap);
+  color: var(--inset);
+  background: var(--gold);
+  padding: 1px 7px;
+  border-radius: var(--r-sm);
 }
-@keyframes move-glow { 0%, 100% { box-shadow: 0 0 0 rgba(248, 113, 113, 0); } 50% { box-shadow: 0 0 14px rgba(248, 113, 113, 0.75); } }
 
+/* 断语条：一律朱线起头。原来吉/小凶/凶各换一套边色底色（青绿/琥珀/浅红），
+   六套纸墨换皮时那三个色一动不动——吉凶两个字自己会说话，不必再上色。 */
 .verdict {
-  padding: 13px 16px;
-  border-radius: 11px;
-  border-left: 4px solid var(--gold);
-  background: rgba(232, 196, 115, 0.07);
-  line-height: 1.95;
-  font-size: 0.96rem;
-  animation: trig-pop 0.5s ease both;
-  animation-delay: calc(var(--i) * 0.15s);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  border-left: var(--rule-head) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
+  font-family: var(--display);
+  line-height: var(--lh-loose);
+  font-size: var(--fs-body);
 }
-.verdict[data-level='凶'] { border-left-color: var(--red); background: rgba(248, 113, 113, 0.08); }
-.verdict[data-level='小凶'] { border-left-color: var(--amber); background: rgba(251, 191, 36, 0.08); }
-.verdict[data-level='吉'] { border-left-color: var(--teal); background: rgba(94, 234, 212, 0.07); }
 
-.explain { list-style: none; margin-top: 14px; }
+.explain { list-style: none; margin-top: var(--sp-4); }
+/* 每条解说原来按 --i 排队 phrase-in 从左边滑进来 */
 .explain li {
   position: relative;
-  padding: 8px 0 8px 18px;
-  line-height: 1.95;
-  font-size: 0.9rem;
+  padding: var(--sp-2) 0 var(--sp-2) var(--sp-4);
+  line-height: var(--lh-loose);
+  font-size: var(--fs-sub);
   color: var(--fg);
-  animation: phrase-in 0.5s ease both;
-  animation-delay: calc(var(--i) * 0.12s + 0.35s);
 }
-.explain li::before { content: '·'; position: absolute; left: 4px; color: var(--gold); font-weight: bold; }
-@keyframes phrase-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.explain li::before { content: '·'; position: absolute; left: 4px; color: var(--gold); font-weight: 700; }
 
-.related { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.related { margin-top: var(--sp-3); display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs button, .trig { transition: none; }
+}
 
 @media (max-width: 560px) {
-  .trig-row { gap: 10px; }
-  .trig { min-width: 108px; padding: 14px 10px; }
+  .trig-row { gap: var(--sp-2); }
+  .trig { min-width: 108px; padding: var(--sp-4) var(--sp-2); }
 }
 </style>

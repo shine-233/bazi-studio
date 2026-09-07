@@ -4,11 +4,19 @@
  * 心里想着要问的事，随口报一个数（或用今天的农历月日时），
  * 从「大安」起正月／起点数，依次点过六宫，落定之宫即为答案。
  * 三种起课方式：报一个数 / 报三个数 / 今日时辰自动起课。
+ *
+ * v3「朱墨刻本」：六宫从发光的圆球改回方章。v2 这一版每个宫是
+ * radial-gradient 填的圆珠，指针走到哪就爆一圈 26px 金色光晕，落定之宫
+ * 还挂着 1.8s 一呼一吸的 gong-glow，掌心那圈虚线圆盘 26 秒转一整周——
+ * 六个发光球围着一个转盘，是这一页"难看"的全部来源。
+ * 现在：六枚方章排成六宫盘，指针走过＝转朱＋朱框，落定之宫＝块首三分朱线，
+ * 掌心圆盘不再转。吉凶不靠三种颜色分（青绿/琥珀/浅红），改走三级墨色：
+ * 吉＝朱，小吉＝淡墨，凶＝重墨——字面已经写着吉凶，颜色不必再喊一遍。
  */
 import { computed, ref } from 'vue'
 import { Solar } from 'lunar-javascript'
 import { sfx } from '../lib/sfx'
-import { sparkle } from '../lib/sparkle'
+import { toast } from '../lib/toast'
 
 type Gong = '大安' | '留连' | '速喜' | '赤口' | '小吉' | '空亡'
 
@@ -29,11 +37,13 @@ const result = ref<number | null>(null)
 const walking = ref(false)
 const walkIdx = ref(0)
 
-/** 点任意宫位：起课前先听道长讲讲这宫是啥意思 */
+/** 点任意宫位：起课前先听道长讲讲这宫是啥意思。
+ *  原来发 sage-say 事件给角落的像素道长，v3 外壳已经不挂道长了，
+ *  事件没人接＝点了没反应，所以改走 toast。 */
 function peekGong(g: { name: Gong; judge: string; tip: string }): void {
   if (walking.value) return
   sfx.blip()
-  window.dispatchEvent(new CustomEvent('sage-say', { detail: `${g.name}（${g.judge}）：${g.tip}` }))
+  toast(`${g.name}（${g.judge}）：${g.tip}`, 4600)
 }
 
 /** 点数路径：每一步经过的宫序号 */
@@ -57,7 +67,7 @@ function parseNum(s: string): number {
   return ((n - 1) % 108) + 1
 }
 
-async function cast(e?: MouseEvent): Promise<void> {
+async function cast(): Promise<void> {
   if (walking.value) return
   let nums: [number, number, number]
   const lunar = Solar.fromDate(new Date()).getLunar()
@@ -83,7 +93,6 @@ async function cast(e?: MouseEvent): Promise<void> {
   result.value = path[path.length - 1] ?? 0
   walking.value = false
   sfx.gong()
-  if (e) sparkle(e.clientX, e.clientY, 10)
 }
 
 const gongInfo = computed(() => (result.value === null ? null : GONGS[result.value]!))
@@ -121,7 +130,7 @@ const todayText = computed(() => {
       </div>
 
       <div class="go-row">
-        <button :disabled="walking" @click="cast($event)">🪙 {{ walking ? '指上飞走…' : '起课' }}</button>
+        <button :disabled="walking" @click="cast()">☯ {{ walking ? '指上飞走…' : '起课' }}</button>
         <span class="note">{{ todayText }}</span>
       </div>
     </div>
@@ -142,7 +151,7 @@ const todayText = computed(() => {
       <transition name="popv">
         <div v-if="gongInfo && !walking" class="verdict">
           <span class="tag gold">{{ gongInfo.name }}</span>
-          <span class="tag" :class="gongInfo.judge === '凶' ? '' : 'teal'">{{ gongInfo.judge === '小吉' ? '半吉' : gongInfo.judge }}</span>
+          <span class="tag">{{ gongInfo.judge === '小吉' ? '半吉' : gongInfo.judge }}</span>
           <span v-if="question.trim()" class="tag">所问：{{ question.trim().slice(0, 14) }}</span>
           <p class="sub v-text">{{ gongInfo.tip }}</p>
           <p class="note">小六壬答的是「眼前一件事的势」。大事婚姻事业投资，请回八字排盘细看，莫拿速占当终身判决。</p>
@@ -154,66 +163,84 @@ const todayText = computed(() => {
 </template>
 
 <style scoped>
-.xlr-wrap { display: grid; gap: 16px; }
-.head-card .sub { line-height: 2; }
-.mode-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-.m-btn { padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; }
-.m-btn.on { border-color: var(--gold); color: var(--gold-bright); background: rgba(var(--acc-rgb), 0.1); }
+.xlr-wrap { display: grid; gap: var(--sp-4); }
+.head-card .sub { line-height: var(--lh-loose); }
+.mode-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-3) 0; }
+/* 起课方式＝三枚方章，选中转朱。原来是 999px 胶囊 + 主色底 */
+.m-btn { padding: 6px var(--sp-3); }
+.m-btn.on {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+}
 
-.in-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.in-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .in-row.three { max-width: 420px; }
 .in-row input { flex: 1; }
-.go-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.go-row { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
 
 .palm-card { text-align: center; }
-.palm { position: relative; width: 320px; height: 320px; margin: 6px auto 10px; }
+.palm { position: relative; width: 320px; height: 320px; margin: var(--sp-2) auto var(--sp-3); }
+/* 六宫盘：六枚方章绕掌心一圈。cos/sin 排位不动，只把发光圆珠改成方章 */
 .gong {
   position: absolute;
   width: 84px; height: 84px;
   left: calc(50% + 118px * cos(var(--i) * 60deg - 90deg) - 42px);
   top: calc(50% + 118px * sin(var(--i) * 60deg - 90deg) - 42px);
-  border-radius: 50%;
-  border: 1px solid rgba(var(--acc-rgb), 0.35);
-  background: radial-gradient(closest-side, var(--card-2), var(--card));
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--panel);
   color: var(--fg);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+  padding: 0; min-height: 0;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
 }
-.gong b { font-family: var(--cute); font-size: 1.05rem; color: var(--gold-bright); }
-.judge { font-size: 0.68rem; color: #f87171; }
-.judge.good { color: var(--teal); }
-.judge.mid { color: var(--amber); }
+.gong:hover { border-color: var(--gold); background: var(--panel-3); }
+.gong b { font-family: var(--display); font-size: var(--fs-body); font-weight: 400; letter-spacing: normal; color: var(--fg); }
+/* 吉凶三级墨：吉＝朱、小吉＝淡墨、凶＝重墨。字面已写着吉凶，颜色不必再喊一遍 */
+.judge { font-size: var(--fs-note); letter-spacing: var(--ls-cap); color: var(--fg); }
+.judge.good { color: var(--gold); }
+.judge.mid { color: var(--dim); }
+/* 指尖正点到的那一宫：整章转朱。原来 scale(1.22) 弹出 + 0 0 26px 光晕 */
 .gong.hot {
-  transform: scale(1.22);
   border-color: var(--gold);
-  box-shadow: 0 0 26px rgba(var(--acc-rgb), 0.55);
+  background: color-mix(in srgb, var(--gold) 12%, var(--inset));
   z-index: 2;
 }
-.gong.done { border-color: var(--gold); animation: gong-glow 1.8s ease-in-out infinite; }
-@keyframes gong-glow {
-  0%, 100% { box-shadow: 0 0 12px rgba(var(--acc-rgb), 0.35); }
-  50% { box-shadow: 0 0 30px rgba(var(--acc-rgb), 0.75); }
+.gong.hot b, .gong.hot .judge { color: var(--gold); }
+/* 落定之宫：块首三分朱线 + 一圈朱框，替掉 1.8s 一呼一吸的 gong-glow */
+.gong.done {
+  border-color: var(--gold);
+  border-top: var(--rule-head) solid var(--gold);
+  outline: var(--rule-hair) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
 }
+/* 掌心：一圈虚线墨盘。原来 26 秒转满一周，现在钉住不动 */
 .palm-core {
   position: absolute; left: 50%; top: 50%;
   transform: translate(-50%, -50%);
   width: 96px; height: 96px;
   border-radius: 50%;
-  border: 1px dashed rgba(var(--acc-rgb), 0.4);
+  border: var(--rule-hair) dashed var(--line);
   display: flex; align-items: center; justify-content: center; gap: 3px;
-  font-family: var(--cute); font-size: 1.02rem; color: var(--dim);
-  animation: core-spin 26s linear infinite;
+  font-family: var(--display); font-size: var(--fs-body); color: var(--dim);
+  letter-spacing: var(--ls-cap);
 }
-@keyframes core-spin { to { rotate: 360deg; } }
 
-.verdict { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: baseline; }
-.v-text { flex-basis: 100%; max-width: 480px; margin: 6px auto 0; line-height: 2; }
+.verdict { margin-top: var(--sp-1); display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; align-items: baseline; }
+.v-text { flex-basis: 100%; max-width: var(--measure); margin: 6px auto 0; line-height: var(--lh-loose); }
 .verdict .note { flex-basis: 100%; }
-.center-note { letter-spacing: 0.2em; padding-left: 0.2em; }
+.center-note { letter-spacing: var(--ls-cap); padding-left: var(--ls-cap); }
 
-.popv-enter-active { transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
-.popv-enter-from { opacity: 0; transform: translateY(10px); }
+.popv-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.popv-enter-from { opacity: 0; transform: translateY(8px); }
 .popv-leave-active { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gong, .m-btn, .popv-enter-active { transition: none; }
+}
 
 @media (max-width: 560px) {
   .palm { transform: scale(0.86); margin: -14px auto; }

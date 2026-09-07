@@ -3,7 +3,6 @@ import DecryptTitle from '../components/DecryptTitle.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ELE_B, ELE_S } from '../lib/constants'
 import { sfx } from '../lib/sfx'
-import { vTilt } from '../lib/tilt'
 
 interface MasterCase {
   pillars: string
@@ -25,7 +24,6 @@ const master = ref<MasterCase[]>([])
 const qianli = ref<QianliCase[]>([])
 const loading = ref(true)
 const loadErr = ref(false)
-const entered = ref(false)
 
 const tab = ref<'master' | 'qianli'>('master')
 const selBook = ref<string | null>(null)
@@ -54,7 +52,6 @@ onMounted(async () => {
     loadErr.value = true
   } finally {
     loading.value = false
-    requestAnimationFrame(() => (entered.value = true))
   }
 })
 
@@ -140,6 +137,21 @@ function more(): void {
 function fmtCtx(ctx: string): string {
   return ctx.replace(/⏎/g, '\n')
 }
+
+/* 标注关键词在数据里是竖线分隔，个别条目还拖着一个空尾巴（"状元|宰相|"）或把
+   同一个词写两遍（"贵|贵"）。原来卡面写的是 kw.split('/')[0]，分隔符对不上，
+   于是整串连尾巴一起印上去了 */
+function kwParts(kw: string): string[] {
+  return [...new Set(kw.split(/[|/、,，]/).map((s) => s.trim()).filter(Boolean))]
+}
+/** 卡面窄，只印第一个词 */
+function kwFirst(kw: string): string {
+  return kwParts(kw)[0] ?? ''
+}
+/** 详情里印全部，用间隔号连 */
+function kwAll(kw: string): string {
+  return kwParts(kw).join(' · ')
+}
 </script>
 
 <template>
@@ -158,8 +170,8 @@ function fmtCtx(ctx: string): string {
       </div>
     </div>
 
-    <div v-if="loading" class="card"><p class="sub">📜 案例库装载中…</p></div>
-    <div v-else-if="loadErr" class="card"><p class="sub">⚠️ 案例库装载失败，请检查网络后刷新重试。</p></div>
+    <div v-if="loading" class="card"><p class="sub">案例库装载中…</p></div>
+    <div v-else-if="loadErr" class="card"><p class="sub">案例库装载失败，请检查网络后刷新重试。</p></div>
 
     <template v-if="!loading && !loadErr">
       <!-- 标签页 -->
@@ -187,12 +199,12 @@ function fmtCtx(ctx: string): string {
         </div>
       </div>
 
-      <!-- 典籍案例网格 -->
-      <div v-if="tab === 'master'" class="c-grid" :class="{ loaded: entered }">
+      <!-- 典籍案例网格。v2 这里每张卡挂一条 transitionDelay（24ms 递增到 420ms）
+           从 translateY(14px) 浮上来，一屏 24 张就是一片抖动 -->
+      <div v-if="tab === 'master'" class="c-grid">
         <button
           v-for="(c, i) in filteredMaster.slice(0, shown)" :key="i"
-          v-tilt="8" class="c-card" :class="{ on: openIdx === i }"
-          :style="{ transitionDelay: entered ? `${Math.min((i % 24) * 24, 420)}ms` : '0ms' }"
+          class="c-card" :class="{ on: openIdx === i }"
           @click="toggle(i)"
         >
           <span class="pillars">
@@ -202,7 +214,7 @@ function fmtCtx(ctx: string): string {
             </span>
           </span>
           <span class="badges">
-            <span v-if="c.kw && c.tier" class="tag gold">{{ c.tier === 1 ? '★' : '☆' }} {{ c.kw.split('/')[0] }}</span>
+            <span v-if="c.kw && c.tier" class="tag gold">{{ c.tier === 1 ? '★' : '☆' }} {{ kwFirst(c.kw) }}</span>
             <span v-if="c.n_sources > 1" class="tag teal">互证 ×{{ c.n_sources }}</span>
             <span v-if="c.conflict" class="tag red">冲突</span>
             <span v-if="!c.tier" class="tag">未标注</span>
@@ -212,11 +224,10 @@ function fmtCtx(ctx: string): string {
       <p v-else-if="totalShown === 0" class="card sub">没有匹配的案例，换个关键词试试。</p>
 
       <!-- 千里命稿列表 -->
-      <div v-if="tab === 'qianli'" class="ql-list" :class="{ loaded: entered }">
+      <div v-if="tab === 'qianli'" class="ql-list">
         <button
           v-for="(c, i) in filteredQianli.slice(0, shown)" :key="i"
           class="r-item" :class="{ on: openIdx === i }"
-          :style="{ transitionDelay: entered ? `${Math.min((i % 24) * 20, 400)}ms` : '0ms' }"
           @click="toggle(i)"
         >
           <span class="pillars inline">
@@ -240,17 +251,17 @@ function fmtCtx(ctx: string): string {
         <div v-if="openIdx !== null && tab === 'master' && filteredMaster[openIdx]" class="card detail-card">
           <h2>
             {{ filteredMaster[openIdx].pillars }}
-            <span v-if="filteredMaster[openIdx].tier" class="tag gold" style="margin-left: 8px">
-              {{ filteredMaster[openIdx].tier === 1 ? '一级标注' : '二级标注' }} · {{ filteredMaster[openIdx].kw }}
+            <span v-if="filteredMaster[openIdx].tier" class="tag gold after-h">
+              {{ filteredMaster[openIdx].tier === 1 ? '一级标注' : '二级标注' }} · {{ kwAll(filteredMaster[openIdx].kw) }}
             </span>
-            <span v-for="s in filteredMaster[openIdx].sources" :key="s" class="tag teal" style="margin-left: 6px">{{ s }}</span>
+            <span v-for="s in filteredMaster[openIdx].sources" :key="s" class="tag teal">{{ s }}</span>
           </h2>
           <p class="sub ctx">{{ fmtCtx(filteredMaster[openIdx].ctx) }}</p>
         </div>
       </transition>
       <transition name="pop">
         <div v-if="openIdx !== null && tab === 'qianli' && filteredQianli[openIdx]" class="card detail-card">
-          <h2>{{ filteredQianli[openIdx].pillars }} <span v-if="filteredQianli[openIdx].label" class="tag gold" style="margin-left: 8px">{{ filteredQianli[openIdx].label }}</span></h2>
+          <h2>{{ filteredQianli[openIdx].pillars }} <span v-if="filteredQianli[openIdx].label" class="tag gold after-h">{{ filteredQianli[openIdx].label }}</span></h2>
           <p class="sub ctx">{{ fmtCtx(filteredQianli[openIdx].ctx) }}</p>
         </div>
       </transition>
@@ -259,80 +270,123 @@ function fmtCtx(ctx: string): string {
 </template>
 
 <style scoped>
-.stats { display: flex; gap: 26px; margin-top: 14px; flex-wrap: wrap; }
+/* 案例库 · v3「朱墨刻本」
+   v2 的账：两个标签页与选中的筛选筹码都是 140deg 金渐变（var(--gold)→#caa14f）压
+   #201804 深字、边框透明；筹码悬停上抬 1px 并染 --gold-bright（v3 已无此 token）；
+   案例卡是 165deg 渐变 + 12px 圆角，入场逐张 translateY(14px) 浮上（24ms 递增到
+   420ms），悬停再上抬 3px 挂 0 8px 22px rgba(0,0,0,0.4)，选中是 2px 霓虹青 outline；
+   千里命稿行同样渐变 + 11px 圆角、逐条浮入、悬停右移 3px 并染 rgba(94,234,212,0.45)；
+   干支格 7px 圆角、干格底 rgba(255,255,255,0.04)（浅纸上根本看不见）；
+   原文框 10px 圆角；详情弹入 translateY(-10px)；字号间距一路写死 rem/px。
+   v3：一切卡与行都是纸片，选中＝朱笔勾顶线；筹码选中＝朱边朱字加一层薄朱；
+   干支两格是纸与凹纸（干支的五行色由全站 .ele-*／.bg-* 给，那是有信息量的一路）；
+   入场位移与逐条延迟删净——一屏 24 张卡的抖动不是数据在动。 */
+.stats { display: flex; gap: var(--sp-5); margin-top: var(--sp-3); flex-wrap: wrap; }
 .stat { display: flex; align-items: baseline; gap: 7px; }
-.stat .big-num { font-size: 1.9rem; }
+.stat .big-num { font-size: var(--fs-h1); }
 
-.tabs { display: flex; gap: 8px; align-items: center; padding: 12px 16px; flex-wrap: wrap; }
+.tabs { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-3) var(--sp-4); flex-wrap: wrap; }
 .tab-btn {
   background: var(--card-2);
-  border: 1px solid var(--line);
+  border: var(--rule-hair) solid var(--line);
   color: var(--dim);
 }
+/* 当前那一页＝整块填朱；原来是金渐变压深字、边框透明 */
 .tab-btn.on {
-  background: linear-gradient(140deg, var(--gold), #caa14f);
-  color: #201804;
-  border-color: transparent;
+  background: var(--gold);
+  color: var(--on-accent);
+  border-color: var(--gold);
 }
 .q { flex: 1; min-width: 200px; max-width: 320px; margin-left: auto; }
 
-.filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
-.cat-tag { cursor: pointer; transition: all 0.2s ease; padding: 4px 12px; }
-.cat-tag:hover { border-color: var(--gold); color: var(--gold-bright); transform: translateY(-1px); }
-.cat-tag.on { background: linear-gradient(140deg, var(--gold), #caa14f); color: #201804; border-color: transparent; font-weight: bold; }
-.cat-tag b { opacity: 0.65; font-size: 0.85em; margin-left: 2px; }
-
-.c-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
-.c-card {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  background: linear-gradient(165deg, var(--card-2), var(--panel));
-  border: 1px solid var(--line); border-radius: 12px;
-  padding: 13px 10px; cursor: pointer; color: var(--fg);
-  opacity: 0; transform: translateY(14px);
-  transition:
-    opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.2s ease, box-shadow 0.2s ease;
+.filter-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: var(--sp-2); }
+/* 筛选筹码：平时一枚素章，选中改朱边朱字，不做渐变不抬升 */
+.cat-tag {
+  cursor: pointer;
+  padding: 4px var(--sp-3);
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.c-grid.loaded .c-card { opacity: 1; transform: translateY(0); }
-.c-card:hover { border-color: rgba(232, 196, 115, 0.55); transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4); }
-.c-card.on { outline: 2px solid var(--teal); }
+.cat-tag:hover { border-color: var(--gold); color: var(--gold); }
+.cat-tag.on { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--inset)); }
+.cat-tag b { color: var(--dim); font-weight: 400; font-size: var(--fs-note); margin-left: 2px; }
 
-.pillars { display: flex; gap: 7px; justify-content: center; }
+.c-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--sp-2); }
+/* 案例卡：一张纸片。全局按钮基线的 700 字重与 0.18em 字距会把干支挤散，四件中和 */
+.c-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
+  background: var(--card-2);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3) var(--sp-2);
+  min-height: 0;
+  cursor: pointer; color: var(--fg);
+  font-family: inherit; font-weight: 400; letter-spacing: normal;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.c-card:hover { border-color: var(--gold); background: var(--panel-3); }
+.c-card:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+/* 展开中的那张＝被朱笔勾了顶线；原来是 2px 霓虹青 outline */
+.c-card.on { border-color: var(--gold); border-top: var(--rule-head) solid var(--gold); }
+
+.pillars { display: flex; gap: var(--sp-2); justify-content: center; }
 .pillars.inline { margin-right: 4px; }
-.pillar { display: flex; flex-direction: column; align-items: center; width: 30px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
-.pillar i { font-style: normal; font-size: 0.92rem; line-height: 1.55; width: 100%; text-align: center; }
-.gan { background: rgba(255, 255, 255, 0.04); }
+/* 一柱两格：干在纸上、支在凹纸上，外一道细墨界 */
+.pillar {
+  display: flex; flex-direction: column; align-items: center;
+  width: 30px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--line);
+}
+.pillar i { font-style: normal; font-size: var(--fs-sub); line-height: var(--lh-tight); width: 100%; text-align: center; }
+.gan { background: var(--inset); }
 .zhi { background: transparent; }
 
 .badges { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
 
-.ql-list { display: flex; flex-direction: column; gap: 7px; }
+.ql-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* 千里命稿一行＝一条纸签 */
 .ql-list .r-item {
-  display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 14px;
-  background: linear-gradient(165deg, var(--panel-3), var(--panel));
-  border: 1px solid var(--line); border-radius: 11px;
-  cursor: pointer; color: var(--fg); font-family: inherit; font-size: 0.86rem;
-  opacity: 0; transform: translateY(12px);
-  transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+  display: flex; align-items: center; gap: var(--sp-2); text-align: left;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  min-height: 0;
+  cursor: pointer; color: var(--fg);
+  font-family: inherit; font-weight: 400; letter-spacing: normal; font-size: var(--fs-sub);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
-.ql-list.loaded .r-item { opacity: 1; transform: none; }
-.ql-list .r-item:hover { border-color: rgba(94, 234, 212, 0.45); transform: translateX(3px); }
-.r-item.on { border-color: var(--gold); }
+.ql-list .r-item:hover { border-color: var(--teal); }
+.ql-list .r-item:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+.r-item.on { border-color: var(--gold); border-top: var(--rule-head) solid var(--gold); }
 .caret-t { margin-left: auto; color: var(--dim); }
 
-.center-row { display: flex; justify-content: center; margin: 18px 0; }
+.center-row { display: flex; justify-content: center; margin: var(--sp-4) 0; }
 
-.detail-card { border-color: rgba(232, 196, 115, 0.4); }
+.detail-card { border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.after-h { margin-left: var(--sp-2); }
+/* 古籍原文＝一方抄在凹纸上的引文 */
 .ctx {
   white-space: pre-line;
   max-height: 320px; overflow-y: auto;
-  background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
-  padding: 12px 15px; line-height: 2.05; font-size: 0.84rem; color: var(--fg);
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3) var(--sp-4);
+  line-height: var(--lh-loose);
+  font-size: var(--fs-sub);
+  color: var(--fg);
 }
 
-.pop-enter-active { transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
-.pop-enter-from { opacity: 0; transform: translateY(-10px); }
+/* 详情只淡进；原来是 0.4s 带 translateY(-10px) */
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.pop-enter-from { opacity: 0; }
 .pop-leave-active { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-tag, .c-card, .ql-list .r-item, .pop-enter-active { transition: none; }
+}
 
 @media (max-width: 720px) {
   .c-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }

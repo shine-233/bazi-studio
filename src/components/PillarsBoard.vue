@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ELE_B, ELE_S, Element, nayinOf } from '../lib/constants'
+import { ELE_B, ELE_S, nayinOf } from '../lib/constants'
+import type { Element } from '../lib/constants'
 import { THEME_SPRITE_PALS } from '../data/themes'
 import { currentTheme } from '../data/themes'
 import { Pillar, shiShen } from '../lib/engine'
@@ -10,9 +11,10 @@ import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 
 const props = defineProps<{ ps: Pillar; hide?: string[][] }>()
-const flipped = ref(false)
-const backs = ref<boolean[]>([true, true, true, true])
-onMounted(() => window.setTimeout(() => (flipped.value = true), 80))
+/* v2 四张牌一上来全是背面朝上，自己的四柱得先点四下才看得见——牌背纹样再好看，
+   也不该拦在这一页的主数据前面。现在正面朝上，想看牌背点一下就翻过去（翻牌声、
+   道长小像、主题底纹一样不少）。入场那串 rotateY(88deg) 逐张开局动画一并删掉。 */
+const backs = ref<boolean[]>([false, false, false, false])
 
 /** 新主题 id → 牌背小像调色板 key */
 const THEME_PAL_MAP: Record<string, string> = {
@@ -49,14 +51,15 @@ function backPixelsOf(i: number) {
   return buildTaoess(BACK_MAIDENS[i % BACK_MAIDENS.length]!)
 }
 
-/** 主题专属牌背纹样：每套皮肤的卡背都是独一份 */
+/** 主题专属牌背纹样：每套皮肤的卡背都是独一份。
+    v3 把颜色换成各主题自己的朱/靛（原来六套统一用 v2 的 #e8c473 系）。 */
 const BACK_PATTERNS: Record<string, string> = {
-  xuan: `<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46'><g fill='none' stroke='%23e8c473' stroke-opacity='.28'><circle cx='23' cy='23' r='9'/><path d='M0 23h10M36 23h10M23 0v10M23 36v10'/></g><circle cx='23' cy='23' r='1.6' fill='%23ffe3a8' fill-opacity='.5'/></svg>`,
-  yue: `<svg xmlns='http://www.w3.org/2000/svg' width='52' height='40'><g fill='none' stroke='%233a6ea5' stroke-opacity='.26' stroke-width='2' stroke-linecap='round'><path d='M4 30q12-14 24-2t24-2'/><path d='M0 16q10-10 20-3'/></g></svg>`,
-  zhu: `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><rect x='8' y='8' width='28' height='28' fill='none' stroke='%23ff7a5c' stroke-opacity='.3'/><circle cx='22' cy='22' r='6.5' fill='none' stroke='%23ff7a5c' stroke-opacity='.38'/><path d='M22 15.5v13M18.8 18.5l6.4 7M25.2 18.5l-6.4 7' stroke='%23ff9c85' stroke-opacity='.34'/></svg>`,
-  shui: `<svg xmlns='http://www.w3.org/2000/svg' width='56' height='34'><g fill='none' stroke='%23555f66' stroke-opacity='.3' stroke-width='2'><path d='M0 12q14-12 28 0t28 0'/><path d='M-6 24q14-10 28 0t28 0t28 0'/></g></svg>`,
-  zi: `<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><path d='M6 40L20 18l10 12 8-16 6 10' fill='none' stroke='%23c9b0ff' stroke-opacity='.32'/><circle cx='20' cy='18' r='1.8' fill='%23e4d6ff' fill-opacity='.55'/><circle cx='38' cy='14' r='1.4' fill='%237de8c3' fill-opacity='.5'/></svg>`,
-  qing: `<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='%23ffd76e' fill-opacity='.24'><circle cx='24' cy='17' r='5'/><circle cx='17' cy='27' r='5'/><circle cx='31' cy='27' r='5'/><circle cx='21' cy='35' r='4.4'/><circle cx='27' cy='35' r='4.4'/></g><circle cx='24' cy='27' r='3.4' fill='%230f1a13' fill-opacity='.55'/></svg>`,
+  xuan: `<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46'><g fill='none' stroke='%23b8362b' stroke-opacity='.26'><circle cx='23' cy='23' r='9'/><path d='M0 23h10M36 23h10M23 0v10M23 36v10'/></g><circle cx='23' cy='23' r='1.6' fill='%23b8362b' fill-opacity='.4'/></svg>`,
+  yue: `<svg xmlns='http://www.w3.org/2000/svg' width='52' height='40'><g fill='none' stroke='%2323557f' stroke-opacity='.24' stroke-width='2'><path d='M4 30q12-14 24-2t24-2'/><path d='M0 16q10-10 20-3'/></g></svg>`,
+  zhu: `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><rect x='8' y='8' width='28' height='28' fill='none' stroke='%23e0705f' stroke-opacity='.26'/><circle cx='22' cy='22' r='6.5' fill='none' stroke='%23e0705f' stroke-opacity='.32'/><path d='M22 15.5v13M18.8 18.5l6.4 7M25.2 18.5l-6.4 7' stroke='%23ee8877' stroke-opacity='.3'/></svg>`,
+  shui: `<svg xmlns='http://www.w3.org/2000/svg' width='56' height='34'><g fill='none' stroke='%2333332c' stroke-opacity='.22' stroke-width='2'><path d='M0 12q14-12 28 0t28 0'/><path d='M-6 24q14-10 28 0t28 0t28 0'/></g></svg>`,
+  zi: `<svg xmlns='http://www.w3.org/2000/svg' width='50' height='50'><path d='M6 40L20 18l10 12 8-16 6 10' fill='none' stroke='%23b49ae0' stroke-opacity='.3'/><circle cx='20' cy='18' r='1.8' fill='%23d3c4f0' fill-opacity='.5'/><circle cx='38' cy='14' r='1.4' fill='%2386bfae' fill-opacity='.45'/></svg>`,
+  qing: `<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='%23d8b45c' fill-opacity='.2'><circle cx='24' cy='17' r='5'/><circle cx='17' cy='27' r='5'/><circle cx='31' cy='27' r='5'/><circle cx='21' cy='35' r='4.4'/><circle cx='27' cy='35' r='4.4'/></g><circle cx='24' cy='27' r='3.4' fill='%23141a16' fill-opacity='.5'/></svg>`,
 }
 const backPattern = computed(() => {
   const svg = BACK_PATTERNS[liveTheme.value] ?? BACK_PATTERNS.xuan!
@@ -125,11 +128,10 @@ function showNayin(p: string): void {
 </script>
 
 <template>
-  <div class="pillars" :class="{ flipped }">
+  <div class="pillars">
     <button
       v-for="(p, i) in props.ps" :key="i"
-      v-tilt="5"
-      class="pillar-flip" :style="{ transitionDelay: `${i * 120}ms` }"
+      class="pillar-flip"
       @click="toggle(i)"
     >
       <div class="flip-inner" :class="{ back: backs[i] }">
@@ -172,17 +174,17 @@ function showNayin(p: string): void {
         <!-- 背面：道长小像纹样 + 主题专属底纹 + 回纹边框与旋太极 -->
         <div class="face back-face" :style="{ backgroundImage: backPattern }">
           <svg class="back-orn" viewBox="0 0 60 84">
-            <rect x="2.5" y="2.5" width="55" height="79" rx="7" fill="none" stroke="var(--acc, #e8c473)" stroke-width="1.4" opacity="0.8" />
-            <rect x="5.5" y="5.5" width="49" height="73" rx="5" fill="none" stroke="var(--acc, #e8c473)" stroke-width="0.6" opacity="0.45" />
-            <g stroke="var(--teal, #5eead4)" stroke-width="0.9" fill="none" opacity="0.7">
+            <rect x="2.5" y="2.5" width="55" height="79" rx="2" fill="none" stroke="var(--gold)" stroke-width="1.4" opacity="0.8" />
+            <rect x="5.5" y="5.5" width="49" height="73" rx="1" fill="none" stroke="var(--gold)" stroke-width="0.6" opacity="0.45" />
+            <g stroke="var(--teal)" stroke-width="0.9" fill="none" opacity="0.7">
               <path d="M9 15 v-6 h6 M51 15 v-6 h-6 M9 69 v6 h6 M51 69 v6 h-6" />
             </g>
-            <circle cx="30" cy="42" r="17" fill="none" stroke="var(--acc, #e8c473)" stroke-width="0.8" opacity="0.6" stroke-dasharray="2.4 3.4" />
+            <circle cx="30" cy="42" r="17" fill="none" stroke="var(--gold)" stroke-width="0.8" opacity="0.6" stroke-dasharray="2.4 3.4" />
             <g class="back-taiji">
-              <circle cx="30" cy="42" r="9.5" fill="#f6f1e3" opacity="0.94" />
-              <path d="M30 32.5 a9.5 9.5 0 0 1 0 19 a4.75 4.75 0 0 1 0 -9.5 a4.75 4.75 0 0 0 0 -9.5z" fill="#232a3a" />
-              <circle cx="30" cy="37.25" r="1.5" fill="#232a3a" />
-              <circle cx="30" cy="46.75" r="1.5" fill="#f6f1e3" />
+              <circle cx="30" cy="42" r="9.5" fill="var(--panel-3)" />
+              <path d="M30 32.5 a9.5 9.5 0 0 1 0 19 a4.75 4.75 0 0 1 0 -9.5 a4.75 4.75 0 0 0 0 -9.5z" fill="var(--fg)" />
+              <circle cx="30" cy="37.25" r="1.5" fill="var(--fg)" />
+              <circle cx="30" cy="46.75" r="1.5" fill="var(--panel-3)" />
             </g>
             <text v-for="(g, gi) in ['☰', '☳', '☷', '☵']" :key="g"
               :x="[11, 49, 49, 11][gi]" :y="[14, 14, 78, 78][gi]"
@@ -200,117 +202,121 @@ function showNayin(p: string): void {
 </template>
 
 <style scoped>
+/* 四柱翻牌 · v3
+   翻牌留着——「点击卡片听翻牌声」是这页的招牌动作。删掉的是压在牌面上的四层特效：
+   .front::after 的斜向高光扫过、干支的 text-shadow 0 0 22px 辉光、
+   165deg 渐变牌面、牌背那个九秒一圈的永动太极。
+   顺手修一个真 bug：--acc 全站从未定义，var(--acc, #e8c473) 六套皮肤一直在吃
+   v2 的金色兜底值，牌背边框根本没跟着主题走。
+   这一轮再清三笔：开局那串 rotateY(88deg) translateY(18px) 的逐张入场（每张 +120ms、
+   写死 0.55s）删净；干支两行原来是 2rem / 1.9rem 两个写死字号加 700 字重，
+   刻本里同一柱的干与支是一般大的字，统一收到 --fs-h1 并落回 400；
+   十四条精灵动画一直没有 prefers-reduced-motion 的出口，补上。 */
 .pillars {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: var(--sp-3);
   perspective: 1100px;
 }
+/* 牌是 <button>，得把全局印章按钮的字族/字距还原，否则 0.18em 字距会传给牌面小字 */
 .pillar-flip {
   background: none;
   border: none;
   padding: 0;
+  min-height: 0;
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
   cursor: pointer;
-  opacity: 0;
-  transform: rotateY(88deg) translateY(18px);
-  transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.pillars.flipped .pillar-flip { opacity: 1; transform: none; }
+/* 牌面没有自己的边框可描，聚焦环画在整张牌外面 */
+.pillar-flip:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 3px; }
 
 .flip-inner {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.6s cubic-bezier(0.34, 1.2, 0.5, 1);
+  /* 原为 cubic-bezier(0.34, 1.2, 0.5, 1)：牌翻过去还要回弹一下 */
+  transition: transform var(--dur-med) var(--ease-out);
 }
 .flip-inner.back { transform: rotateY(180deg); }
 
 .face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  border-radius: 14px;
-  padding: 13px 8px 11px;
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-2);
   text-align: center;
   min-height: 208px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
+/* 牌面＝压了双框的一张纸：外框墨线、块首朱线、内框淡朱 */
 .front {
-  background: linear-gradient(165deg, var(--card-2), var(--panel));
-  border: 1px solid var(--line);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-top: var(--rule-head) solid var(--gold);
   position: relative;
   overflow: hidden;
 }
 .front::before {
   content: '';
   position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(232, 196, 115, 0.14);
-  border-radius: 10px;
+  inset: var(--sp-1);
+  border: var(--rule-hair) solid color-mix(in srgb, var(--gold) 22%, transparent);
   pointer-events: none;
 }
-.front::after {
-  content: '';
-  position: absolute;
-  top: -30%;
-  bottom: -30%;
-  left: -34%;
-  width: 34%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.12), transparent);
-  transform: translateX(-150%) rotate(9deg);
-  pointer-events: none;
-}
-.pillar-flip:hover .front::after { animation: sheen-sweep 0.95s ease; }
-@keyframes sheen-sweep { to { transform: translateX(460%) rotate(9deg); } }
-.pillar-flip:hover .front { border-color: rgba(232, 196, 115, 0.45); }
+.pillar-flip:hover .front { border-color: var(--gold); background: var(--panel-3); }
 
 .back-face {
   position: absolute;
   inset: 0;
   transform: rotateY(180deg);
-  background:
-    repeating-linear-gradient(45deg, rgba(232, 196, 115, 0.05) 0 6px, transparent 6px 12px),
-    linear-gradient(160deg, var(--card), var(--panel));
-  border: 1px solid rgba(232, 196, 115, 0.3);
+  background: var(--panel-2);
+  border: var(--rule-hair) solid color-mix(in srgb, var(--gold) 34%, var(--line));
   align-items: center;
   justify-content: center;
 }
 .back-orn { position: absolute; inset: 6% 7%; width: 86%; height: 88%; pointer-events: none; }
-.back-taiji { transform-origin: 30px 42px; animation: taiji-turn 9s linear infinite; }
-@keyframes taiji-turn { to { transform: rotate(360deg); } }
-.corner-gua { fill: var(--teal, #5eead4); opacity: 0.55; font-size: 6.4px; font-family: var(--cute); }
-.back-sprite { width: 34%; height: auto; image-rendering: pixelated; position: relative; margin-top: 26px; }
+.corner-gua { fill: var(--teal); opacity: 0.55; font-size: 6.4px; font-family: var(--display); }
+.back-sprite { width: 34%; height: auto; image-rendering: pixelated; position: relative; margin-top: var(--sp-5); }
 .back-word {
-  font-family: var(--cute);
-  color: var(--gold-bright);
-  font-size: 0.85rem;
-  letter-spacing: 0.4em;
-  padding-left: 0.4em;
-  margin-top: 4px;
+  font-family: var(--display);
+  color: var(--gold);
+  font-size: var(--fs-sub);
+  letter-spacing: var(--ls-eyebrow);
+  padding-left: var(--ls-eyebrow);
+  margin-top: var(--sp-1);
 }
 
-.head { font-size: 0.78rem; color: var(--dim); letter-spacing: 0.3em; padding-left: 0.3em; }
+.head { font-size: var(--fs-note); color: var(--dim); letter-spacing: var(--ls-cap); padding-left: var(--ls-cap); }
+/* 日主是方章，不是药丸胶囊 */
 .dm-badge {
   display: inline-block;
-  background: rgba(232, 196, 115, 0.15);
-  color: var(--gold-bright);
-  font-size: 0.62rem;
-  border-radius: 999px;
-  padding: 1px 7px;
-  margin-left: 5px;
+  background: var(--gold);
+  color: var(--on-accent);
+  font-family: var(--display);
+  font-size: var(--fs-note);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-1);
+  margin-left: var(--sp-1);
   letter-spacing: 0;
   vertical-align: 1px;
 }
-.row-top { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.row-bottom { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.big-gan { font-size: 2rem; font-family: var(--cute); text-shadow: 0 0 22px currentColor; }
-.big-zhi { font-size: 1.9rem; font-family: var(--cute); text-shadow: 0 0 20px currentColor; }
+.row-top { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.row-bottom { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+/* 干支是刻上去的，不发光也不加粗：原来两行各挂 20–22px 的 currentColor 辉光，
+   字号还分了 2rem / 1.9rem 两档 */
+.big-gan,
+.big-zhi { font-size: var(--fs-h1); font-family: var(--display); line-height: var(--lh-display); }
 .mini-sprite { width: 26px; height: 39px; }
 .mini-sprite.wide { width: 34px; height: 31px; }
 
-/* 兽性微动作：幅度克制，动得像它自己而不是像抽风 */
+/* 兽性微动作：幅度克制，动得像它自己而不是像抽风。
+   v2 是 8 个精灵同时永动，主结果卡整屏都在抖；v3 想让它们默认停在第一帧，
+   悬停/键盘聚焦到那张牌才动——十二头兽的动作定义一条没删。 */
 .mini-sprite { transform-origin: 50% 85%; }
 .s-bob { animation: s-bob 3.2s ease-in-out infinite; }
 @keyframes s-bob {
@@ -329,13 +335,13 @@ function showNayin(p: string): void {
   30% { rotate: -2.2deg; }
   55% { rotate: 1.6deg; }
 }
-.z-pounce { animation: z-pounce 3.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.z-pounce { animation: z-pounce 3.6s ease-in-out infinite; }
 @keyframes z-pounce {
   0%, 62%, 100% { scale: 1 1; }
   70% { scale: 1.06 0.92; }
   82% { scale: 0.95 1.08; translate: 0 -1px; }
 }
-.z-hop { animation: z-hop 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+.z-hop { animation: z-hop 2.6s ease-in-out infinite; }
 @keyframes z-hop {
   0%, 46%, 100% { translate: 0 0; }
   52% { translate: 0 -3px; scale: 1.04 0.96; }
@@ -343,7 +349,7 @@ function showNayin(p: string): void {
   66% { translate: 0 -2.2px; }
   74% { translate: 0 0; }
 }
-.z-float { animation: z-float 3.8s ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(232, 196, 115, 0.5)); }
+.z-float { animation: z-float 3.8s ease-in-out infinite; }
 @keyframes z-float {
   0%, 100% { translate: 0 0; rotate: 0deg; }
   33% { translate: 0.7px -2.4px; rotate: 1.6deg; }
@@ -393,42 +399,52 @@ function showNayin(p: string): void {
   76% { rotate: 6deg; translate: 1px 0.5px; }
   88% { rotate: -4deg; translate: -1px 0.5px; }
 }
-.ten-god { font-size: 0.72rem; color: var(--gold); min-height: 1.1em; }
+/* 「默认停住，悬停才动」这两条必须压在所有 .s-bob/.z-* 后面：animation 简写会把
+   animation-play-state 一起重置成 running，写在前面等于没写——v3 上一版就写在前面，
+   于是八个精灵照旧一直在动，等于这条没生效。 */
+.mini-sprite { animation-play-state: paused; }
+.pillar-flip:hover .mini-sprite,
+.pillar-flip:focus-visible .mini-sprite { animation-play-state: running; }
+.ten-god { font-size: var(--fs-note); color: var(--gold); min-height: 1.1em; }
 .nayin {
-  font-size: 0.62rem;
+  font-size: var(--fs-note);
   color: var(--dim);
-  border-top: 1px dashed var(--line);
-  margin-top: 6px;
-  padding-top: 5px;
-  letter-spacing: 0.08em;
+  border-top: var(--rule-hair) dashed var(--line);
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-1);
   cursor: help;
 }
 .canggan {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  margin-top: 5px;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
   cursor: pointer;
 }
 .cg-label {
-  font-size: 0.66rem;
+  font-size: var(--fs-note);
   color: var(--teal);
-  border: 1px solid rgba(var(--acc2-rgb), 0.35);
-  border-radius: 4px;
+  border: var(--rule-hair) solid var(--teal);
+  border-radius: var(--r-sm);
   padding: 0 3px;
 }
-.cg-gan { font-size: 0.74rem; color: var(--dim); font-family: var(--cute); }
-.divider { height: 1px; background: var(--line); margin: 7px 12px; }
+.cg-gan { font-size: var(--fs-note); color: var(--dim); font-family: var(--display); }
+.divider { height: var(--rule-hair); background: var(--line); margin: var(--sp-2) var(--sp-3); }
 .dim { color: var(--dim); }
 
+/* 减动效：牌照旧能翻（那是功能），但不做补间；十二头兽与元神一律停在第一帧 */
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
+  .mini-sprite,
+  .pillar-flip:hover .mini-sprite,
+  .pillar-flip:focus-visible .mini-sprite { animation: none; }
+}
+
 @media (max-width: 720px) {
-  .pillars { gap: 7px; }
-  .face { min-height: 168px; padding: 9px 4px 8px; }
-  .big-gan { font-size: 1.5rem; }
-  .big-zhi { font-size: 1.4rem; }
+  .pillars { gap: var(--sp-2); }
+  .face { min-height: 168px; padding: var(--sp-2) var(--sp-1); }
   .mini-sprite { width: 19px; height: 28px; }
   .mini-sprite.wide { width: 25px; height: 23px; }
-  .head { letter-spacing: 0.1em; }
 }
 </style>

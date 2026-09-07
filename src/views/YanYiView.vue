@@ -86,7 +86,7 @@ const pFinal = computed(() => sp(0.85, 1))
 
 <template>
   <main class="page">
-    <div class="card" style="padding-bottom: 10px">
+    <div class="card intro">
       <h2>推演长卷 · 从混沌到八字</h2>
       <p class="sub">
         太极生两仪，两仪生四象，四象生八卦——往下慢慢滚，看八字是怎么一步步从一团气里长出来的。
@@ -104,20 +104,23 @@ const pFinal = computed(() => sp(0.85, 1))
     <div v-else ref="wrap" class="scroll-stage">
       <div class="sticky">
         <svg viewBox="0 0 640 420" class="scene" role="img" aria-label="八字推演过程动画">
-          <!-- 0 混沌：一团呼吸的墨云 -->
+          <!-- 0 混沌：三圈呼吸的墨线。原来是一团 radialGradient（青→褐→透明）的雾，
+               刻本里没有雾，只有线——一团没有名字的气就画成几圈还没定形的圈 -->
           <g :style="{ opacity: stageVis[0] }">
-            <circle cx="320" cy="210" :r="70 + chaosWave * 4" fill="url(#chaos)" />
+            <circle cx="320" cy="210" :r="70 + chaosWave * 4" class="chaos-ring" />
+            <circle cx="320" cy="210" :r="48 + chaosWave * 3" class="chaos-ring" />
+            <circle cx="320" cy="210" :r="26 + chaosWave * 2" class="chaos-ring" />
             <text x="320" y="330" class="cap" :style="{ opacity: stageVis[0] }">混沌 · 无名之气</text>
           </g>
 
-          <!-- 1 两仪：太极分黑白 -->
+          <!-- 1 两仪：太极分黑白。原来两半是死值 #e9e4d5 / #232a3a，深色主题上反着看 -->
           <g :style="{ opacity: stageVis[1] }">
             <g :style="{ transform: `rotate(${sp(0.12, 0.26) * 180}deg)`, transformOrigin: '320px 210px' }">
-              <circle cx="320" cy="210" r="86" fill="none" stroke="rgba(232,196,115,0.5)" stroke-width="1.5" />
-              <path d="M320 124 A86 86 0 0 1 320 296 A43 43 0 0 1 320 210 A43 43 0 0 0 320 124" fill="#e9e4d5" />
-              <path d="M320 124 A86 86 0 0 0 320 296 A43 43 0 0 0 320 210 A43 43 0 0 1 320 124" fill="#232a3a" />
-              <circle cx="320" cy="167" r="9" fill="#232a3a" />
-              <circle cx="320" cy="253" r="9" fill="#e9e4d5" />
+              <circle cx="320" cy="210" r="86" class="taiji-ring" />
+              <path d="M320 124 A86 86 0 0 1 320 296 A43 43 0 0 1 320 210 A43 43 0 0 0 320 124" class="f-paper" />
+              <path d="M320 124 A86 86 0 0 0 320 296 A43 43 0 0 0 320 210 A43 43 0 0 1 320 124" class="f-ink" />
+              <circle cx="320" cy="167" r="9" class="f-ink" />
+              <circle cx="320" cy="253" r="9" class="f-paper" />
             </g>
             <text x="320" y="330" class="cap" :style="{ opacity: stageVis[1] }">两仪 · 一动一静</text>
           </g>
@@ -142,8 +145,8 @@ const pFinal = computed(() => sp(0.85, 1))
                 v-for="(ln, li) in sym.lines"
                 :key="li"
                 :x="sym.x - 26" :y="sym.y - 14 + li * 16"
-                :width="ln ? 52 : 22" height="10" rx="3"
-                :fill="ln ? '#e8c473' : '#3a4258'"
+                :width="ln ? 52 : 22" height="10" rx="1"
+                :class="ln ? 'yao-yang' : 'yao-yin'"
               />
               <text :x="sym.x" :y="sym.y + 44" class="cap small">{{ sym.name }}</text>
             </g>
@@ -163,8 +166,8 @@ const pFinal = computed(() => sp(0.85, 1))
             >
               <text x="320" y="210" class="trig">{{ t }}</text>
             </g>
-            <circle cx="320" cy="210" r="30" fill="rgba(232,196,115,0.1)" />
-            <text x="320" y="216" text-anchor="middle" class="trig" style="font-size: 26px">☯</text>
+            <circle cx="320" cy="210" r="30" class="trig-hub" />
+            <text x="320" y="216" text-anchor="middle" class="trig taiji-ch">☯</text>
             <text x="320" y="366" class="cap" :style="{ opacity: stageVis[3] }">八卦 · 万物的八个抽屉</text>
           </g>
 
@@ -205,8 +208,7 @@ const pFinal = computed(() => sp(0.85, 1))
                 transform: `translateY(${(1 - ease(sp(0.7, 0.85))) * 60}px)`,
               }"
             >
-              <rect :x="196 + i * 66" :y="118" width="46" height="150" rx="10"
-                fill="rgba(232,196,115,0.06)" stroke="rgba(232,196,115,0.45)" stroke-width="1.2" />
+              <rect :x="196 + i * 66" :y="118" width="46" height="150" rx="2" class="pillar-box" />
               <text :x="219 + i * 66" y="168" class="pillar-gan">{{ pl.gan }}</text>
               <text :x="219 + i * 66" y="228" class="pillar-zhi">{{ pl.zhi }}</text>
               <text :x="219 + i * 66" y="292" class="cap small">{{ pl.label }}</text>
@@ -214,26 +216,17 @@ const pFinal = computed(() => sp(0.85, 1))
             <text x="320" y="352" class="cap" :style="{ opacity: stageVis[5] }">四柱八字 · 出生时刻的宇宙坐标</text>
           </g>
 
-          <!-- 6 解盘 -->
+          <!-- 6 解盘。原来底环是 rgba(139,147,167,0.3)、进度环是 #5eead4 的霓虹青圆头 -->
           <g :style="{ opacity: stageVis[6] }">
-            <circle cx="320" cy="196" r="86" fill="none" stroke="rgba(139,147,167,0.3)" stroke-width="7" />
+            <circle cx="320" cy="196" r="86" class="score-track" />
             <circle
-              cx="320" cy="196" r="86" fill="none"
-              stroke="#5eead4" stroke-width="7" stroke-linecap="round"
+              cx="320" cy="196" r="86" class="score-arc"
               stroke-dasharray="264" :stroke-dashoffset="264 - ease(pFinal) * 232"
               transform="rotate(-90 320 196)"
             />
             <text x="320" y="206" text-anchor="middle" class="score-t">{{ Math.round(ease(pFinal) * 88) }}</text>
             <text x="320" y="330" class="cap" :style="{ opacity: stageVis[6] }">分数怎么算的，规则页里全有</text>
           </g>
-
-          <defs>
-            <radialGradient id="chaos">
-              <stop offset="0%" stop-color="rgba(94,234,212,0.16)" />
-              <stop offset="60%" stop-color="rgba(148,116,74,0.12)" />
-              <stop offset="100%" stop-color="transparent" />
-            </radialGradient>
-          </defs>
         </svg>
 
         <a
@@ -271,6 +264,15 @@ const pFinal = computed(() => sp(0.85, 1))
 </template>
 
 <style scoped>
+/* 推演长卷 · v3「朱墨刻本」
+   v2 的账：混沌是一团 radialGradient 雾（青 + 褐）；太极两半写死 #e9e4d5 / #232a3a；
+   四象的爻是 #e8c473 金条与 #3a4258 蓝灰条，圆角 3；八卦中心一圈 rgba(232,196,115,0.1)；
+   四柱是 10 圆角的金框；解盘环是 #5eead4 霓虹青圆头；「去排你的盘」是 999px 金渐变胶囊
+   加 0 6px 22px 的投影，悬停 brightness(1.1)；进度轴是青→金渐变、圆点带 0 0 10px 光晕；
+   字幕转场 transition: all 0.45s 带上下位移。
+   v3：阴阳＝纸与墨（跟着主题走，深色纸上自动反过来），阳爻朱、阴爻墨；
+   环是线不是光；按钮就是全站那枚朱印；轴上是七个方号，进度是一道朱。 */
+.intro { padding-bottom: var(--sp-2); }
 .scroll-stage { height: 520vh; position: relative; }
 .sticky {
   position: sticky;
@@ -283,39 +285,61 @@ const pFinal = computed(() => sp(0.85, 1))
 }
 .scene { width: min(92vw, 760px); max-height: 86vh; }
 
+/* SVG 内部的字号是 viewBox 用户单位（640×420 再整体缩放），不是 CSS px，
+   所以这里留数字；--fs-* 那套是排版用的，塞进来会跟着缩放乱掉。 */
 .cap {
-  font-family: var(--cute);
+  font-family: var(--display);
   font-size: 19px;
   fill: var(--dim);
   text-anchor: middle;
-  letter-spacing: 0.2em;
+  letter-spacing: var(--ls-cap);
 }
 .cap.small { font-size: 12px; letter-spacing: 0.12em; }
-.trig { font-size: 30px; fill: var(--gold-bright); text-anchor: middle; dominant-baseline: central; }
-.zhi-t { font-size: 17px; fill: var(--fg); text-anchor: middle; dominant-baseline: central; font-family: var(--cute); }
-.gan-t { font-size: 13px; fill: var(--dim); text-anchor: middle; dominant-baseline: central; }
-.pillar-gan { font-size: 24px; fill: var(--gold-bright); text-anchor: middle; font-family: var(--cute); }
-.pillar-zhi { font-size: 24px; fill: var(--teal); text-anchor: middle; font-family: var(--cute); }
-.score-t { font-size: 44px; fill: var(--gold-bright); text-anchor: middle; font-family: var(--cute); dominant-baseline: central; }
 
+/* 一团还没定形的气：三圈细墨线 */
+.chaos-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+/* 阴阳两色即纸与墨——六套主题各自的纸、各自的墨 */
+.f-paper { fill: var(--inset); }
+.f-ink { fill: var(--fg); }
+.taiji-ring { fill: none; stroke: var(--gold); stroke-width: 1; }
+/* 阳爻朱、阴爻墨：这是全站「朱作批注、墨作结构」的同一条规矩 */
+.yao-yang { fill: var(--gold); }
+.yao-yin { fill: var(--fg); }
+.trig-hub { fill: color-mix(in srgb, var(--gold) 10%, transparent); }
+.taiji-ch { font-size: 26px; }
+
+.trig { font-size: 30px; fill: var(--gold); text-anchor: middle; dominant-baseline: central; }
+.zhi-t { font-size: 17px; fill: var(--fg); text-anchor: middle; dominant-baseline: central; font-family: var(--display); }
+.gan-t { font-size: 13px; fill: var(--dim); text-anchor: middle; dominant-baseline: central; }
+.pillar-box { fill: color-mix(in srgb, var(--gold) 6%, transparent); stroke: var(--gold); stroke-width: 1; }
+.pillar-gan { font-size: 24px; fill: var(--gold); text-anchor: middle; font-family: var(--display); }
+.pillar-zhi { font-size: 24px; fill: var(--teal); text-anchor: middle; font-family: var(--display); }
+/* 评分环：底是墨槽色，进度是一道朱，方头 */
+.score-track { fill: none; stroke: var(--bar); stroke-width: 7; }
+.score-arc { fill: none; stroke: var(--gold); stroke-width: 7; }
+.score-t { font-size: 44px; fill: var(--gold); text-anchor: middle; font-family: var(--display); dominant-baseline: central; }
+
+/* 这枚 <a> 就按全站主按钮那枚朱印来，原来是金渐变胶囊 + 投影 */
 .go-btn {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
   bottom: 6%;
-  padding: 9px 22px;
-  border-radius: 999px;
-  background: linear-gradient(140deg, var(--btn-a), var(--btn-b));
+  padding: 10px var(--sp-4);
+  border: var(--rule-hair) solid var(--btn-b);
+  border-radius: var(--r-sm);
+  background: var(--btn-a);
   color: var(--btn-ink);
-  font-family: var(--cute);
-  font-size: 1.05rem;
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  letter-spacing: var(--ls-cap);
   text-decoration: none;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  transition: background-color var(--dur-fast) var(--ease-out);
   /* 淡入完成前禁点，避免透明按钮被误触 */
   pointer-events: none;
 }
 .go-btn.show { pointer-events: auto; }
-.go-btn:hover { text-decoration: none; filter: brightness(1.1); }
+.go-btn:hover { text-decoration: none; background: var(--btn-b); }
 
 .caption {
   position: absolute;
@@ -327,10 +351,11 @@ const pFinal = computed(() => sp(0.85, 1))
   pointer-events: none;
 }
 .cap-inner { display: flex; flex-direction: column; gap: 4px; }
-.capfade-enter-active { transition: all 0.45s ease; }
-.capfade-leave-active { transition: all 0.25s ease; }
-.capfade-enter-from { opacity: 0; transform: translateY(10px); }
-.capfade-leave-to { opacity: 0; transform: translateY(-8px); }
+/* .gold-t 全站没定过，这里两处（回退章节标题与字幕幕名）原来是空挂的 */
+.gold-t { color: var(--gold); font-family: var(--display); }
+.capfade-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.capfade-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
+.capfade-enter-from, .capfade-leave-to { opacity: 0; }
 
 .rail {
   position: absolute;
@@ -345,38 +370,42 @@ const pFinal = computed(() => sp(0.85, 1))
   position: absolute;
   left: 50%;
   top: 0; bottom: 0;
-  width: 2px;
+  width: var(--rule-mid);
   transform: translateX(-50%);
-  background: rgba(139, 147, 167, 0.25);
-  border-radius: 2px;
+  background: var(--line);
 }
+/* 进度是一道朱，压在墨轴上；高度直接跟滚动，不再补一层 0.1s 过渡 */
 .rail-fill {
   position: absolute;
   left: 50%;
   top: 0;
-  width: 2px;
+  width: var(--rule-mid);
   transform: translateX(-50%);
-  background: linear-gradient(var(--teal), var(--gold));
-  border-radius: 2px;
-  transition: height 0.1s linear;
+  background: var(--gold);
 }
+/* 七个方号，像卷上标的页码；原来是带光晕的圆点 */
 .rail-dot {
   position: absolute;
   left: 50%;
   transform: translate(-50%, -50%);
   width: 20px; height: 20px;
-  border-radius: 50%;
+  border-radius: var(--r-sm);
   background: var(--card-2);
-  border: 1px solid rgba(139, 147, 167, 0.4);
+  border: var(--rule-hair) solid var(--line);
   color: var(--dim);
-  font-size: 0.62rem;
+  font-family: var(--mono);
+  font-size: var(--fs-note);
   display: flex; align-items: center; justify-content: center;
-  transition: all 0.3s ease;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
-.rail-dot.on { border-color: var(--gold-bright); color: var(--gold-bright); box-shadow: 0 0 10px rgba(232, 196, 115, 0.3); }
+.rail-dot.on { border-color: var(--gold); color: var(--gold); }
 
-.fallback { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-.fb-card { padding: 18px 20px; }
+.fallback { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3); }
+.fb-card { padding: var(--sp-4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .go-btn, .rail-dot, .capfade-enter-active, .capfade-leave-active { transition: none; }
+}
 
 @media (max-width: 720px) {
   .rail { display: none; }

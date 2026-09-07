@@ -3,7 +3,6 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { TRI_NATURE, type Trigram } from '../lib/liuyaoExtra'
 import { sfx } from '../lib/sfx'
-import { sparkle } from '../lib/sparkle'
 
 interface TriCard {
   key: number
@@ -94,7 +93,6 @@ function flip(c: TriCard): void {
 function win(): void {
   stopTimer()
   sfx.gong()
-  sparkle(window.innerWidth / 2, window.innerHeight / 2, 14)
   const cur = { moves: moves.value, secs: secs.value }
   const beat =
     !best.value || cur.moves < best.value.moves || (cur.moves === best.value.moves && cur.secs < best.value.secs)
@@ -138,7 +136,7 @@ onBeforeUnmount(stopTimer)
       <div class="hud">
         <span class="tag gold">步数 {{ moves }}</span>
         <span class="tag">用时 {{ secs }} 秒</span>
-        <span v-if="best" class="tag teal">最佳 {{ best.moves }} 步 / {{ best.secs }} 秒</span>
+        <span v-if="best" class="tag">最佳 {{ best.moves }} 步 / {{ best.secs }} 秒</span>
         <button class="ghost small" @click="restart">↺ 重洗一局</button>
       </div>
 
@@ -186,13 +184,21 @@ onBeforeUnmount(stopTimer)
 </template>
 
 <style scoped>
-.hud { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+/* 卦象记忆 · v3「朱墨刻本」
+   v2 牌背是 155deg 渐变卡，中间那个 ☯ 挂 0 0 14px 光晕并 bob 3s 上下浮；
+   牌面是 rgba(--acc-rgb,0.16) 渐变底，配对成功再加 0 0 12px 金色投影并压到 0.85 透明；
+   通关遮罩是 rgba(5,6,10,0.62) + backdrop-filter: blur(4px)，在四套浅色纸上像盖了块黑玻璃。
+   v3：牌＝纸片，牌背一个墨色 ☯，牌面朱字卦符；配对成功改 3px 朱顶线；
+   遮罩换成墨色水洗（跟着主题走），去掉毛玻璃。翻牌的 rotateY 留着——那是动作本身。 */
+.hud { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; margin-bottom: var(--sp-4); }
 .hud .ghost { margin-left: auto; }
+/* 全局没有 .small，这枚重洗按钮的 class 原来是空挂的 */
+.small { padding: 5px var(--sp-3); font-size: var(--fs-note); min-height: 0; }
 
 .m-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 9px;
+  gap: var(--sp-2);
   max-width: 560px;
   margin: 0 auto;
 }
@@ -202,10 +208,14 @@ onBeforeUnmount(stopTimer)
   border: none;
   background: transparent;
   padding: 0;
+  min-height: 0;
   cursor: pointer;
   perspective: 600px;
   font-family: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
 }
+.m-card:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
 .face {
   position: absolute;
   inset: 0;
@@ -214,53 +224,66 @@ onBeforeUnmount(stopTimer)
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   backface-visibility: hidden;
-  transition: transform 0.45s cubic-bezier(0.34, 1.2, 0.5, 1), box-shadow 0.3s ease;
+  transition: transform var(--dur-med) var(--ease-out);
 }
+/* 牌背：一张素纸，中间一个墨色 ☯。原来是渐变卡 + 光晕 + bob 浮动 */
 .face.back {
-  background: linear-gradient(155deg, var(--card-2), var(--card));
-  border: 1px solid var(--line);
-  color: var(--gold-bright);
-  font-size: 1.5rem;
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--fg);
+  font-size: var(--fs-glyph);
 }
-.face.back i { font-style: normal; opacity: 0.75; text-shadow: 0 0 14px rgba(var(--acc-rgb), 0.6); animation: bob 3s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(-3px); } }
+.face.back i { font-style: normal; opacity: 0.55; }
+/* 牌面：翻开就是朱字卦符压在浅纸上 */
 .face.front {
-  background: linear-gradient(160deg, rgba(var(--acc-rgb), 0.16), var(--card-2));
-  border: 1px solid rgba(var(--acc-rgb), 0.45);
+  background: color-mix(in srgb, var(--gold) 7%, var(--inset));
+  border: var(--rule-hair) solid color-mix(in srgb, var(--gold) 45%, var(--line));
   transform: rotateY(180deg);
 }
 .m-card.open .face.back, .m-card.done .face.back { transform: rotateY(180deg); }
 .m-card.open .face.front, .m-card.done .face.front { transform: rotateY(0); }
-.m-card.done .face.front { border-color: var(--gold); box-shadow: 0 0 12px rgba(var(--acc-rgb), 0.28); opacity: 0.85; }
-.face.front b { font-size: 2rem; color: var(--fg); line-height: 1.1; }
-.face.front em { font-style: normal; font-size: 0.7rem; color: var(--dim); white-space: nowrap; }
+/* 配对成功＝这张牌被朱笔勾上了，用顶线不用投影 */
+.m-card.done .face.front { border-color: var(--gold); border-top: var(--rule-head) solid var(--gold); }
+.face.front b { font-family: var(--display); font-size: var(--fs-h1); color: var(--gold); line-height: var(--lh-tight); }
+.face.front em { font-style: normal; font-size: var(--fs-note); color: var(--dim); white-space: nowrap; }
 
-.cheat { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.cheat { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--sp-2); margin-bottom: var(--sp-3); }
+/* 原来底色是 rgba(255,255,255,0.02)——在四套浅色纸上等于没有 */
 .cheat-row {
-  display: flex; align-items: center; gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
+  display: flex; align-items: center; gap: var(--sp-2);
+  padding: 7px var(--sp-3);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
 }
-.cheat-row .cs { font-size: 1.25rem; color: var(--gold-bright); }
-.cheat-row .cn { color: var(--dim); font-size: 0.78rem; margin-left: auto; }
+.cheat-row .cs { font-size: var(--fs-glyph); color: var(--gold); line-height: var(--lh-tight); }
+.cheat-row b { font-family: var(--display); }
+.cheat-row .cn { color: var(--dim); font-size: var(--fs-note); margin-left: auto; }
 
+/* 通关遮罩：一层墨水洗，跟着主题走；原来是固定的近黑 + 毛玻璃 */
 .win-mask {
   position: fixed; inset: 0; z-index: 1500;
-  background: rgba(5, 6, 10, 0.62);
-  backdrop-filter: blur(4px);
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
   display: flex; align-items: center; justify-content: center;
-  padding: 20px;
+  padding: var(--sp-5);
 }
 .win-card { max-width: 380px; text-align: center; }
-.win-card h2 { color: var(--gold-bright); }
+.win-card h2 { color: var(--gold); }
+.win-card button { margin-top: var(--sp-3); }
+
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out); }
+.pop-enter-from { opacity: 0; }
+.pop-leave-active { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .face, .pop-enter-active { transition: none; }
+}
 
 @media (max-width: 560px) {
-  .m-grid { gap: 7px; }
-  .face.front b { font-size: 1.55rem; }
-  .face.front em { font-size: 0.6rem; }
+  .m-grid { gap: 6px; }
+  .face.front b { font-size: var(--fs-h2); }
+  .face.front em { font-size: 0.66rem; }
 }
 </style>

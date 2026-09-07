@@ -18,8 +18,10 @@ watch(() => props.activeIndex, (i) => {
   active.value = typeof i === 'number' && i >= 0 ? i : null
 })
 
+/** 顺/平/逆 三档：靛=顺、土黄=平、朱=逆。原来「逆」是硬编码 #f87171，
+    朱墨本上一点亮粉红，且六套皮肤全都一样。 */
 function colorOf(fin: number): string {
-  return fin >= 0.6 ? 'var(--teal)' : fin >= 0.3 ? 'var(--amber)' : '#f87171'
+  return fin >= 0.6 ? 'var(--teal)' : fin >= 0.3 ? 'var(--amber)' : 'var(--red)'
 }
 function pick(i: number): void {
   active.value = active.value === i ? null : i
@@ -59,6 +61,11 @@ function pick(i: number): void {
 </template>
 
 <style scoped>
+/* 大运时间轴 · v3
+   一条横线上排十步运，每步一支竖着的量筒。改掉的都是"在浅色纸上等于不存在"的那类：
+   悬停底色 rgba(255,255,255,.04)、量筒底 rgba(255,255,255,.03)、
+   量筒边框 #333、以及两端淡出的渐变横线（刻本里横线就是横线）。
+   详情条原是青色霓虹框，现在是一张压了靛边的纸签。 */
 .tl-wrap { position: relative; }
 .tl-scroll { display: flex; gap: 4px; overflow-x: auto; padding: 6px 2px 10px; scrollbar-width: thin; }
 .tl-node {
@@ -66,41 +73,56 @@ function pick(i: number): void {
   text-align: center;
   opacity: 0;
   transform: translateY(14px);
-  transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity var(--dur-med) var(--ease-out),
+    transform var(--dur-med) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding: 8px 4px;
 }
-.tl-node:hover { background: rgba(255, 255, 255, 0.04); }
-.tl-node:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
-.tl-node.sel { background: rgba(232, 196, 115, 0.08); outline: 1px solid rgba(232, 196, 115, 0.35); }
+.tl-node:hover { background: var(--panel-2); }
+.tl-node:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: -2px; }
+/* 选中＝朱框圈住的一格，不是发光块 */
+.tl-node.sel {
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  outline: var(--rule-hair) solid var(--gold);
+}
 .tl-node.on { opacity: 1; transform: none; }
-.tl-line { position: absolute; left: 0; right: 0; top: 58px; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 8%, var(--line) 92%, transparent); }
-.gz { font-family: var(--cute); font-size: 1.05rem; }
-.win { font-size: 0.66rem; color: var(--dim); margin: 3px 0 7px; }
+.tl-line { position: absolute; left: 0; right: 0; top: 58px; height: var(--rule-hair); background: var(--line); }
+.gz { font-family: var(--display); font-size: var(--fs-body); font-weight: 700; }
+.win, .fin {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-note);
+  color: var(--dim);
+}
+.win { margin: 3px 0 7px; }
+/* 亲和度量筒：墨线细边＋纸底，液面高度就是数值 */
 .dot {
   width: 14px; height: 40px;
-  border: 1px solid #333;
-  border-radius: 8px;
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
   margin: 0 auto 6px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--bar-bg);
 }
-.dot > i { display: block; width: 100%; transition: height 1s cubic-bezier(0.22, 1, 0.36, 1); }
-.fin { font-size: 0.72rem; color: var(--dim); }
+.dot > i { display: block; width: 100%; transition: height 1s var(--ease-out); }
 
 .detail {
   margin-top: 10px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(94, 234, 212, 0.06);
-  border: 1px solid rgba(94, 234, 212, 0.18);
-  font-size: 0.85rem;
-  color: var(--teal);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-head) solid var(--teal);
+  font-size: var(--fs-sub);
+  line-height: var(--lh-body);
+  color: var(--fg);
 }
-.pop-enter-active { transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.pop-leave-active { transition: all 0.15s ease; }
+.pop-enter-active { transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.pop-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
 .pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(6px); }
 </style>

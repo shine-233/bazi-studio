@@ -22,28 +22,40 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
 <template>
   <transition name="fab-pop">
-    <button v-if="show" class="to-top" title="回到顶部" aria-label="回到顶部" @click="top()">☝</button>
+    <button v-if="show" class="to-top" title="回到卷首" aria-label="回到卷首" @click="top()">
+      回到卷首
+    </button>
   </transition>
 </template>
 
 <style scoped>
-/* 常驻道长吉祥物占了右下角，回顶按钮放左下角互不打架 */
+/* 回到卷首 · v3
+   v2 是左下角一枚 ☝ 圆形浮标（22px 投影 + 过冲回弹），右下角还站着一个吉祥物。
+   v3 换成右下角一枚方形纸签：直角、细线、朱字，和全站的排字标签同族。
+   吉祥物已收回「道长图鉴」，右下角空出来了。 */
 .to-top {
   position: fixed;
-  left: 20px;
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  right: var(--sp-4);
+  bottom: calc(var(--sp-4) + env(safe-area-inset-bottom));
   z-index: 1100;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  padding: 0;
-  font-size: 1.1rem;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 0;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-left: var(--rule-head) solid var(--gold);
+  border-radius: var(--r-sm);
+  color: var(--fg);
+  font-family: var(--display);
+  font-size: var(--fs-note);
+  font-weight: 400;
+  letter-spacing: var(--ls-cap);
 }
-.fab-pop-enter-active { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.fab-pop-leave-active { transition: all 0.2s ease; }
-.fab-pop-enter-from, .fab-pop-leave-to { opacity: 0; transform: translateY(14px) scale(0.8); }
+.to-top:hover { background: var(--panel-3); color: var(--gold); }
+.fab-pop-enter-active, .fab-pop-leave-active {
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.fab-pop-enter-from, .fab-pop-leave-to { opacity: 0; transform: translateY(6px); }
 @media (max-width: 560px) {
-  .to-top { left: 10px; bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .to-top { right: var(--sp-3); bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); }
 }
 </style>

@@ -32,10 +32,17 @@ function endYear(w: string): number {
 
 const selInfo = computed(() => (sel.value === null ? null : props.stops[sel.value] ?? null))
 
+/** 顺/平/逆 三档色：原为 #5eead4 / #e8c473 / #f87171 三个硬编码霓虹值，
+    六套皮肤下这条河一直是同一种青金红。 */
 function color(fin: number): string {
-  if (fin >= 0.6) return '#5eead4'
-  if (fin >= 0.3) return '#e8c473'
-  return '#f87171'
+  if (fin >= 0.6) return 'var(--teal)'
+  if (fin >= 0.3) return 'var(--amber)'
+  return 'var(--red)'
+}
+/** 标签描边用的淡版。原来是 color(fin) + '66' 拼十六进制透明度，
+    换成 var() 之后 "var(--red)66" 是无效值，必须走 color-mix。 */
+function colorSoft(fin: number): string {
+  return `color-mix(in srgb, ${color(fin)} 45%, transparent)`
 }
 
 /** 河道中心线：柔和正弦波 */
@@ -107,18 +114,12 @@ function pick(i: number): void {
 <template>
   <div class="river-wrap">
     <svg :viewBox="`0 0 ${W} ${H}`" class="river-svg">
-      <defs>
-        <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="rgba(100,167,232,0.10)" />
-          <stop offset="0.5" stop-color="rgba(94,234,212,0.16)" />
-          <stop offset="1" stop-color="rgba(232,196,115,0.12)" />
-        </linearGradient>
-      </defs>
-      <!-- 主河道 -->
-      <path :d="riverPath" fill="none" stroke="url(#riverGrad)" stroke-width="44" stroke-linecap="round" />
-      <!-- 流动水纹 -->
-      <path :d="riverPath" fill="none" stroke="rgba(236,233,223,0.30)" stroke-width="2" stroke-dasharray="14 20" class="flow-line" />
-      <path :d="riverPath" fill="none" stroke="rgba(236,233,223,0.16)" stroke-width="1.4" stroke-dasharray="6 26" class="flow-line slow" />
+      <!-- 河道：一条淡墨宽带。原来是 蓝→青→金 三停渐变（riverGrad），
+           颜色自己在讲"越往后越好"，与实际亲和度无关。 -->
+      <path :d="riverPath" fill="none" class="channel" stroke-width="44" stroke-linecap="round" />
+      <!-- 流动水纹：墨线虚线，原为两道近白 rgba(236,233,223,…)，在竹纸上看不见 -->
+      <path :d="riverPath" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="14 20" class="flow-line" />
+      <path :d="riverPath" fill="none" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="6 26" stroke-opacity="0.6" class="flow-line slow" />
       <!-- 各段高亮描边 -->
       <path
         v-for="(s, i) in stops"
@@ -144,12 +145,12 @@ function pick(i: number): void {
         <text :x="segMid(i)[0]" :y="segMid(i)[1] - 24" text-anchor="middle" class="gz-label" :class="{ on: sel === i }">{{ s.gz }}</text>
         <text :x="segMid(i)[0]" :y="segMid(i)[1] + 30" text-anchor="middle" class="yr-label">{{ s.window }}</text>
       </g>
-      <!-- 小船：外层定位，内层浮动 -->
+      <!-- 小船：外层定位，内层浮动。船身与桅是墨，帆是朱——朱色只落在"今年"这一处 -->
       <g :transform="`translate(${boatPos[0]},${boatPos[1]})`">
         <g class="boat">
-          <path d="M -11 2 Q 0 9 11 2 Q 0 6 -11 2 Z" fill="#ffe3a8" opacity="0.95" />
-          <line x1="0" y1="2" x2="0" y2="-11" stroke="#e8c473" stroke-width="1.6" />
-          <path d="M 0 -11 L 7 -2 L 0 -2 Z" fill="#f0a6ca" opacity="0.9" />
+          <path d="M -11 2 Q 0 9 11 2 Q 0 6 -11 2 Z" fill="var(--fg)" />
+          <line x1="0" y1="2" x2="0" y2="-11" stroke="var(--fg)" stroke-width="1.6" />
+          <path d="M 0 -11 L 7 -2 L 0 -2 Z" fill="var(--gold)" />
         </g>
       </g>
     </svg>
@@ -158,7 +159,7 @@ function pick(i: number): void {
       <div v-if="selInfo" :key="sel!" class="detail card">
         <span class="tag gold">{{ selInfo.gz }} 大运</span>
         <span class="tag teal">{{ selInfo.window }}</span>
-        <span class="tag" :style="{ color: color(selInfo.fin), borderColor: color(selInfo.fin) + '66' }">亲和度 {{ selInfo.fin.toFixed(2) }}</span>
+        <span class="tag" :style="{ color: color(selInfo.fin), borderColor: colorSoft(selInfo.fin) }">亲和度 {{ selInfo.fin.toFixed(2) }}</span>
         <p class="sub d-text">
           {{ selInfo.fin >= 0.6 ? '顺水行舟——这十年风助火势，想做的事趁势铺开，别犹豫。' : selInfo.fin >= 0.3 ? '水面平稳——不冲不碍的十年，稳扎稳打，适合修内功、还旧账。' : '逆流滩涂——这十年走得费力，宜守不宜攻，把身体和现金流看紧。' }}
         </p>
@@ -169,31 +170,40 @@ function pick(i: number): void {
 </template>
 
 <style scoped>
-.river-wrap { display: flex; flex-direction: column; gap: 8px; }
+/* 命运长河 · v3
+   河还是河，水纹还在流，船还在今年那一格上浮着。换掉的是"发光的水"：
+   三停渐变河道、两道近白水纹、节点 6px 金色 drop-shadow、船的 8px 光晕、
+   以及粉色的帆。现在河是淡墨宽带、水纹是墨虚线、帆是全图唯一一抹朱。 */
+.river-wrap { display: flex; flex-direction: column; gap: var(--sp-2); }
 .river-svg { width: 100%; height: auto; }
+.channel { stroke: var(--bar-bg); }
 
 .flow-line { animation: flowmove 2.6s linear infinite; }
 .flow-line.slow { animation-duration: 4.2s; }
 @keyframes flowmove { to { stroke-dashoffset: -68; } }
 
-.seg-line { cursor: pointer; transition: stroke-opacity 0.25s ease, stroke-width 0.25s ease; }
+.seg-line { cursor: pointer; transition: stroke-opacity var(--dur-fast) var(--ease-out), stroke-width var(--dur-fast) var(--ease-out); }
 .node-g { cursor: pointer; }
-.node-dot { filter: drop-shadow(0 0 6px rgba(232,196,115,0.55)); transition: r 0.2s ease; }
-.gz-label { font-family: var(--cute); font-size: 19px; fill: #ece9df; transition: fill 0.25s ease; }
-.gz-label.on { fill: var(--gold-bright); }
-.yr-label { font-size: 12px; fill: #8b93a7; }
+.node-dot { transition: r var(--dur-fast) var(--ease-out); }
+.gz-label { font-family: var(--display); font-size: 19px; font-weight: 700; fill: var(--fg); transition: fill var(--dur-fast) var(--ease-out); }
+.gz-label.on { fill: var(--gold); }
+.yr-label { font-size: 12px; fill: var(--dim); font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-.boat { animation: bob-boat 2.4s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255,227,168,0.65)); }
+.boat { animation: bob-boat 2.4s ease-in-out infinite; }
 @keyframes bob-boat {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
   50% { transform: translateY(-3px) rotate(2deg); }
 }
 
-.detail { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.d-text { flex-basis: 100%; margin-top: 4px; line-height: 1.9; }
-.hint { text-align: center; letter-spacing: 0.18em; padding-left: 0.18em; }
+.detail { padding: var(--sp-3) var(--sp-4); display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.d-text { flex-basis: 100%; margin-top: 4px; line-height: var(--lh-loose); }
+.hint { text-align: center; letter-spacing: var(--ls-cap); padding-left: 0.18em; }
 
-.popr-enter-active { transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+.popr-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
 .popr-enter-from { opacity: 0; transform: translateY(8px); }
 .popr-leave-active { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-line, .boat { animation: none; }
+}
 </style>

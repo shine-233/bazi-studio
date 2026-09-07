@@ -1,4 +1,5 @@
-import { Element, SHENSHA_MEANING, SHENG, WOKE, YIN } from './constants'
+import { SHENSHA_MEANING, SHENG, WOKE, YIN } from './constants'
+import type { Element } from './constants'
 import { shiShen, ChartResult } from './engine'
 
 /** 由评分结果离线生成白话解读（确定性文本拼装，无任何网络调用）。

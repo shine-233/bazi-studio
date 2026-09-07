@@ -103,23 +103,21 @@ function toggleWedge(i: number): void {
     <path
       v-for="(_, i) in items" :key="'w' + i"
       :d="wedgePath(i)"
-      fill="rgba(232,196,115,0.10)"
       :fill-opacity="hover === i ? 1 : 0"
       class="wedge"
       @mouseenter="onWedge(i)"
       @mouseleave="hover = null"
       @click="toggleWedge(i)"
     />
-    <polygon v-for="(ring, i) in rings" :key="i" :points="ring.pts" fill="none" stroke="#262d40" stroke-width="1" pointer-events="none" />
-    <line v-for="(sp, i) in spokes" :key="'l' + i" :x1="CX" :y1="CY" :x2="sp[0]" :y2="sp[1]" stroke="#262d40" stroke-width="1" pointer-events="none" />
-    <polygon :points="dataPoly" fill="rgba(232,196,115,0.22)" stroke="#e8c473" stroke-width="2" pointer-events="none" />
+    <polygon v-for="(ring, i) in rings" :key="i" :points="ring.pts" class="grid" pointer-events="none" />
+    <line v-for="(sp, i) in spokes" :key="'l' + i" :x1="CX" :y1="CY" :x2="sp[0]" :y2="sp[1]" class="grid" pointer-events="none" />
+    <polygon :points="dataPoly" class="poly" pointer-events="none" />
     <circle
       v-for="(it, i) in items" :key="'d' + i"
       :cx="pt(i, ratioOf(it))[0]"
       :cy="pt(i, ratioOf(it))[1]"
       :r="hover === i ? 5.5 : 3.5"
-      :fill="hover === i ? '#5eead4' : '#ffe3a8'"
-      class="dot"
+      class="dot" :class="{ hot: hover === i }"
       pointer-events="none"
     />
     <text
@@ -133,7 +131,7 @@ function toggleWedge(i: number): void {
       {{ lb.name }} <tspan class="val">{{ lb.score }}</tspan>
     </text>
     <g v-if="hover !== null" pointer-events="none">
-      <rect :x="CX - 66" y="6" width="132" height="42" rx="9" class="tip-box" />
+      <rect :x="CX - 66" y="6" width="132" height="42" rx="2" class="tip-box" />
       <text :x="CX" y="23" text-anchor="middle" class="tip-name">{{ items[hover]!.name }} 得分</text>
       <text :x="CX" y="41" text-anchor="middle" class="tip-val">
         {{ items[hover]!.score.toFixed(1) }} / {{ items[hover]!.max }} · {{ labels[hover]!.pct }}%
@@ -143,13 +141,26 @@ function toggleWedge(i: number): void {
 </template>
 
 <style scoped>
+/* 七维雷达 · v3
+   原来所有颜色都写死在 SVG 属性里：网格 #262d40、数据面 #e8c473、
+   数据点 #ffe3a8/#5eead4、提示框 rgba(11,13,18,.88)。
+   结果是六套皮肤下雷达图长得一模一样——竹纸上一张深蓝格子加一块近黑提示框。
+   现在全部走令牌，网格是墨线、数据面是朱、提示框是纸。 */
 .radar { max-width: 100%; }
-.lbl { font-size: 12px; fill: var(--dim); cursor: pointer; transition: fill 0.2s ease; }
-.lbl.hot { fill: var(--gold-bright); }
-.val { fill: var(--gold-bright); font-weight: bold; }
-.wedge { transition: fill-opacity 0.22s ease; }
-.dot { transition: r 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), fill 0.22s ease; filter: drop-shadow(0 0 4px rgba(255, 227, 168, 0.6)); }
-.tip-box { fill: rgba(11, 13, 18, 0.88); stroke: rgba(232, 196, 115, 0.45); }
+.grid { fill: none; stroke: var(--line); stroke-width: var(--rule-hair); }
+.poly {
+  fill: color-mix(in srgb, var(--gold) 16%, transparent);
+  stroke: var(--gold);
+  stroke-width: var(--rule-mid);
+}
+.wedge { fill: color-mix(in srgb, var(--gold) 9%, transparent); transition: fill-opacity var(--dur-fast) var(--ease-out); }
+.dot { fill: var(--gold); transition: r var(--dur-fast) var(--ease-out), fill var(--dur-fast) var(--ease-out); }
+.dot.hot { fill: var(--teal); }
+.lbl { font-size: 12px; fill: var(--dim); cursor: pointer; transition: fill var(--dur-fast) var(--ease-out); }
+.lbl.hot { fill: var(--gold); }
+.val { fill: var(--fg); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* 提示框＝夹在图上的一张纸签 */
+.tip-box { fill: var(--panel); stroke: var(--gold); stroke-width: var(--rule-hair); }
 .tip-name { font-size: 12px; fill: var(--dim); }
-.tip-val { font-size: 13px; fill: var(--gold-bright); font-weight: bold; }
+.tip-val { font-size: 13px; fill: var(--gold); font-family: var(--mono); font-variant-numeric: tabular-nums; }
 </style>

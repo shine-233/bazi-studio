@@ -221,44 +221,51 @@ const ysVerdict = computed(() => {
         <div class="head-row">
           <span class="tag gold">{{ pan.yangDun ? '阳遁' : '阴遁' }}{{ pan.ju }}局</span>
           <span class="tag">{{ pan.yuan }}</span>
-          <span class="tag teal">节气 · {{ pan.jieqi }}</span>
+          <span class="tag">节气 · {{ pan.jieqi }}</span>
           <span class="tag">符头 {{ pan.fuTou }}</span>
         </div>
-        <p class="sub" style="margin-top: 8px">
+        <p class="sub head-note">
           今日 {{ pan.dayGZ }} · 此时 {{ pan.timeGZ }} · 旬空 <b>{{ pan.kong }}</b> · 驿马在 <b>{{ pan.ma }}</b>
         </p>
       </SectionCard>
 
       <SectionCard title="地盘九宫 · 三奇六仪" :delay="120">
-        <h2>地盘九宫 · 三奇六仪</h2>
         <div class="palaces">
-          <div v-for="(row, ri) in GRID" :key="row.join()" class="prow">
+          <div v-for="row in GRID" :key="row.join()" class="prow">
             <div
-              v-for="(n, ci) in row" :key="n"
+              v-for="n in row" :key="n"
               class="pcell" :class="{ on: selPal === n }"
-              :style="{ '--pi': ri * 3 + ci }"
               role="button" tabindex="0"
               @click="pickPal(n)"
               @keydown.enter.prevent="pickPal(n)"
               @keydown.space.prevent="pickPal(n)"
             >
               <span class="no">{{ n }}</span>
-              <span class="shen" :class="{ zf: pan.tian[n]?.shen === '值符' }">{{ pan.tian[n]?.shen }}</span>
+              <span class="shen" :class="{ zf: pan.tian[n]?.shen === '值符' }">{{ pan.tian[n]?.shen ?? '—' }}</span>
               <span class="yi">{{ pan.diPan[n] || '中五' }}</span>
-              <span class="xm"><b>{{ pan.tian[n]?.xing }}</b>{{ pan.tian[n]?.men }}</span>
+              <!-- 中五宫不布星门，这一格原来是空的，只剩一个孤零零的仪字 -->
+              <span class="xm">
+                <template v-if="pan.tian[n]"><b>{{ pan.tian[n]?.xing }}</b>{{ pan.tian[n]?.men }}</template>
+                <template v-else>寄坤二</template>
+              </span>
             </div>
           </div>
         </div>
         <transition name="pop">
           <p v-if="selPal !== null" class="pal-detail">
             <b>{{ PALACE_TIP[selPal ?? 5] }}</b>
-            地盘{{ pan.diPan[selPal ?? 5] || '寄二' }} · 天盘{{ pan.tian[selPal ?? 5]?.xing }}{{ pan.tian[selPal ?? 5]?.men }} ·
-            八神{{ pan.tian[selPal ?? 5]?.shen }}。
+            地盘{{ pan.diPan[selPal ?? 5] || '寄二' }} ·
+            <!-- 中五宫无星无门无神：原来这三个字段一起落空，读出来是「天盘 · 八神。」 -->
+            <template v-if="pan.tian[selPal ?? 5]">
+              天盘{{ pan.tian[selPal ?? 5]?.xing }}{{ pan.tian[selPal ?? 5]?.men }} ·
+              八神{{ pan.tian[selPal ?? 5]?.shen }}。
+            </template>
+            <template v-else>中五宫不布星门八神，一概寄坤二宫看。</template>
             {{ pan.geju.some((gj) => gjHits(gj, selPal)) ? '此宫带破格，宜静不宜动。' : '此宫无破格。' }}
             再点一次收起。
           </p>
         </transition>
-        <p class="note" style="margin-top: 10px">
+        <p class="note pal-note">
           {{ pan.yangDun ? '阳遁顺布六仪，阴遁逆布' : '' }}戊己庚辛壬癸为六仪，乙丙丁为三奇；
           中五宫寄坤二宫。
         </p>
@@ -267,14 +274,14 @@ const ysVerdict = computed(() => {
       <SectionCard title="格局提示" :delay="180">
         <p v-for="(gj, gi) in pan.geju" :key="gi" class="note gj-line">{{ gj }}</p>
         <p v-if="!pan.geju.length" class="note">未见伏吟、反吟、击刑、门迫，盘面平和。</p>
-        <div style="margin-top: 14px">
-          <h2 style="margin-bottom: 6px">用神细断</h2>
-          <select v-model="yscat" style="max-width: 200px" @change="sfx.blip()">
+        <div class="ys-block">
+          <h3 class="ys-h">用神细断</h3>
+          <select v-model="yscat" class="ys-sel" @change="sfx.blip()">
             <option v-for="(_, k) in YS" :key="k" :value="k">{{ k }}</option>
           </select>
-          <p class="sub" style="margin-top: 10px">{{ ysVerdict }}</p>
+          <p class="sub ys-verdict">{{ ysVerdict }}</p>
         </div>
-        <p class="note" style="margin-top: 8px">
+        <p class="note ys-foot">
           值符星：{{ pan.zhiFuXing }} · 值使门：{{ pan.zhiShiMen }}。格局仅列最显性的四类，
           三奇得使、玉女守门等吉格需结合用神宫细断。
         </p>
@@ -284,48 +291,74 @@ const ysVerdict = computed(() => {
 </template>
 
 <style scoped>
-.head-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.palaces { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-width: 420px; }
-.prow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* 奇门遁甲 · v3「朱墨刻本」
+   v2 九宫是九张 11px 圆角的渐变卡，按 --pi 逐格 cell-in 弹出
+   （scale(0.8) rotate(-3deg) 起手，cubic-bezier(0.34,1.56,0.64,1) 回弹），
+   悬停上抬 3px、选中挂 0 6px 18px 的金色投影，宫内三奇六仪还带
+   text-shadow 0 0 14px 的光晕；八神一律靛色，与朱字抢注意力。
+   v3：九宫＝刻本上的九格，格线 1px、选中改 3px 顶线加一圈朱框；
+   六仪＝朱字（这一宫的眼），八神与星门退成墨字，值符单独转朱。 */
+.head-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.head-note { margin-top: var(--sp-2); }
+
+.palaces { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-3); max-width: 420px; }
+.prow { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+/* 一宫＝一格。原来是 160deg 渐变面 + cell-in 逐格回弹 + 悬停上抬 */
 .pcell {
   position: relative;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  padding: 16px 10px 14px;
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  padding: var(--sp-4) var(--sp-2) var(--sp-3);
   text-align: center;
-  background: linear-gradient(160deg, var(--card-2), transparent);
+  background: var(--panel-2);
   cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  animation: cell-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: calc((var(--pi, 0)) * 70ms + 120ms);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
-@keyframes cell-in {
-  from { opacity: 0; transform: scale(0.8) rotate(-3deg); }
-  to { opacity: 1; transform: none; }
-}
-.pcell:hover { transform: translateY(-3px); border-color: rgba(var(--acc-rgb), 0.45); }
-.pcell:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.pcell:hover { border-color: var(--gold); background: var(--panel-3); }
+.pcell:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; }
+/* 选中＝这一格被朱笔圈出来：顶线加粗 + 一圈朱框，不用投影 */
 .pcell.on {
   border-color: var(--gold);
-  box-shadow: 0 0 0 1.5px var(--gold), 0 6px 18px rgba(232, 196, 115, 0.18);
+  border-top: var(--rule-head) solid var(--gold);
+  outline: var(--rule-hair) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
 }
+
+/* 宫位细读＝夹在盘下的一条朱批 */
 .pal-detail {
-  margin-top: 12px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  border: 1.5px dashed rgba(var(--acc-rgb), 0.4);
-  background: rgba(var(--acc-rgb), 0.05);
-  line-height: 2;
-  font-size: 0.86rem;
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) dashed color-mix(in srgb, var(--gold) 45%, var(--line));
+  background: color-mix(in srgb, var(--gold) 5%, var(--panel));
+  line-height: var(--lh-loose);
+  font-size: var(--fs-sub);
 }
-.pal-detail b { color: var(--gold-bright); font-family: var(--cute); margin-right: 8px; }
-.pop-enter-active { transition: all 0.32s cubic-bezier(0.34, 1.4, 0.64, 1); }
-.pop-enter-from { opacity: 0; transform: translateY(8px); }
+.pal-detail b { color: var(--gold); font-family: var(--display); margin-right: var(--sp-2); }
+.pal-note { margin-top: var(--sp-3); }
+
+/* 原来是 transition: all 0.32s cubic-bezier(0.34,1.4,0.64,1) 的回弹 */
+.pop-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.pop-enter-from { opacity: 0; transform: translateY(6px); }
 .pop-leave-active { display: none; }
-.no { position: absolute; top: 5px; left: 9px; font-size: 0.62rem; color: var(--dim); }
-.yi { font-family: var(--cute); font-size: 1.55rem; color: var(--gold-bright); text-shadow: 0 0 14px rgba(var(--acc-rgb), 0.35); }
-.shen { display: block; font-size: 0.62rem; color: var(--teal); margin-bottom: 2px; }
-.shen.zf { color: var(--gold-bright); font-family: var(--cute); }
-.xm { display: block; margin-top: 3px; font-size: 0.72rem; color: var(--fg); }
-.xm b { color: var(--gold-bright); margin-right: 4px; font-weight: normal; }
+
+.no { position: absolute; top: 4px; left: 7px; font-size: var(--fs-note); color: var(--dim); font-family: var(--mono); }
+/* 三奇六仪＝这一宫的眼，走朱字。原来还挂 0 0 14px 的光晕 */
+.yi { font-family: var(--display); font-size: var(--fs-glyph); color: var(--gold); line-height: var(--lh-tight); }
+/* 八神原来一律靛色，和朱字抢眼；退成墨字，只有值符转朱 */
+.shen { display: block; font-size: var(--fs-note); color: var(--dim); margin-bottom: 2px; }
+.shen.zf { color: var(--gold); font-family: var(--display); }
+.xm { display: block; margin-top: 3px; font-size: var(--fs-note); color: var(--fg); }
+.xm b { color: var(--gold); margin-right: 4px; font-weight: 400; }
+
+.gj-line { line-height: var(--lh-loose); }
+.ys-block { margin-top: var(--sp-4); }
+.ys-h { margin-bottom: var(--sp-2); }
+.ys-sel { max-width: 200px; }
+.ys-verdict { margin-top: var(--sp-3); line-height: var(--lh-loose); }
+.ys-foot { margin-top: var(--sp-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pcell, .pop-enter-active { transition: none; }
+}
 </style>

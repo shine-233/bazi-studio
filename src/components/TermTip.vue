@@ -79,58 +79,76 @@ function onPointDown(e: PointerEvent): void {
 </template>
 
 <style scoped>
+/* 术语浮注 · v3「朱墨刻本」
+   v2 的账：词是 var(--gold-bright)（v3 已无此 token）加一道 rgba(232,196,115,0.55)
+   虚线，悬停炸 text-shadow 0 0 12px；聚焦是 2px 霓虹青 outline 加 3px 圆角；
+   气泡是 160deg 的 #20263a→#161a28 深色渐变（六套皮肤全被压成 v2 夜色）、12px 圆角、
+   rgba(232,196,115,0.45) 边、外挂 0 14px 34px rgba(0,0,0,0.5)；门类标是 999px 胶囊压
+   rgba(94,234,212,0.35) 霓虹边；弹入 transition: all 0.28s cubic-bezier(0.34,1.56,0.64,1)
+   带 translateY(6px) scale(0.94)；字号行距一路写死 rem/px。
+   v3：词＝朱字加一道朱色圈点线（与古籍阅读器里的术语同一种记法）；气泡＝一张
+   贴上去的批注纸，素纸底、细墨边，朝着词的那一边压一道朱线，箭头与那道线连成
+   一笔——不靠投影浮起来，靠不透明的纸与边界站住。 */
 .term-wrap { position: relative; display: inline-block; }
 .term {
-  color: var(--gold-bright);
-  border-bottom: 1px dashed rgba(232, 196, 115, 0.55);
+  color: var(--gold);
+  border-bottom: var(--rule-hair) dotted currentColor;
   cursor: help;
-  transition: color 0.2s ease, text-shadow 0.2s ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
-.term:hover { text-shadow: 0 0 12px rgba(232, 196, 115, 0.6); }
-.term:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 3px; }
+.term:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.term:focus-visible { outline: var(--rule-mid) solid var(--gold); outline-offset: 2px; border-radius: var(--r-sm); }
 
 .tip {
   position: absolute;
-  left: 50%; bottom: calc(100% + 9px);
+  left: 50%; bottom: calc(100% + var(--sp-2));
   transform: translateX(-50%);
   width: 264px;
-  background: linear-gradient(160deg, #20263a, #161a28);
-  border: 1px solid rgba(232, 196, 115, 0.45);
-  border-radius: 12px;
-  padding: 11px 14px 9px;
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  border-bottom: var(--rule-head) solid var(--gold);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-3);
   /* 高于顶栏(900)、低于彩蛋层(2600)，悬浮词不再被顶栏盖住 */
   z-index: 1200;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
   display: block;
 }
+/* 箭头＝那道朱线伸出来的一个尖，指着被注的词 */
 .tip::after {
   content: '';
   position: absolute;
   left: 50%; top: 100%;
   transform: translateX(-50%);
   border: 7px solid transparent;
-  border-top-color: rgba(232, 196, 115, 0.45);
+  border-top-color: var(--gold);
 }
+/* 门类＝右上角一枚小方章；原来是 999px 胶囊压霓虹青边 */
 .tip .cat {
   position: absolute;
-  right: 10px; top: 10px;
+  right: var(--sp-2); top: var(--sp-2);
   font-style: normal;
-  font-size: 0.6rem;
+  font-size: var(--fs-note);
   color: var(--teal);
-  border: 1px solid rgba(94, 234, 212, 0.35);
-  border-radius: 999px;
-  padding: 0 6px;
+  border: var(--rule-hair) solid var(--teal);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-1);
 }
-.t-name { display: block; font-family: var(--cute); color: var(--gold-bright); font-size: 0.95rem; margin-bottom: 5px; }
-.tip p { font-size: 0.78rem; line-height: 1.95; color: var(--fg); }
-.src { display: block; text-align: right; font-size: 0.66rem; color: var(--dim); margin-top: 4px; }
+.t-name { display: block; font-family: var(--display); color: var(--gold); font-size: var(--fs-body); margin-bottom: var(--sp-1); }
+.tip p { font-size: var(--fs-note); line-height: var(--lh-loose); color: var(--fg); }
+.src { display: block; text-align: right; font-size: var(--fs-note); color: var(--dim); margin-top: var(--sp-1); }
 
 @media (max-width: 720px) {
   .tip { width: 224px; }
 }
 
-.term-pop-enter-active { transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.term-pop-enter-from { transform: translateX(-50%) translateY(6px) scale(0.94); }
-.term-pop-leave-active { transition: all 0.15s ease; }
+/* 弹入只淡进：transform 得留着 translateX(-50%)（那是定位不是动效），
+   所以过渡里只写 opacity，不写 all */
+.term-pop-enter-active,
+.term-pop-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
+.term-pop-enter-from,
 .term-pop-leave-to { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .term, .term-pop-enter-active, .term-pop-leave-active { transition: none; }
+}
 </style>

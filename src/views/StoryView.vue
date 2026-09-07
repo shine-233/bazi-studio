@@ -3,6 +3,12 @@
  * 易道长卷 —— 滚动叙事线
  * 六幕：无极 → 太极 → 两仪 → 五行 → 八卦 → 六十四卦。
  * 滚动只改数字（progress），画面在 rAF 里读取；文字面板按进度窗口淡入淡出。
+ *
+ * v3「朱墨刻本」：场里原来是一片发光塑料——500 颗 #e8c473 的金星尘、#e8c473 金盘
+ * 压 #10131c 黑鱼的太极、两颗 AdditiveBlending 的径向渐变光球（#ffe3a8/#7fa8e8）、
+ * 五颗硬编码五行色光球（#7bc47f/#ef7d57/#c9a15f/#d8dde6/#64a7e8）、#ffe3a8 的卦符、
+ * 0xe8c473 的六十四格。现在全部改成印在纸上的东西：纸与墨的太极、纸底细边的圆片、
+ * 朱的卦符与格子，色一律从主题 token 现取，换皮时 REPAINT 重跑一遍。
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -11,6 +17,24 @@ import { FrameGate, dprCap } from '../lib/perf'
 import { sfx } from '../lib/sfx'
 
 const router = useRouter()
+
+/** 每处用了主题色的地方都往这里塞一个重上色闭包，换皮时统一重跑 */
+const REPAINT: Array<() => void> = []
+let themeWatcher: MutationObserver | null = null
+
+/** three.js 与 canvas 都读不到 CSS 变量，只能现从根元素上抄 */
+function css(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+const cssColor = (name: string, fallback: string): THREE.Color => new THREE.Color(css(name, fallback))
+/** 贴图里写字：先落一个稳的字体栈兜底，再试主题的 --display；后者不合法则被忽略 */
+function setFont(g: CanvasRenderingContext2D, px: number): void {
+  g.font = `${px}px "Noto Serif SC", serif`
+  g.font = `${px}px ${css('--display', '"Noto Serif SC", serif')}`
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+}
 
 const CHAPTERS = [
   { key: 'wuji', title: '无极', sub: '开始之前', text: '什么都没有。连「没有」这两个字，都还没有。' },
@@ -70,55 +94,86 @@ let disposed = false
 let gate: FrameGate | null = null
 let raf = 0
 
+/** 太极盘贴图：一半留纸一半上墨，阴中之阳点用朱，外圈一道墨边收住 */
+function drawTaiji(c: HTMLCanvasElement): void {
+  const g = c.getContext('2d')!
+  const s = c.width
+  const pg = css('--inset', '#fbfbf8')
+  const fg = css('--fg', '#191a18')
+  const gd = css('--gold', '#b8362b')
+  const cx = s / 2
+  const r = s / 2 - 10
+  g.clearRect(0, 0, s, s)
+  g.fillStyle = pg
+  g.beginPath(); g.arc(cx, cx, r, Math.PI / 2, Math.PI * 1.5); g.fill()
+  g.fillStyle = fg
+  g.beginPath(); g.arc(cx, cx, r, Math.PI * 1.5, Math.PI / 2); g.fill()
+  g.fillStyle = pg
+  g.beginPath(); g.arc(cx, cx - r / 2, r / 2, 0, Math.PI * 2); g.fill()
+  g.fillStyle = fg
+  g.beginPath(); g.arc(cx, cx + r / 2, r / 2, 0, Math.PI * 2); g.fill()
+  g.fillStyle = gd
+  g.beginPath(); g.arc(cx, cx - r / 2, r / 15, 0, Math.PI * 2); g.fill()
+  g.fillStyle = fg
+  g.beginPath(); g.arc(cx, cx + r / 2, r / 15, 0, Math.PI * 2); g.fill()
+  g.strokeStyle = fg
+  g.lineWidth = 5
+  g.beginPath(); g.arc(cx, cx, r, 0, Math.PI * 2); g.stroke()
+}
+
 function taijiTexture(): THREE.Texture {
-  const s = 512
   const cv = document.createElement('canvas')
-  cv.width = cv.height = s
-  const ctx = cv.getContext('2d')!
-  ctx.clearRect(0, 0, s, s)
-  // 外圆
-  ctx.fillStyle = '#e8c473'
-  ctx.beginPath()
-  ctx.arc(s / 2, s / 2, s / 2 - 8, 0, Math.PI * 2)
-  ctx.fill()
-  // 两鱼
-  ctx.fillStyle = '#10131c'
-  ctx.beginPath()
-  ctx.arc(s / 2, s / 2, s / 2 - 8, -Math.PI / 2, Math.PI / 2)
-  ctx.fill()
-  ctx.fillStyle = '#e8c473'
-  ctx.beginPath()
-  ctx.arc(s / 2, s / 4, s / 4 - 4, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#10131c'
-  ctx.beginPath()
-  ctx.arc(s / 2, (3 * s) / 4, s / 4 - 4, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#10131c'
-  ctx.beginPath()
-  ctx.arc(s / 2, s / 4, s / 14, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#e8c473'
-  ctx.beginPath()
-  ctx.arc(s / 2, (3 * s) / 4, s / 14, 0, Math.PI * 2)
-  ctx.fill()
+  cv.width = cv.height = 512
+  drawTaiji(cv)
   const tex = new THREE.CanvasTexture(cv)
   tex.anisotropy = 4
+  REPAINT.push(() => { drawTaiji(cv); tex.needsUpdate = true })
   return tex
 }
 
-function trigramTexture(sym: string): THREE.Texture {
-  const s = 128
+/** 一枚印上去的圆片：纸底或墨底，外一道细边，中间压一个字 */
+function drawDisc(c: HTMLCanvasElement, fillV: string, lineV: string, glyph: string, glyphV: string): void {
+  const g = c.getContext('2d')!
+  const s = c.width
+  const r = s / 2 - 10
+  g.clearRect(0, 0, s, s)
+  g.fillStyle = css(fillV, '#fbfbf8')
+  g.beginPath(); g.arc(s / 2, s / 2, r, 0, Math.PI * 2); g.fill()
+  g.strokeStyle = css(lineV, '#191a18')
+  g.lineWidth = 6
+  g.beginPath(); g.arc(s / 2, s / 2, r, 0, Math.PI * 2); g.stroke()
+  setFont(g, Math.round(s * 0.44))
+  g.fillStyle = css(glyphV, '#191a18')
+  g.fillText(glyph, s / 2, s / 2 + s * 0.02)
+}
+
+function discTexture(fillV: string, lineV: string, glyph: string, glyphV: string): THREE.Texture {
   const cv = document.createElement('canvas')
-  cv.width = cv.height = s
-  const ctx = cv.getContext('2d')!
-  ctx.clearRect(0, 0, s, s)
-  ctx.font = '84px "Noto Serif SC", serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#ffe3a8'
-  ctx.fillText(sym, s / 2, s / 2 + 4)
-  return new THREE.CanvasTexture(cv)
+  cv.width = cv.height = 256
+  drawDisc(cv, fillV, lineV, glyph, glyphV)
+  const tex = new THREE.CanvasTexture(cv)
+  tex.anisotropy = 4
+  REPAINT.push(() => { drawDisc(cv, fillV, lineV, glyph, glyphV); tex.needsUpdate = true })
+  return tex
+}
+
+/** 卦符贴图：一个朱印上去的三爻符 */
+function drawTrigram(c: HTMLCanvasElement, sym: string): void {
+  const g = c.getContext('2d')!
+  const s = c.width
+  g.clearRect(0, 0, s, s)
+  setFont(g, 84)
+  g.fillStyle = css('--gold', '#b8362b')
+  g.fillText(sym, s / 2, s / 2 + 4)
+}
+
+function trigramTexture(sym: string): THREE.Texture {
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = 128
+  drawTrigram(cv, sym)
+  const tex = new THREE.CanvasTexture(cv)
+  REPAINT.push(() => { drawTrigram(cv, sym); tex.needsUpdate = true })
+  return tex
 }
 
 onMounted(() => {
@@ -139,18 +194,20 @@ onMounted(() => {
   const camera = new THREE.PerspectiveCamera(45, host.clientWidth / host.clientHeight, 0.1, 100)
   camera.position.set(0, 0, 11)
 
-  // 星尘背景
-  const starGeo = new THREE.BufferGeometry()
-  const starN = 500
-  const pos = new Float32Array(starN * 3)
-  for (let i = 0; i < starN; i++) {
+  // 无极：纸上还没落字，只有纸自己的一点纤维。原来是 500 颗 #e8c473 的金星尘
+  const dustGeo = new THREE.BufferGeometry()
+  const dustN = 500
+  const pos = new Float32Array(dustN * 3)
+  for (let i = 0; i < dustN; i++) {
     pos[i * 3] = (Math.random() - 0.5) * 40
     pos[i * 3 + 1] = (Math.random() - 0.5) * 24
     pos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 4
   }
-  starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe8c473, size: 0.05, transparent: true, opacity: 0.5 }))
-  scene.add(stars)
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  const dustMat = new THREE.PointsMaterial({ color: cssColor('--line', '#c6c8bf'), size: 0.045, transparent: true, opacity: 0.5 })
+  REPAINT.push(() => dustMat.color.copy(cssColor('--line', '#c6c8bf')))
+  const dust = new THREE.Points(dustGeo, dustMat)
+  scene.add(dust)
 
   // 太极盘
   const taiji = new THREE.Mesh(
@@ -159,30 +216,23 @@ onMounted(() => {
   )
   scene.add(taiji)
 
-  // 两仪双珠
-  const orbTex = (hex: string): THREE.Texture => {
-    const s = 128
-    const cv = document.createElement('canvas')
-    cv.width = cv.height = s
-    const ctx = cv.getContext('2d')!
-    const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2)
-    g.addColorStop(0, hex)
-    g.addColorStop(0.4, hex + '99')
-    g.addColorStop(1, '#00000000')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, s, s)
-    return new THREE.CanvasTexture(cv)
-  }
-  const yangOrb = new THREE.Sprite(new THREE.SpriteMaterial({ map: orbTex('#ffe3a8'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
-  const yinOrb = new THREE.Sprite(new THREE.SpriteMaterial({ map: orbTex('#7fa8e8'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
+  // 两仪：阳是纸片压墨字，阴是墨片压纸字。原来是两颗 additive 混合的渐变光球
+  const yangOrb = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTexture('--inset', '--fg', '阳', '--fg'), transparent: true, opacity: 0, depthWrite: false }))
+  const yinOrb = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTexture('--fg', '--fg', '阴', '--inset'), transparent: true, opacity: 0, depthWrite: false }))
   yangOrb.scale.setScalar(2.6)
   yinOrb.scale.setScalar(2.6)
   scene.add(yangOrb, yinOrb)
 
-  // 五行五珠
-  const WX_COLORS = ['#7bc47f', '#ef7d57', '#c9a15f', '#d8dde6', '#64a7e8']
-  const wxOrbs = WX_COLORS.map((hex) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: orbTex(hex), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }))
+  // 五行五片：纸底，边与字取该行的主题色（五行的色是有信息量的一路，但得从 token 来）
+  const WX = [
+    { glyph: '木', v: '--wood' },
+    { glyph: '火', v: '--fire' },
+    { glyph: '土', v: '--earth' },
+    { glyph: '金', v: '--metal' },
+    { glyph: '水', v: '--water' },
+  ]
+  const wxOrbs = WX.map(({ glyph, v }) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: discTexture('--inset', v, glyph, v), transparent: true, opacity: 0, depthWrite: false }))
     sp.scale.setScalar(1.9)
     scene.add(sp)
     return sp
@@ -199,9 +249,10 @@ onMounted(() => {
     return m
   })
 
-  // 六十四卦点阵（8×8）
+  // 六十四卦点阵（8×8），一格一枚朱印
   const gridGeo = new THREE.BoxGeometry(0.22, 0.22, 0.05)
-  const gridMat = new THREE.MeshBasicMaterial({ color: 0xe8c473, transparent: true, opacity: 0 })
+  const gridMat = new THREE.MeshBasicMaterial({ color: cssColor('--gold', '#b8362b'), transparent: true, opacity: 0 })
+  REPAINT.push(() => gridMat.color.copy(cssColor('--gold', '#b8362b')))
   const grid = new THREE.InstancedMesh(gridGeo, gridMat, 64)
   const dummy = new THREE.Object3D()
   scene.add(grid)
@@ -247,9 +298,9 @@ onMounted(() => {
     const t = clock.getElapsedTime()
     const p = progress.value
 
-    // 1 无极：一点微光
+    // 1 无极：纸纤维浮起来一点
     const wu = smooth01(chapterAlpha(0))
-    ;(stars.material as THREE.PointsMaterial).opacity = 0.15 + wu * 0.35
+    ;(dust.material as THREE.PointsMaterial).opacity = 0.15 + wu * 0.35
 
     // 2 太极
     const tj = smooth01(chapterAlpha(1))
@@ -298,7 +349,7 @@ onMounted(() => {
     }
     grid.instanceMatrix.needsUpdate = true
 
-    stars.rotation.y = p * 0.8
+    dust.rotation.y = p * 0.8
     // 镜头横移 = 鼠标（桌面）+ 滚动进度漂移（全设备）+ 滚速摇曳（触屏）
     sway *= 0.94
     const wantX = mx * 0.6 + Math.sin(p * Math.PI * 2) * 0.35 + sway * 0.8
@@ -321,10 +372,17 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   onScroll()
 
+  // 换皮：根元素上的 data-theme 一变，所有取过色的地方重跑一遍（贴图重画 + 材质换色）
+  themeWatcher = new MutationObserver(() => REPAINT.forEach((f) => f()))
+  themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+
   onBeforeUnmountCleanup(() => {
     disposed = true
     cancelAnimationFrame(raf)
     gate?.dispose()
+    themeWatcher?.disconnect()
+    themeWatcher = null
+    REPAINT.length = 0
     window.removeEventListener('mousemove', onMouse)
     window.removeEventListener('scroll', onTouchSway)
     window.removeEventListener('resize', resize)
@@ -392,6 +450,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* 易道长卷 · v3「朱墨刻本」
+   v2 的账（画面部分记在 script 顶部）：幕名是 var(--cute) 的 --gold-bright 加
+   0 0 30px var(--glow) 的光晕；右轨是 11px 圆点，选中时 0 0 12px 光晕并放大 1.25 倍，
+   过渡是 transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1) 的回弹；
+   字号行高间距一路写死 rem/px。
+   v3：幕名是朱印的大字，不发光；右轨是六个方号——长卷侧边标的页码，选中就整块填朱。 */
 .story {
   position: relative;
   height: 720vh;
@@ -421,38 +485,37 @@ onBeforeUnmount(() => {
 }
 .panel .no {
   display: inline-block;
-  font-size: 0.72rem;
-  letter-spacing: 0.4em;
+  font-size: var(--fs-note);
+  letter-spacing: var(--ls-eyebrow);
   color: var(--teal);
-  margin-bottom: 10px;
+  margin-bottom: var(--sp-2);
 }
+/* 幕名＝这一屏唯一的大字，朱印上去；原来还挂 0 0 30px var(--glow) */
 .panel h2 {
-  font-family: var(--cute);
-  font-size: clamp(2.4rem, 7vw, 4rem);
-  color: var(--gold-bright);
-  line-height: 1.15;
-  text-shadow: 0 0 30px var(--glow);
-  margin-bottom: 8px;
+  font-family: var(--display);
+  font-size: var(--fs-display);
+  color: var(--gold);
+  line-height: var(--lh-display);
+  margin-bottom: var(--sp-2);
 }
 .panel em {
   display: block;
   font-style: normal;
-  font-family: var(--cute);
-  font-size: 1.05rem;
+  font-family: var(--display);
+  font-size: var(--fs-body);
   color: var(--gold);
-  letter-spacing: 0.2em;
-  margin-bottom: 14px;
+  letter-spacing: var(--ls-cap);
+  margin-bottom: var(--sp-3);
 }
 .panel p {
-  font-size: 0.95rem;
-  line-height: 2.15;
+  font-size: var(--fs-body);
+  line-height: var(--lh-loose);
   color: var(--fg);
 }
 .cta {
   pointer-events: auto;
-  margin-top: 20px;
-  padding: 12px 26px;
-  font-size: 1rem;
+  margin-top: var(--sp-4);
+  padding: 10px var(--sp-5);
 }
 .rail {
   position: absolute;
@@ -461,32 +524,33 @@ onBeforeUnmount(() => {
   transform: translateY(-50%);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
 }
+/* 六个方号，像长卷侧边标的页码；原来是圆点，选中时带光晕并放大 1.25 倍 */
 .rail button {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1.5px solid var(--gold);
-  background: transparent;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--inset);
   cursor: pointer;
   padding: 0;
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  min-height: 0;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 .rail button.on {
-  background: var(--gold-bright);
-  box-shadow: 0 0 12px var(--glow);
-  transform: scale(1.25);
+  border-color: var(--gold);
+  background: var(--gold);
 }
 .hint {
   position: absolute;
-  bottom: 34px;
+  bottom: var(--sp-6);
   left: 50%;
   transform: translateX(-50%);
   color: var(--dim);
-  font-family: var(--cute);
-  letter-spacing: 0.3em;
-  transition: opacity 0.5s ease;
+  font-family: var(--display);
+  letter-spacing: var(--ls-cap);
+  transition: opacity var(--dur-med) var(--ease-out);
 }
 
 @media (max-width: 720px) {
@@ -494,7 +558,7 @@ onBeforeUnmount(() => {
   .panel { left: 20px; right: 60px; width: auto; }
   .rail { right: 14px; }
 }
-/* ≤1100px 时右侧圆点轨与 App 一炷香（right:7px）几乎贴边，移到左缘避开 */
+/* ≤1100px 时右侧方号轨与 App 一炷香（right:7px）几乎贴边，移到左缘避开 */
 @media (min-width: 721px) and (max-width: 1100px) {
   .rail { right: auto; left: 14px; }
 }
@@ -507,8 +571,8 @@ onBeforeUnmount(() => {
     opacity: 1 !important;
     transform: none !important;
     width: auto;
-    max-width: 560px;
-    margin: 0 auto 40px;
+    max-width: var(--measure);
+    margin: 0 auto var(--sp-6);
     pointer-events: auto;
   }
   .rail { display: none; }
