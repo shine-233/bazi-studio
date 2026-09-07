@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { computed, ref } from 'vue'
 import { buildTaoess, TAOESSES, TAOESS_IDS } from '../data/sageSprite'
 import type { TaoessDef } from '../data/sageSprite'
@@ -94,7 +94,7 @@ function talkStage(): void {
       <div class="stage-right">
         <h3 class="gold-t2">立体道长 · 体素建模</h3>
         <p class="sub">像素画抬进了三维空间。拖一拖会转身，滚轮能拉近，点一下还会弹。</p>
-<svg viewBox="0 0 26 29" class="stage-svg" aria-hidden="true">
+<svg viewBox="0 0 48 56" class="stage-svg" aria-hidden="true">
 <rect v-for="(p, i) in buildTaoess(selected3d, undefined, stance)" :key="'s' + i + String(sit)" :x="p.x + 0.06" :y="p.y + 0.06" width="0.88" height="0.88" :fill="p.fill" :opacity="(p.op ?? 1) * (0.93 + ((p.x * 7 + p.y * 13) % 5) * 0.0175)" />
         </svg>
         <div class="chip-row">
@@ -113,7 +113,7 @@ function talkStage(): void {
     <transition name="pop">
       <div v-if="spotDef" class="card spot-card">
         <div class="spot-inner">
-<svg viewBox="0 0 26 29" class="spot-svg" aria-hidden="true">
+<svg viewBox="0 0 48 56" class="spot-svg" aria-hidden="true">
 <rect v-for="(p, i) in buildTaoess(spotDef.id)" :key="i" :x="p.x + 0.06" :y="p.y + 0.06" width="0.88" height="0.88" :fill="p.fill" :opacity="(p.op ?? 1) * (0.93 + ((p.x * 7 + p.y * 13) % 5) * 0.0175)" />
           </svg>
           <div>
@@ -139,7 +139,7 @@ function talkStage(): void {
         </transition>
         <button class="g-tap" :aria-label="`跟${en.def.nameCn}搭话`" @click="talk(en.def.id)">
           <span class="orbit">{{ en.def.orbit }}</span>
-<svg viewBox="0 0 26 29" class="g-svg" aria-hidden="true">
+<svg viewBox="0 0 48 56" class="g-svg" aria-hidden="true">
 <rect v-for="(p, pi) in en.pixels" :key="pi" :x="p.x + 0.06" :y="p.y + 0.06" width="0.88" height="0.88" :fill="p.fill" :opacity="(p.op ?? 1) * (0.93 + ((p.x * 7 + p.y * 13) % 5) * 0.0175)" />
           </svg>
           <span class="g-name">{{ en.def.nameCn }}<i>·</i>{{ en.def.title }}</span>

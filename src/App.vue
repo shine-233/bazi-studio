@@ -15,6 +15,8 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import Palette from './components/Palette.vue'
 import BackToTop from './components/BackToTop.vue'
 import InkRippleCanvas from './components/InkRippleCanvas.vue'
+import CompanionSage from './components/CompanionSage.vue'
+import TalismanEgg from './components/TalismanEgg.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
@@ -22,6 +24,24 @@ const route = useRoute()
 const soundOn = ref(isSoundOn())
 function onToggleSound(): void {
   soundOn.value = toggleSound()
+}
+
+/* 山门朱印三叩触发彩蛋 */
+let sealClickCount = 0
+let sealClickTimer: number | null = null
+function onSealClick(e: MouseEvent): void {
+  e.preventDefault()
+  sealClickCount++
+  sfx.sealStamp(0.08)
+  if (sealClickTimer !== null) window.clearTimeout(sealClickTimer)
+  if (sealClickCount >= 3) {
+    sealClickCount = 0
+    window.dispatchEvent(new CustomEvent('trigger-talisman-egg'))
+  } else {
+    sealClickTimer = window.setTimeout(() => {
+      sealClickCount = 0
+    }, 750)
+  }
 }
 
 /* 皮肤：六套纸墨，切换即写 localStorage */
@@ -161,7 +181,7 @@ onBeforeUnmount(() => {
   <header class="masthead">
     <div class="mast-inner safe-x">
       <RouterLink to="/" class="brand" @click="sfx.blip()">
-        <span class="seal" aria-hidden="true">天</span>
+        <span class="seal" title="连叩三次，通感天机" aria-hidden="true" @click.stop="onSealClick">天</span>
         <span class="wordmark">
           <b>命理天工</b>
           <small>八字量化研究 · 规则公开</small>
@@ -269,6 +289,8 @@ onBeforeUnmount(() => {
   </footer>
 
   <InkRippleCanvas />
+  <CompanionSage />
+  <TalismanEgg />
   <BackToTop />
 </template>
 

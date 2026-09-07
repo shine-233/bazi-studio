@@ -36,7 +36,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 .to-top {
   position: fixed;
   right: var(--sp-4);
-  bottom: calc(var(--sp-4) + env(safe-area-inset-bottom));
+  bottom: calc(112px + env(safe-area-inset-bottom));
   z-index: 1100;
   padding: var(--sp-2) var(--sp-3);
   min-height: 0;
