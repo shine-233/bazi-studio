@@ -47,6 +47,15 @@ function markCollected(no: number): void {
   }
 }
 
+const albumFilter = ref<'all' | 'got' | 'missing' | 'shangji'>('all')
+
+const filteredSigns = computed(() => {
+  if (albumFilter.value === 'got') return ALL_SIGNS.filter((s) => collectedSet.value.has(s.no))
+  if (albumFilter.value === 'missing') return ALL_SIGNS.filter((s) => !collectedSet.value.has(s.no))
+  if (albumFilter.value === 'shangji') return ALL_SIGNS.filter((s) => s.tier === '上吉')
+  return ALL_SIGNS
+})
+
 /** 签卡来源：今日 / 随手 / 从册子里回看 */
 type PickKind = 'daily' | 'random' | 'album'
 const pickKind = ref<PickKind>('daily')
@@ -361,26 +370,35 @@ function reshuffle(): void {
 
     <!-- 集签册：抽到过的签点亮入册 -->
     <section v-reveal class="card">
-      <h2>集签册 · 已集 {{ collected.length }} / {{ ALL_SIGNS.length }}</h2>
+      <div class="album-header">
+        <h2>集签册 · 已集 {{ collected.length }} / {{ ALL_SIGNS.length }}</h2>
+        <div class="album-tabs">
+          <button class="ghost small a-tab" :class="{ on: albumFilter === 'all' }" @click="albumFilter = 'all'; sfx.blip()">全套 60</button>
+          <button class="ghost small a-tab" :class="{ on: albumFilter === 'got' }" @click="albumFilter = 'got'; sfx.blip()">已收 ({{ collected.length }})</button>
+          <button class="ghost small a-tab" :class="{ on: albumFilter === 'missing' }" @click="albumFilter = 'missing'; sfx.blip()">待收 ({{ ALL_SIGNS.length - collected.length }})</button>
+          <button class="ghost small a-tab" :class="{ on: albumFilter === 'shangji' }" @click="albumFilter = 'shangji'; sfx.blip()">只看上吉</button>
+        </div>
+      </div>
       <!-- 60 格在窄屏不再挤扁：横向滚动取用，避免误触邻格 -->
       <div class="table-scroll album-wrap">
-        <div class="album">
-        <button
-          v-for="s in ALL_SIGNS"
-          :key="s.no"
-          class="slot"
-          :class="{
-            got: collectedSet.has(s.no),
-            today: s.no === todaySign.no,
-            on: revealed && shown.no === s.no,
-            deny: denyNo === s.no,
-          }"
-          :title="collectedSet.has(s.no) ? `第${s.no}签 · ${s.tier}` : '尚未抽到'"
-          @click="openFromAlbum(s.no)"
-        >
-          <b>{{ collectedSet.has(s.no) ? s.no : '·' }}</b>
-        </button>
+        <div v-if="filteredSigns.length > 0" class="album">
+          <button
+            v-for="s in filteredSigns"
+            :key="s.no"
+            class="slot"
+            :class="{
+              got: collectedSet.has(s.no),
+              today: s.no === todaySign.no,
+              on: revealed && shown.no === s.no,
+              deny: denyNo === s.no,
+            }"
+            :title="collectedSet.has(s.no) ? `第${s.no}签 · ${s.tier}` : '尚未抽到'"
+            @click="openFromAlbum(s.no)"
+          >
+            <b>{{ collectedSet.has(s.no) ? s.no : '·' }}</b>
+          </button>
         </div>
+        <p v-else class="empty-album-note">当前分类暂无签文，摇一支签即可自动点亮收录入册。</p>
       </div>
       <p class="note">抽到过的签自动入册，点亮的随时翻出来重读；今日首签点开即入册。什么时候集齐六十支，梅雪大概会请你喝茶。</p>
     </section>
@@ -652,6 +670,28 @@ function reshuffle(): void {
   justify-content: flex-end;
   margin-top: var(--sp-3);
   padding-top: var(--sp-2);
+}
+
+.album-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-2);
+}
+.album-header h2 { margin: 0; }
+.album-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.a-tab.on {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel));
+}
+.empty-album-note {
+  padding: var(--sp-5) var(--sp-3);
+  text-align: center;
+  color: var(--dim);
+  font-size: var(--fs-sub);
 }
 
 .album-wrap { margin-top: var(--sp-2); }

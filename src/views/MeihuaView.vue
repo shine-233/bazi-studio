@@ -14,9 +14,14 @@ import { addRecord } from '../lib/records'
 import { sfx } from '../lib/sfx'
 import SectionCard from '../components/SectionCard.vue'
 
-const mode = ref<'time' | 'number'>('time')
+const mode = ref<'time' | 'number' | 'spontaneous'>('time')
 const numA = ref('')
 const numB = ref('')
+
+// 触机起卦状态
+const touchPoints = ref<Array<{ x: number; y: number; time: number }>>([])
+const spontChart = ref<MeihuaChart | null>(null)
+const movingLineOverride = ref<number | null>(null)
 
 const nowParts = computed(() => {
   const l = Lunar.fromDate(new Date())
@@ -29,7 +34,35 @@ const nowParts = computed(() => {
   }
 })
 
-const chart = computed<MeihuaChart | null>(() => {
+function onTouchOracle(e: MouseEvent): void {
+  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const x = Math.round(e.clientX - rect.left)
+  const y = Math.round(e.clientY - rect.top)
+  sfx.sealStamp(0.04)
+  if (touchPoints.value.length >= 2) {
+    touchPoints.value = [{ x, y, time: performance.now() }]
+    spontChart.value = null
+    return
+  }
+  touchPoints.value.push({ x, y, time: performance.now() })
+  if (touchPoints.value.length === 2) {
+    const [p1, p2] = touchPoints.value
+    const dt = Math.abs(p2!.time - p1!.time)
+    const dist = Math.hypot(p2!.x - p1!.x, p2!.y - p1!.y)
+    const up = ((Math.floor(p1!.x + p1!.y + dt) % 8) + 8) % 8 + 1
+    const low = ((Math.floor(p2!.x + p2!.y + dist) % 8) + 8) % 8 + 1
+    const mv = (((up + low - 1) % 6) + 6) % 6 + 1
+    movingLineOverride.value = null
+    spontChart.value = fromNumbers(up, low, mv)
+    revealed.value = true
+    sfx.gong()
+  }
+}
+
+const baseChart = computed<MeihuaChart | null>(() => {
+  if (mode.value === 'spontaneous') {
+    return spontChart.value
+  }
   if (mode.value === 'time') {
     return timeChart(nowParts.value)
   }
@@ -39,20 +72,67 @@ const chart = computed<MeihuaChart | null>(() => {
   return numberChartSafe(a, b)
 })
 
+const chart = computed<MeihuaChart | null>(() => {
+  const c = baseChart.value
+  if (!c) return null
+  if (movingLineOverride.value === null || movingLineOverride.value === c.movingLine) {
+    return c
+  }
+  // 重新计算动爻重设后的体用与变卦
+  const order = ['乾', '兑', '离', '震', '巽', '坎', '艮', '坤']
+  const upIdx = order.indexOf(c.upperName) + 1
+  const lowIdx = order.indexOf(c.lowerName) + 1
+  return fromNumbers(upIdx, lowIdx, movingLineOverride.value)
+})
+
+function setMovingLine(linePos: number): void {
+  movingLineOverride.value = linePos
+  sfx.woodClack(0.06)
+}
+
 function numberChartSafe(a: number, b: number): MeihuaChart {
-  // 小数先向下取整再入卦（3.5 当 3 用）：否则余数带小数，order[2.5] 查空、卦名断语全丢
   const ia = Math.floor(Math.abs(a))
   const ib = Math.floor(Math.abs(b))
-  // 动爻：两数之和除六取余（余0作六）
   const mv = (((ia + ib - 1) % 6) + 6) % 6 + 1
   return fromNumbers((((ia - 1) % 8) + 8) % 8 + 1, (((ib - 1) % 8) + 8) % 8 + 1, mv)
 }
+
+/** 获取卦象各爻阴阳 (bits: 1为阳，0为阴) */
+function getGuaBits(name: string): number[] {
+  const table: Record<string, number[]> = {
+    乾: [1, 1, 1], 兑: [1, 1, 0], 离: [1, 0, 1], 震: [1, 0, 0],
+    巽: [0, 1, 1], 坎: [0, 1, 0], 艮: [0, 0, 1], 坤: [0, 0, 0],
+  }
+  return table[name] ?? [1, 1, 1]
+}
+
+const hexagramLines = computed(() => {
+  const c = chart.value
+  if (!c) return []
+  const lowBits = getGuaBits(c.lowerName)
+  const upBits = getGuaBits(c.upperName)
+  const allBits = [...lowBits, ...upBits] // 1..6 自下而上
+  return allBits.map((bit, idx) => {
+    const pos = idx + 1
+    const isUpper = pos > 3
+    const isMoving = pos === c.movingLine
+    const isTi = isUpper ? c.tiName === c.upperName : c.tiName === c.lowerName
+    return {
+      pos,
+      bit,
+      isMoving,
+      role: isTi ? '体' : '用',
+      name: ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'][idx]!,
+    }
+  })
+})
 
 const texts = computed(() => (chart.value ? chartText(chart.value) : []))
 
 const revealed = ref(false)
 let lastRecordedKey = ''
 function reroll(): void {
+  movingLineOverride.value = null
   sfx.ding()
   revealed.value = false
   window.setTimeout(() => {
@@ -60,7 +140,6 @@ function reroll(): void {
   }, 30)
   const c = chart.value
   if (!c) return
-  // 同一时辰内时间卦不会变，别把手账刷成复读机
   const key = `${c.upperName}${c.lowerName}${c.movingLine}`
   if (key === lastRecordedKey) return
   lastRecordedKey = key
@@ -85,6 +164,7 @@ function reroll(): void {
       <div class="tabs">
         <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">以当下时辰起卦</button>
         <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">以两数起卦</button>
+        <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">触机感应起卦</button>
       </div>
 
       <div v-if="mode === 'time'" class="time-info">
@@ -92,7 +172,7 @@ function reroll(): void {
         <p class="note">年支数 + 月 + 日 除八为上卦；再加时辰数除八为下卦；总数除六定动爻。</p>
       </div>
 
-      <div v-else class="num-form">
+      <div v-else-if="mode === 'number'" class="num-form">
         <div>
           <label>第一个数（任意正整数）</label>
           <input v-model="numA" inputmode="numeric" placeholder="比如 3" />
@@ -103,7 +183,28 @@ function reroll(): void {
         </div>
       </div>
 
-      <button class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
+      <div v-else-if="mode === 'spontaneous'" class="spont-box">
+        <p class="note">「举头触目皆为卦」——在下方古砚方台内随心点击两次，以微秒时空坐标感应起卦：</p>
+        <div class="touch-stage" @click="onTouchOracle">
+          <div v-if="touchPoints.length === 0" class="touch-hint">
+            <span>点按此处 · 触落第一机（成天数）</span>
+          </div>
+          <div v-else-if="touchPoints.length === 1" class="touch-hint">
+            <span>已成天机 · 再点一处（成地数定动爻）</span>
+          </div>
+          <div
+            v-for="(pt, idx) in touchPoints"
+            :key="idx"
+            class="touch-dot"
+            :style="{ left: pt.x + 'px', top: pt.y + 'px' }"
+          >
+            <i></i>
+            <small>{{ idx === 0 ? '一触·天' : '二触·地' }}</small>
+          </div>
+        </div>
+      </div>
+
+      <button v-if="mode !== 'spontaneous'" class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
     </SectionCard>
 
     <template v-if="revealed && chart">
@@ -123,6 +224,51 @@ function reroll(): void {
             <i>{{ TRIG_DESC[chart.lowerName] }}</i>
             <em>{{ TRIG_WUXING[chart.lowerName] }}</em>
             <u v-if="chart.movingLine <= 3">动</u>
+          </div>
+        </div>
+
+        <!-- 体用生克对照条 -->
+        <div class="tiyong-strip">
+          <div class="ty-box ti">
+            <span class="ty-label">体卦（我 · 静）</span>
+            <b class="ty-val">{{ chart.tiName }}（{{ TRIG_WUXING[chart.tiName] }}）</b>
+          </div>
+          <div class="ty-relation">
+            <span class="rel-badge" :data-l="chart.verdict.level">{{ chart.verdict.level }}</span>
+            <span class="rel-text">体{{ TRIG_WUXING[chart.tiName] }} · 用{{ TRIG_WUXING[chart.yongName] }}</span>
+          </div>
+          <div class="ty-box yong">
+            <span class="ty-label">用卦（事 · 动）</span>
+            <b class="ty-val">{{ chart.yongName }}（{{ TRIG_WUXING[chart.yongName] }}）</b>
+          </div>
+        </div>
+
+        <!-- 六爻卦画与动爻点变交互 -->
+        <div class="hexagram-interactive">
+          <div class="hex-cap">
+            <span>本卦六爻卦画 · 点按任意爻线可直接重设发动漫爻</span>
+            <span v-if="movingLineOverride" class="tag gold">已手动变爻：第{{ movingLineOverride }}爻</span>
+          </div>
+          <div class="hex-lines">
+            <div
+              v-for="l in [...hexagramLines].reverse()"
+              :key="l.pos"
+              class="hex-row"
+              :class="{ moving: l.isMoving, ti: l.role === '体', yong: l.role === '用' }"
+              role="button"
+              tabindex="0"
+              :title="`第${l.pos}爻（${l.role}）：点击设为动爻`"
+              @click="setMovingLine(l.pos)"
+              @keydown.enter="setMovingLine(l.pos)"
+            >
+              <span class="l-pos">{{ l.name }}</span>
+              <span class="l-role" :class="l.role === '体' ? 'role-ti' : 'role-yong'">【{{ l.role }}】</span>
+              <div class="yao-bar" :class="{ yang: l.bit === 1 }">
+                <i></i>
+                <i v-if="l.bit === 0"></i>
+              </div>
+              <span v-if="l.isMoving" class="moving-tag">○ 动变</span>
+            </div>
           </div>
         </div>
 
@@ -200,6 +346,149 @@ function reroll(): void {
   border-radius: var(--r-sm);
 }
 
+/* 触机起卦台 */
+.spont-box { margin-bottom: var(--sp-2); }
+.touch-stage {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  margin-top: var(--sp-2);
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.touch-stage:hover { border-color: var(--gold); }
+.touch-hint {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  color: var(--dim);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+.touch-dot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.touch-dot i {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 25%, transparent);
+}
+.touch-dot small {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 11px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* 体用生克条 */
+.tiyong-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  margin-bottom: var(--sp-4);
+}
+.ty-box { display: flex; flex-direction: column; }
+.ty-label { font-size: var(--fs-note); color: var(--dim); }
+.ty-val { font-family: var(--display); font-size: var(--fs-body); color: var(--fg); margin-top: 2px; }
+.ty-relation { text-align: center; }
+.rel-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--gold);
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  margin-bottom: 2px;
+}
+.rel-text { display: block; font-size: var(--fs-note); color: var(--dim); }
+
+/* 六爻立体卦画交互 */
+.hexagram-interactive {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+}
+.hex-cap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-note);
+  color: var(--dim);
+  margin-bottom: var(--sp-3);
+}
+.hex-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.hex-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 4px 8px;
+  background: var(--inset);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.hex-row:hover { background: color-mix(in srgb, var(--gold) 10%, var(--inset)); }
+.hex-row.moving {
+  border-left: var(--rule-head) solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+}
+.l-pos { width: 3.2em; font-size: var(--fs-note); color: var(--dim); }
+.l-role { font-size: var(--fs-note); width: 3.2em; }
+.role-ti { color: var(--fg); }
+.role-yong { color: var(--gold); font-weight: 500; }
+.yao-bar {
+  flex: 1;
+  max-width: 160px;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  height: 10px;
+}
+.yao-bar i {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--r-sm);
+  background: var(--fg);
+}
+.yao-bar:not(.yang) i { width: calc(50% - 4px); }
+.hex-row.moving .yao-bar i { background: var(--gold); }
+.moving-tag {
+  font-family: var(--display);
+  font-size: var(--fs-note);
+  color: var(--gold);
+  margin-left: auto;
+}
+
 /* 断语条：一律朱线起头。原来吉/小凶/凶各换一套边色底色（青绿/琥珀/浅红），
    六套纸墨换皮时那三个色一动不动——吉凶两个字自己会说话，不必再上色。 */
 .verdict {
@@ -226,11 +515,13 @@ function reroll(): void {
 .related { margin-top: var(--sp-3); display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabs button, .trig { transition: none; }
+  .tabs button, .trig, .hex-row { transition: none; }
 }
 
 @media (max-width: 560px) {
   .trig-row { gap: var(--sp-2); }
   .trig { min-width: 108px; padding: var(--sp-4) var(--sp-2); }
+  .tiyong-strip { flex-direction: column; text-align: center; gap: var(--sp-2); }
+  .yao-bar { max-width: 120px; }
 }
 </style>

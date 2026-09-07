@@ -104,6 +104,146 @@ const Z_MOTION: Record<string, string> = {
   猪: 'z-roll',
 }
 
+const ANIMAL_DESCS: Record<string, string> = {
+  鼠: '机警灵敏，善于储蓄筹谋，水德深沉。',
+  牛: '敦厚勤勉，任劳任怨，土德坚固。',
+  虎: '威严果决，敢为人先，木气勃发。',
+  兔: '温和文雅，心思敏捷，纯阴内秀。',
+  龙: '变幻莫测，志向远大，辰土蓄水。',
+  蛇: '沉静机智，洞察秋毫，巳火通明。',
+  马: '奔逸开朗，热情无羁，午火盛烈。',
+  羊: '和平宽厚，柔顺守正，未土含燥。',
+  猴: '颖悟多变，进退自如，申金刚利。',
+  鸡: '守时重信，精细严明，酉金清纯。',
+  狗: '忠贞勇毅，守御有方，戌土燥固。',
+  猪: '真诚随和，福泽深长，亥水汪洋。',
+}
+
+const GAN_HE: Record<string, string> = {
+  甲己: '中正之合·土',
+  乙庚: '仁义之合·金',
+  丙辛: '威制之合·水',
+  丁壬: '仁寿之合·木',
+  戊癸: '无情之合·火',
+}
+
+const ZHI_HE: Record<string, string> = {
+  子丑: '六合·土',
+  寅亥: '六合·木',
+  卯戌: '六合·火',
+  辰酉: '六合·金',
+  巳申: '六合·水',
+  午未: '六合·土/日月',
+}
+
+const ZHI_CHONG: Record<string, string> = {
+  子午: '水火相冲',
+  丑未: '湿燥相冲',
+  寅申: '金木相冲',
+  卯酉: '金木相冲',
+  辰戌: '水火库冲',
+  巳亥: '水火相冲',
+}
+
+const ZHI_XING: Record<string, string> = {
+  子卯: '无礼之刑',
+  卯子: '无礼之刑',
+  寅巳: '持势之刑',
+  巳申: '持势之刑',
+  申寅: '持势之刑',
+  丑戌: '无恩之刑',
+  戌未: '无恩之刑',
+  未丑: '无恩之刑',
+  辰辰: '自刑',
+  午午: '自刑',
+  酉酉: '自刑',
+  亥亥: '自刑',
+}
+
+const activeChar = ref<{ type: 'gan' | 'zhi'; idx: number; val: string } | null>(null)
+
+function selectChar(type: 'gan' | 'zhi', idx: number, val: string): void {
+  if (activeChar.value && activeChar.value.type === type && activeChar.value.idx === idx) {
+    activeChar.value = null
+    sfx.blip()
+  } else {
+    activeChar.value = { type, idx, val }
+    sfx.tick()
+  }
+}
+
+function onAnimalClick(i: number, animal: string): void {
+  sfx.ding()
+  toast(`${HEADS[i]}生肖【${animal}】：${ANIMAL_DESCS[animal] ?? '灵动巡游'}`)
+}
+
+interface RelationItem {
+  i1: number
+  i2: number
+  label: string
+  kind: 'he' | 'chong' | 'xing'
+}
+
+const allRelations = computed<RelationItem[]>(() => {
+  const ps = props.ps
+  if (!ps || ps.length < 4) return []
+  const rels: RelationItem[] = []
+
+  // 天干关系
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      const g1 = ps[i]![0]!
+      const g2 = ps[j]![0]!
+      const k1 = g1 + g2
+      const k2 = g2 + g1
+      if (GAN_HE[k1] || GAN_HE[k2]) {
+        rels.push({
+          i1: i,
+          i2: j,
+          label: `${HEADS[i]}${HEADS[j]}：${g1}${g2}${GAN_HE[k1] ?? GAN_HE[k2]}`,
+          kind: 'he',
+        })
+      }
+    }
+  }
+
+  // 地支关系
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      const z1 = ps[i]![1]!
+      const z2 = ps[j]![1]!
+      const k1 = z1 + z2
+      const k2 = z2 + z1
+      if (ZHI_HE[k1] || ZHI_HE[k2]) {
+        rels.push({
+          i1: i,
+          i2: j,
+          label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}${ZHI_HE[k1] ?? ZHI_HE[k2]}`,
+          kind: 'he',
+        })
+      }
+      if (ZHI_CHONG[k1] || ZHI_CHONG[k2]) {
+        rels.push({
+          i1: i,
+          i2: j,
+          label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}六冲（${ZHI_CHONG[k1] ?? ZHI_CHONG[k2]}）`,
+          kind: 'chong',
+        })
+      }
+      if (ZHI_XING[k1] || ZHI_XING[k2]) {
+        rels.push({
+          i1: i,
+          i2: j,
+          label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}相刑（${ZHI_XING[k1] ?? ZHI_XING[k2]}）`,
+          kind: 'xing',
+        })
+      }
+    }
+  }
+
+  return rels
+})
+
 function ganEle(p: string): Element | null {
   return ELE_S[p] ?? null
 }
@@ -128,76 +268,108 @@ function showNayin(p: string): void {
 </script>
 
 <template>
-  <div class="pillars">
-    <button
-      v-for="(p, i) in props.ps" :key="i"
-      class="pillar-flip"
-      @click="toggle(i)"
-    >
-      <div class="flip-inner" :class="{ back: backs[i] }">
-        <!-- 正面 -->
-        <div class="face front" :class="`ele-${ganEle(p[0])}`">
-          <div class="head">{{ HEADS[i] }}<span v-if="i === 2" class="dm-badge">日主</span></div>
-          <div class="row-top">
-            <span class="big-gan">{{ p[0] }}</span>
-            <svg v-if="spiritOf(p[0])" class="mini-sprite s-bob" :style="{ animationDelay: `${i * 0.35}s` }" viewBox="0 0 8 12" shape-rendering="crispEdges">
-              <rect v-for="(q, qi) in spiritOf(p[0])!.pixels" :key="qi"
-                :x="q.x" :y="q.y" width="1.05" height="1.05" :fill="q.fill" />
+  <div class="pillars-wrap">
+    <!-- 四柱气机连带摘要 -->
+    <div v-if="allRelations.length > 0" class="relations-summary">
+      <span class="rel-badge-title">四柱气机连带：</span>
+      <span
+        v-for="(r, ri) in allRelations"
+        :key="ri"
+        class="rel-pill"
+        :class="[r.kind, { active: activeChar && (activeChar.idx === r.i1 || activeChar.idx === r.i2) }]"
+      >
+        {{ r.label }}
+      </span>
+    </div>
+
+    <div class="pillars">
+      <button
+        v-for="(p, i) in props.ps" :key="i"
+        class="pillar-flip"
+        @click="toggle(i)"
+      >
+        <div class="flip-inner" :class="{ back: backs[i] }">
+          <!-- 正面 -->
+          <div class="face front" :class="`ele-${ganEle(p[0])}`">
+            <div class="head">{{ HEADS[i] }}<span v-if="i === 2" class="dm-badge">日主</span></div>
+            <div class="row-top">
+              <span
+                class="big-gan clickable-char"
+                :class="{ 'char-on': activeChar?.type === 'gan' && activeChar?.idx === i }"
+                :title="`点击探查【${HEADS[i]}天干 ${p[0]}】气机连带`"
+                @click.stop="selectChar('gan', i, p[0])"
+              >{{ p[0] }}</span>
+              <svg v-if="spiritOf(p[0])" class="mini-sprite s-bob" :style="{ animationDelay: `${i * 0.35}s` }" viewBox="0 0 8 12" shape-rendering="crispEdges">
+                <rect v-for="(q, qi) in spiritOf(p[0])!.pixels" :key="qi"
+                  :x="q.x" :y="q.y" width="1.05" height="1.05" :fill="q.fill" />
+              </svg>
+            </div>
+            <div class="ten-god">{{ i === 2 ? '元神' : shiShen(props.ps[2]!, p[0]) }}</div>
+            <div class="divider"></div>
+            <div class="row-bottom">
+              <svg
+                class="mini-sprite wide clickable-animal"
+                :class="Z_MOTION[animalOf(p[1])] ?? ''"
+                viewBox="0 0 11 10"
+                shape-rendering="crispEdges"
+                :title="`生肖·${animalOf(p[1])}，点击听心性`"
+                @click.stop="onAnimalClick(i, animalOf(p[1]))"
+              >
+                <rect v-for="(q, qi) in animalPixels(p[1])" :key="qi"
+                  :x="q.x" :y="q.y" width="1.05" height="1.05" :fill="q.fill" />
+              </svg>
+              <span
+                class="big-zhi clickable-char"
+                :class="[zhiEle(p[1]) ? `ele-${zhiEle(p[1])}` : '', { 'char-on': activeChar?.type === 'zhi' && activeChar?.idx === i }]"
+                :title="`点击探查【${HEADS[i]}地支 ${p[1]}】合冲刑会`"
+                @click.stop="selectChar('zhi', i, p[1])"
+              >{{ p[1] }}</span>
+            </div>
+            <div class="ten-god dim">{{ animalOf(p[1]) }} · {{ zhiEle(p[1]) }}</div>
+            <div
+              v-if="props.hide?.[i]?.length"
+              class="canggan"
+              :title="'地支藏干：' + props.hide[i]!.join('、')"
+              :aria-label="'地支藏干：' + props.hide[i]!.join('、')"
+              @click.stop="showCanggan(i)"
+            >
+              <span class="cg-label">藏</span><span v-for="(h, hi) in props.hide[i]" :key="hi" class="cg-gan">{{ h }}</span>
+            </div>
+            <div
+              class="nayin"
+              :title="'纳音五行：' + nayinOf(p[0], p[1])"
+              :aria-label="'纳音五行：' + nayinOf(p[0], p[1])"
+              @click.stop="showNayin(p)"
+            >纳音·{{ nayinOf(p[0], p[1]) }}</div>
+          </div>
+          <!-- 背面：道长小像纹样 + 主题专属底纹 + 回纹边框与旋太极 -->
+          <div class="face back-face" :style="{ backgroundImage: backPattern }">
+            <svg class="back-orn" viewBox="0 0 60 84">
+              <rect x="2.5" y="2.5" width="55" height="79" rx="2" fill="none" stroke="var(--gold)" stroke-width="1.4" opacity="0.8" />
+              <rect x="5.5" y="5.5" width="49" height="73" rx="1" fill="none" stroke="var(--gold)" stroke-width="0.6" opacity="0.45" />
+              <g stroke="var(--teal)" stroke-width="0.9" fill="none" opacity="0.7">
+                <path d="M9 15 v-6 h6 M51 15 v-6 h-6 M9 69 v6 h6 M51 69 v6 h-6" />
+              </g>
+              <circle cx="30" cy="42" r="17" fill="none" stroke="var(--gold)" stroke-width="0.8" opacity="0.6" stroke-dasharray="2.4 3.4" />
+              <g class="back-taiji">
+                <circle cx="30" cy="42" r="9.5" fill="var(--panel-3)" />
+                <path d="M30 32.5 a9.5 9.5 0 0 1 0 19 a4.75 4.75 0 0 1 0 -9.5 a4.75 4.75 0 0 0 0 -9.5z" fill="var(--fg)" />
+                <circle cx="30" cy="37.25" r="1.5" fill="var(--fg)" />
+                <circle cx="30" cy="46.75" r="1.5" fill="var(--panel-3)" />
+              </g>
+              <text v-for="(g, gi) in ['☰', '☳', '☷', '☵']" :key="g"
+                :x="[11, 49, 49, 11][gi]" :y="[14, 14, 78, 78][gi]"
+                class="corner-gua">{{ g }}</text>
             </svg>
-          </div>
-          <div class="ten-god">{{ i === 2 ? '元神' : shiShen(props.ps[2]!, p[0]) }}</div>
-          <div class="divider"></div>
-          <div class="row-bottom">
-            <svg class="mini-sprite wide" :class="Z_MOTION[animalOf(p[1])] ?? ''" viewBox="0 0 11 10" shape-rendering="crispEdges">
-              <rect v-for="(q, qi) in animalPixels(p[1])" :key="qi"
-                :x="q.x" :y="q.y" width="1.05" height="1.05" :fill="q.fill" />
-            </svg>
-            <span class="big-zhi" :class="zhiEle(p[1]) ? `ele-${zhiEle(p[1])}` : ''">{{ p[1] }}</span>
-          </div>
-          <div class="ten-god dim">{{ animalOf(p[1]) }} · {{ zhiEle(p[1]) }}</div>
-          <div
-            v-if="props.hide?.[i]?.length"
-            class="canggan"
-            :title="'地支藏干：' + props.hide[i]!.join('、')"
-            :aria-label="'地支藏干：' + props.hide[i]!.join('、')"
-            @click.stop="showCanggan(i)"
-          >
-            <span class="cg-label">藏</span><span v-for="(h, hi) in props.hide[i]" :key="hi" class="cg-gan">{{ h }}</span>
-          </div>
-          <div
-            class="nayin"
-            :title="'纳音五行：' + nayinOf(p[0], p[1])"
-            :aria-label="'纳音五行：' + nayinOf(p[0], p[1])"
-            @click.stop="showNayin(p)"
-          >纳音·{{ nayinOf(p[0], p[1]) }}</div>
-        </div>
-        <!-- 背面：道长小像纹样 + 主题专属底纹 + 回纹边框与旋太极 -->
-        <div class="face back-face" :style="{ backgroundImage: backPattern }">
-          <svg class="back-orn" viewBox="0 0 60 84">
-            <rect x="2.5" y="2.5" width="55" height="79" rx="2" fill="none" stroke="var(--gold)" stroke-width="1.4" opacity="0.8" />
-            <rect x="5.5" y="5.5" width="49" height="73" rx="1" fill="none" stroke="var(--gold)" stroke-width="0.6" opacity="0.45" />
-            <g stroke="var(--teal)" stroke-width="0.9" fill="none" opacity="0.7">
-              <path d="M9 15 v-6 h6 M51 15 v-6 h-6 M9 69 v6 h6 M51 69 v6 h-6" />
-            </g>
-            <circle cx="30" cy="42" r="17" fill="none" stroke="var(--gold)" stroke-width="0.8" opacity="0.6" stroke-dasharray="2.4 3.4" />
-            <g class="back-taiji">
-              <circle cx="30" cy="42" r="9.5" fill="var(--panel-3)" />
-              <path d="M30 32.5 a9.5 9.5 0 0 1 0 19 a4.75 4.75 0 0 1 0 -9.5 a4.75 4.75 0 0 0 0 -9.5z" fill="var(--fg)" />
-              <circle cx="30" cy="37.25" r="1.5" fill="var(--fg)" />
-              <circle cx="30" cy="46.75" r="1.5" fill="var(--panel-3)" />
-            </g>
-            <text v-for="(g, gi) in ['☰', '☳', '☷', '☵']" :key="g"
-              :x="[11, 49, 49, 11][gi]" :y="[14, 14, 78, 78][gi]"
-              class="corner-gua">{{ g }}</text>
-          </svg>
 <svg class="back-sprite maiden" viewBox="0 0 26 29">
 <rect v-for="(q, qi) in backPixelsOf(i)" :key="qi"
 :x="q.x + 0.06" :y="q.y + 0.06" width="0.88" height="0.88" rx="0.22" :fill="q.fill" :opacity="(q.op ?? 1) * (0.93 + ((q.x * 7 + q.y * 13) % 5) * 0.0175)" />
-          </svg>
-          <span class="back-word">{{ ['天', '机', '阁', '签'][i] }}</span>
+            </svg>
+            <span class="back-word">{{ ['天', '机', '阁', '签'][i] }}</span>
+          </div>
         </div>
-      </div>
-    </button>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -212,6 +384,69 @@ function showNayin(p: string): void {
    写死 0.55s）删净；干支两行原来是 2rem / 1.9rem 两个写死字号加 700 字重，
    刻本里同一柱的干与支是一般大的字，统一收到 --fs-h1 并落回 400；
    十四条精灵动画一直没有 prefers-reduced-motion 的出口，补上。 */
+.pillars-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.relations-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--inset);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-note);
+}
+.rel-badge-title {
+  color: var(--dim);
+  font-family: var(--display);
+}
+.rel-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--fg);
+  font-size: 11px;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.rel-pill.he { border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); color: var(--gold); }
+.rel-pill.chong { border-color: color-mix(in srgb, var(--red) 50%, var(--line)); color: var(--red); }
+.rel-pill.xing { border-color: var(--dim); color: var(--dim); }
+.rel-pill.active {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--panel));
+  outline: 1px solid var(--gold);
+}
+
+.clickable-char {
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  padding: 1px 4px;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.clickable-char:hover {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.clickable-char.char-on {
+  background: color-mix(in srgb, var(--gold) 20%, transparent);
+  outline: var(--rule-hair) solid var(--gold);
+}
+
+.clickable-animal {
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.clickable-animal:hover {
+  transform: scale(1.18);
+}
+
 .pillars {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
