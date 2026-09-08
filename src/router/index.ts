@@ -1,4 +1,4 @@
-﻿import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 
 /* 部署更新后，旧标签页里的 index.html 会引用已被替换的 chunk（懒加载 404），
@@ -45,6 +45,7 @@ const router = createRouter({
     { path: '/sages', name: 'sages', component: lazyView(() => import('../views/SageGallery.vue')) },
     { path: '/memory', name: 'memory', component: lazyView(() => import('../views/MemoryView.vue')) },
     { path: '/story', name: 'story', component: lazyView(() => import('../views/StoryView.vue')) },
+    { path: '/shanshui', name: 'shanshui', component: lazyView(() => import('../views/ShanShuiView.vue')) },
     { path: '/yanyi', name: 'yanyi', component: lazyView(() => import('../views/YanYiView.vue')) },
     { path: '/settings', name: 'settings', component: lazyView(() => import('../views/SettingsView.vue')) },
     { path: '/:pathMatch(.*)*', redirect: '/' },
