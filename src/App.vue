@@ -23,6 +23,7 @@ import TalismanEgg from './components/TalismanEgg.vue'
 import InkCursorTrail from './components/InkCursorTrail.vue'
 import SoundDesk from './components/SoundDesk.vue'
 import DeskCheatSheet from './components/DeskCheatSheet.vue'
+import DeskPhysicsPlayground from './components/DeskPhysicsPlayground.vue'
 import SeasonalAtmosphere from './components/SeasonalAtmosphere.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
@@ -32,6 +33,7 @@ const soundOn = ref(isSoundOn())
 const showSealWorkbench = ref(false)
 const showSoundDesk = ref(false)
 const showCheatSheet = ref(false)
+const showPhysicsToy = ref(false)
 function onToggleSound(): void {
   soundOn.value = toggleSound()
 }
@@ -190,6 +192,7 @@ function onKeydown(e: KeyboardEvent): void {
     showSealWorkbench.value = false
     showSoundDesk.value = false
     showCheatSheet.value = false
+    showPhysicsToy.value = false
     return
   }
   const target = e.target as HTMLElement | null
@@ -209,6 +212,11 @@ function onKeydown(e: KeyboardEvent): void {
   if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault()
     showSoundDesk.value = !showSoundDesk.value
+    sfx.toggle()
+  }
+  if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    showPhysicsToy.value = !showPhysicsToy.value
     sfx.toggle()
   }
 }
@@ -306,6 +314,9 @@ onBeforeUnmount(() => {
         <button class="tool seal-trigger" title="案头金石治印 (快捷键 S)" @click="showSealWorkbench = true; sfx.toggle()">
           治印
         </button>
+        <button class="tool physics-trigger" title="案头雅玩 · 物理重力散落与碰撞 (快捷键 G)" @click="showPhysicsToy = !showPhysicsToy; sfx.toggle()">
+          雅玩
+        </button>
         <button class="tool cheat-trigger" title="案头秘笈 · 快捷键与神机图录 (快捷键 ?)" @click="showCheatSheet = true; sfx.toggle()">
           秘笈
         </button>
@@ -359,6 +370,7 @@ onBeforeUnmount(() => {
   <TalismanEgg />
   <InkCursorTrail />
   <SeasonalAtmosphere />
+  <DeskPhysicsPlayground v-if="showPhysicsToy" @close="showPhysicsToy = false" />
   <BackToTop />
 </template>
 

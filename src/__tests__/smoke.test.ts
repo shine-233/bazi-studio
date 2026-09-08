@@ -118,15 +118,16 @@ describe('smoke: app mounts on every lightweight route', () => {
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
-  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere)', async () => {
+  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere, DeskPhysicsPlayground)', async () => {
     const InkFluid = (await import('../components/InkFluid.vue')).default
     const TransitionVeil = (await import('../components/TransitionVeil.vue')).default
     const ScrollProgress = (await import('../components/ScrollProgress.vue')).default
     const VermilionBrush = (await import('../components/VermilionBrush.vue')).default
     const SeasonalAtmosphere = (await import('../components/SeasonalAtmosphere.vue')).default
+    const DeskPhysicsPlayground = (await import('../components/DeskPhysicsPlayground.vue')).default
 
     const comp = defineComponent({
-      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere },
+      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere, DeskPhysicsPlayground },
       template: `
         <div>
           <InkFluid />
@@ -134,6 +135,7 @@ describe('smoke: app mounts on every lightweight route', () => {
           <ScrollProgress />
           <VermilionBrush />
           <SeasonalAtmosphere />
+          <DeskPhysicsPlayground />
         </div>
       `,
     })
@@ -148,6 +150,7 @@ describe('smoke: app mounts on every lightweight route', () => {
     expect(root.innerHTML).toContain('ink-fluid')
     expect(root.innerHTML).toContain('vermilion-brush')
     expect(root.innerHTML).toContain('seasonal-trigger')
+    expect(root.innerHTML).toContain('desk-physics-overlay')
     app.unmount()
     root.remove()
   })
