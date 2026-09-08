@@ -23,6 +23,7 @@ import TalismanEgg from './components/TalismanEgg.vue'
 import InkCursorTrail from './components/InkCursorTrail.vue'
 import SoundDesk from './components/SoundDesk.vue'
 import DeskCheatSheet from './components/DeskCheatSheet.vue'
+import SeasonalAtmosphere from './components/SeasonalAtmosphere.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
@@ -122,6 +123,7 @@ const NAV_GROUPS: Array<{
       { to: '/weiqi', label: '手谈对弈', glyph: '棋' },
       { to: '/duobaoge', label: '案头多宝阁', glyph: '阁' },
       { to: '/talisman', label: '灵符工坊', glyph: '符' },
+      { to: '/tea', label: '煮茶品茗', glyph: '茶' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],
@@ -350,6 +352,7 @@ onBeforeUnmount(() => {
   <CompanionSage />
   <TalismanEgg />
   <InkCursorTrail />
+  <SeasonalAtmosphere />
   <BackToTop />
 </template>
 

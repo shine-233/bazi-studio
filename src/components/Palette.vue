@@ -37,6 +37,7 @@ const PAGES: Item[] = [
   { kind: '页面', key: '手谈对弈', sub: '榧木云子围棋死活推演与落子微物理', go: '/weiqi' },
   { kind: '页面', key: '案头多宝阁', sub: '十二文房古典器物博古架与手泽实操', go: '/duobaoge' },
   { kind: '页面', key: '道门灵符工坊', sub: '太清黄裱纸朱砂手书 · 敕印开光化符', go: '/talisman' },
+  { kind: '页面', key: '煮茶品茗', sub: '铜铫注水 · 盖碗舒展 · 宣德焚香品道', go: '/tea' },
   { kind: '页面', key: '设置', sub: '皮肤 · 音效 · 手账管理', go: '/settings' },
 ]
 

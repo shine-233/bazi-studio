@@ -106,25 +106,28 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/WeiqiView.vue'),
       import('../views/DuobaogeView.vue'),
       import('../views/TalismanView.vue'),
+      import('../views/TeaCeremonyView.vue'),
     ])
-    expect(mods).toHaveLength(12)
+    expect(mods).toHaveLength(13)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
-  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush)', async () => {
+  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere)', async () => {
     const InkFluid = (await import('../components/InkFluid.vue')).default
     const TransitionVeil = (await import('../components/TransitionVeil.vue')).default
     const ScrollProgress = (await import('../components/ScrollProgress.vue')).default
     const VermilionBrush = (await import('../components/VermilionBrush.vue')).default
+    const SeasonalAtmosphere = (await import('../components/SeasonalAtmosphere.vue')).default
 
     const comp = defineComponent({
-      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush },
+      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere },
       template: `
         <div>
           <InkFluid />
           <TransitionVeil />
           <ScrollProgress />
           <VermilionBrush />
+          <SeasonalAtmosphere />
         </div>
       `,
     })
@@ -138,17 +141,22 @@ describe('smoke: app mounts on every lightweight route', () => {
     await nextTick()
     expect(root.innerHTML).toContain('ink-fluid')
     expect(root.innerHTML).toContain('vermilion-brush')
+    expect(root.innerHTML).toContain('seasonal-trigger')
     app.unmount()
     root.remove()
   })
 
-  it('mounts DeskCheatSheet and verifies sfx fireCrackle and incantation', async () => {
+  it('mounts DeskCheatSheet and verifies sfx fireCrackle, incantation, waterPour, teaSip', async () => {
     const DeskCheatSheet = (await import('../components/DeskCheatSheet.vue')).default
     const { sfx } = await import('../lib/sfx')
     expect(typeof sfx.fireCrackle).toBe('function')
     expect(typeof sfx.incantation).toBe('function')
+    expect(typeof sfx.waterPour).toBe('function')
+    expect(typeof sfx.teaSip).toBe('function')
     sfx.fireCrackle(0.01)
     sfx.incantation(0.01)
+    sfx.waterPour(0.01)
+    sfx.teaSip(0.01)
 
     const router = makeRouter()
     const app = createApp(DeskCheatSheet)

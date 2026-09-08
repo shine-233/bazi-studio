@@ -433,6 +433,10 @@ export const sfx = {
   fireCrackle(vol = 0.05): void { playFireCrackle(vol) },
   /** 道门敕符金石玄音大磬 / 铜钵双音长鸣 */
   incantation(vol = 0.08): void { playIncantation(vol) },
+  /** 山泉注水入壶流体水声 */
+  waterPour(vol = 0.05): void { playWaterPour(vol) },
+  /** 文人浅啜热茶细润微响 */
+  teaSip(vol = 0.04): void { playTeaSip(vol) },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -579,4 +583,105 @@ function playIncantation(vol = 0.08): void {
   oscTap.start(t0)
   oscTap.stop(t0 + 0.03)
 }
+
+/** 山泉注水流体声：粉红噪声带通空腔共鸣 + 微小随机气泡音 */
+function playWaterPour(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.45
+
+  // 1. 连续流体冲激噪声
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  let b0 = 0
+  let b1 = 0
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    b0 = 0.94 * b0 + white * 0.06
+    b1 = 0.88 * b1 + white * 0.12
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (b0 + b1) * 0.5 * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(950, t0)
+  filter.frequency.exponentialRampToValueAtTime(1400, t0 + dur)
+  filter.Q.value = 3.0
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 1.2, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+
+  // 2. 2-3 个清脆上升气泡小音
+  for (let i = 0; i < 3; i++) {
+    const bDelay = 0.08 + i * 0.12 + Math.random() * 0.04
+    const bt = t0 + bDelay
+    const bOsc = c.createOscillator()
+    const bGain = c.createGain()
+    bOsc.type = 'sine'
+    const startF = 450 + Math.random() * 150
+    bOsc.frequency.setValueAtTime(startF, bt)
+    bOsc.frequency.exponentialRampToValueAtTime(startF * 1.8, bt + 0.04)
+
+    bGain.gain.setValueAtTime(vol * 0.4, bt)
+    bGain.gain.exponentialRampToValueAtTime(0.0001, bt + 0.045)
+
+    bOsc.connect(bGain).connect(c.destination)
+    bOsc.start(bt)
+    bOsc.stop(bt + 0.05)
+  }
+}
+
+/** 文人品茶浅啜声：细腻唇齿空气带走微温水汽与建盏轻触 */
+function playTeaSip(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.2
+
+  // 啜饮气流微噪
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (Math.random() * 2 - 1) * Math.pow(env, 1.5)
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(2200, t0)
+  filter.frequency.exponentialRampToValueAtTime(1600, t0 + dur)
+  filter.Q.value = 2.5
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 0.8, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+
+  // 建盏瓷沿微碰
+  const oscTap = c.createOscillator()
+  const gainTap = c.createGain()
+  oscTap.type = 'triangle'
+  oscTap.frequency.setValueAtTime(1760, t0)
+  gainTap.gain.setValueAtTime(vol * 0.35, t0)
+  gainTap.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.02)
+
+  oscTap.connect(gainTap).connect(c.destination)
+  oscTap.start(t0)
+  oscTap.stop(t0 + 0.025)
+}
+
 
