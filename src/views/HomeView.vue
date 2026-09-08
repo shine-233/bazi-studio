@@ -143,6 +143,7 @@ const MORE = [
   { to: '/bianzhong', glyph: '钟', label: '青铜编钟', desc: '曾侯乙双音编钟、十二律吕与古乐工尺谱工坊' },
   { to: '/sunmao', glyph: '卯', label: '榫卯营造', desc: '大宋营造法式木作机巧与鲁班锁 3D 拆解' },
   { to: '/piying', glyph: '影', label: '华县皮影', desc: '牛皮透雕影人，双骨骼 IK 逆向解算与锣鼓戏台' },
+  { to: '/didong', glyph: '动', label: '候风地动仪', desc: '张衡八龙吐丸、都柱倒摆与九州地气推演' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 

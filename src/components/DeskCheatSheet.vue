@@ -30,6 +30,7 @@ const INSTRUMENTS = [
     { name: '观梅数雀落花', to: '/meihua', tip: '振枝落瓣、鸟鸣啼转与卦象起算' },
     { name: '大衍筮法四十九策', to: '/liuyao', tip: '严谨分二挂一揲四归奇推演' },
     { name: '奇门同心旋转盘', to: '/qimen', tip: '九宫旋转惯性力学与时空对应' },
+    { name: '张衡候风地动仪', to: '/didong', tip: '东汉八龙吐丸、都柱倒摆微物理、牙机脱扣与九州地震波' },
   ]},
   { cat: '金石翰墨', items: [
     { name: '案头多宝阁', to: '/duobaoge', tip: '宋代花梨木博古架，十二文房古典器物总览' },

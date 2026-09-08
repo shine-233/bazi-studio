@@ -224,6 +224,19 @@ const TREASURES: Treasure[] = [
     icon: '🎭',
     size: 'tall',
   },
+  {
+    id: 'didong',
+    name: '张衡候风地动仪',
+    dynasty: '东汉 · 阳嘉元年',
+    category: 'divine',
+    tag: '地气神机',
+    route: '/didong',
+    quote: '如有地动，尊则振龙，机发吐丸，而蟾蜍衔之。振声激扬，伺者因此觉知。',
+    source: '《后汉书·张衡传》',
+    desc: '圆径八尺青铜尊形酒樽，中有都柱倒摆微物理，傍行八道牙机关发，八龙吐丸与蟾蜍接丸。',
+    icon: '🐉',
+    size: 'wide',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -347,6 +360,17 @@ function strikeMiniPiying(type: 'drum' | 'gong'): void {
   if (type === 'drum') sfx.tanggu(0.08)
   else sfx.daluo(0.09)
   window.setTimeout(() => { miniPiyingPerc.value = null }, 350)
+}
+
+// 10. 地动仪微击发
+const miniDidongDir = ref<string | null>(null)
+function strikeMiniDidong(dir: string): void {
+  miniDidongDir.value = dir
+  sfx.dragonTrip()
+  window.setTimeout(() => {
+    sfx.toadCatchBall(0.08)
+  }, 180)
+  window.setTimeout(() => { miniDidongDir.value = null }, 600)
 }
 
 onMounted(() => {
@@ -615,6 +639,21 @@ onMounted(() => {
                     </button>
                     <button class="mini-piying-btn gong" @click="strikeMiniPiying('gong')">
                       <b>大锣鸣</b> (亮相回响)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 候风地动仪微击发互动 -->
+              <div v-else-if="activeTreasure.id === 'didong'" class="mwb-didong">
+                <div class="mini-didong-box" :class="{ triggered: !!miniDidongDir }">
+                  <span class="md-title">候风地动仪 · 案头试发 {{ miniDidongDir ? `【${miniDidongDir}龙首发机】` : '都柱静悬' }}</span>
+                  <div class="mini-didong-actions">
+                    <button class="mini-didong-btn west" @click="strikeMiniDidong('正西')">
+                      <b>叩击正西</b> (陇西公案)
+                    </button>
+                    <button class="mini-didong-btn north" @click="strikeMiniDidong('正北')">
+                      <b>叩击正北</b> (朔方地裂)
                     </button>
                   </div>
                 </div>
@@ -1381,6 +1420,58 @@ onMounted(() => {
   border-color: #dfc888;
 }
 .mini-piying-btn.gong:hover {
+  background: rgba(184, 59, 38, 0.4);
+  border-color: #b83b26;
+}
+
+.mwb-didong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-didong-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #2b2219, #1b1510);
+  border: 1px solid rgba(197, 160, 89, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+.mini-didong-box.triggered {
+  border-color: #b83b26;
+  box-shadow: 0 0 14px rgba(184, 59, 38, 0.35);
+}
+.md-title {
+  color: #dfc888;
+  font-family: var(--display, serif);
+  font-size: 0.85rem;
+}
+.mini-didong-actions {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+.mini-didong-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f7f4ed;
+  font-family: var(--display, serif);
+  font-size: 0.8rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mini-didong-btn:hover {
+  background: rgba(223, 200, 136, 0.25);
+  border-color: #dfc888;
+}
+.mini-didong-btn.west:hover {
   background: rgba(184, 59, 38, 0.4);
   border-color: #b83b26;
 }

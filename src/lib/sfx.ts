@@ -478,6 +478,21 @@ export const sfx = {
     playCymbals(vol)
     haptic(16)
   },
+  /** 地动仪地气震波超低频地鸣轰鸣 */
+  earthquakeRumble(vol = 0.08, dur = 1.4): void {
+    playEarthquakeRumble(vol, dur)
+    haptic(45)
+  },
+  /** 地动仪青铜牙机机关脱扣开释 */
+  dragonTrip(vol = 0.08): void {
+    playDragonTrip(vol)
+    haptic(18)
+  },
+  /** 铜丸坠入青铜蟾蜍巨腹腔体爆鸣与回响 */
+  toadCatchBall(vol = 0.1): void {
+    playToadCatchBall(vol)
+    haptic(32)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1089,4 +1104,128 @@ function playCymbals(vol = 0.07): void {
 
   src.connect(filter).connect(gain).connect(c.destination)
   src.start(t0)
+}
+
+/** 地动仪地气震波超低频地鸣轰鸣 */
+function playEarthquakeRumble(vol = 0.08, dur = 1.4): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 1. 低频布朗噪音
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  let lastOut = 0
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    lastOut = (lastOut + 0.02 * white) / 1.02
+    data[i] = lastOut * 3.5 * Math.sin(Math.PI * (i / len))
+  }
+  const noiseSrc = c.createBufferSource()
+  noiseSrc.buffer = buf
+
+  const lowpass = c.createBiquadFilter()
+  lowpass.type = 'lowpass'
+  lowpass.frequency.setValueAtTime(55, t0)
+  lowpass.Q.setValueAtTime(4.0, t0)
+
+  const noiseGain = c.createGain()
+  noiseGain.gain.setValueAtTime(0.001, t0)
+  noiseGain.gain.linearRampToValueAtTime(vol * 1.5, t0 + 0.25)
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  noiseSrc.connect(lowpass).connect(noiseGain).connect(c.destination)
+  noiseSrc.start(t0)
+
+  // 2. 超低频次声波（32Hz-45Hz）
+  const osc = c.createOscillator()
+  const oscGain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(32, t0)
+  osc.frequency.linearRampToValueAtTime(42, t0 + 0.3)
+  osc.frequency.exponentialRampToValueAtTime(26, t0 + dur)
+
+  oscGain.gain.setValueAtTime(0.001, t0)
+  oscGain.gain.linearRampToValueAtTime(vol * 0.9, t0 + 0.2)
+  oscGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(oscGain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
+/** 地动仪青铜牙机机关脱扣开释 */
+function playDragonTrip(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(1800, t0)
+  osc.frequency.exponentialRampToValueAtTime(380, t0 + 0.05)
+
+  gain.gain.setValueAtTime(vol * 1.2, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.07)
+
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'square'
+  osc2.frequency.setValueAtTime(3200, t0 + 0.01)
+  osc2.frequency.exponentialRampToValueAtTime(950, t0 + 0.04)
+
+  gain2.gain.setValueAtTime(vol * 0.5, t0 + 0.01)
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05)
+
+  osc2.connect(gain2).connect(c.destination)
+  osc2.start(t0 + 0.01)
+  osc2.stop(t0 + 0.06)
+}
+
+/** 铜丸坠入青铜蟾蜍巨腹腔体爆鸣与回响 (CLANG!) */
+function playToadCatchBall(vol = 0.1): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 金属撞击突波
+  const impactLen = Math.floor(c.sampleRate * 0.04)
+  const impactBuf = c.createBuffer(1, impactLen, c.sampleRate)
+  const iData = impactBuf.getChannelData(0)
+  for (let i = 0; i < impactLen; i++) {
+    iData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / impactLen, 2)
+  }
+  const iSrc = c.createBufferSource()
+  iSrc.buffer = impactBuf
+  const iGain = c.createGain()
+  iGain.gain.setValueAtTime(vol * 1.4, t0)
+  iGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.04)
+  iSrc.connect(iGain).connect(c.destination)
+  iSrc.start(t0)
+
+  // 青铜腹腔泛音 (680Hz, 1240Hz, 2150Hz, 3880Hz)
+  const partials = [
+    { f: 680, dur: 0.9, g: 0.8 },
+    { f: 1240, dur: 0.65, g: 0.55 },
+    { f: 2150, dur: 0.4, g: 0.35 },
+    { f: 3880, dur: 0.25, g: 0.2 },
+  ]
+  for (const p of partials) {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(p.f + (Math.random() * 8 - 4), t0)
+    gain.gain.setValueAtTime(vol * p.g, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + p.dur)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + p.dur + 0.02)
+  }
 }

@@ -42,6 +42,7 @@ const PAGES: Item[] = [
   { kind: '页面', key: '青铜编钟', sub: '曾侯乙双音编钟 · 十二律吕 · 工尺谱工坊', go: '/bianzhong' },
   { kind: '页面', key: '榫卯营造', sub: '六子联方孔明锁 · 3D 爆破拆解 · 营造法式图牒', go: '/sunmao' },
   { kind: '页面', key: '华县皮影', sub: '牛皮透雕影人 · 双骨骼 IK 逆向解算 · 戏曲锣鼓戏台', go: '/piying' },
+  { kind: '页面', key: '候风地动仪', sub: '张衡八龙吐丸 · 都柱倒摆微物理 · 九州地脉震波', go: '/didong' },
   { kind: '页面', key: '设置', sub: '皮肤 · 音效 · 手账管理', go: '/settings' },
 ]
 

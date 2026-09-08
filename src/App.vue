@@ -128,6 +128,7 @@ const NAV_GROUPS: Array<{
       { to: '/bianzhong', label: '青铜编钟', glyph: '钟' },
       { to: '/sunmao', label: '榫卯营造', glyph: '卯' },
       { to: '/piying', label: '华县皮影', glyph: '影' },
+      { to: '/didong', label: '候风地动仪', glyph: '动' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],
