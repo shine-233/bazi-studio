@@ -571,6 +571,25 @@ export const sfx = {
     playMagnetSnap(vol)
     haptic(16)
   },
+  /** 双手搓摩青铜洗把手摩擦金属啸鸣（stick-slip 自激振荡） */
+  bronzeRub(speed = 1, vol = 0.05): void {
+    playBronzeRub(speed, vol)
+    haptic(speed > 1.2 ? [8, 12] : 6)
+  },
+  /** 青铜龙洗四龙喷水自激共振龙吟金石长鸣 */
+  dragonResonance(energy = 0.5, pitchMult = 1, vol = 0.08): void {
+    playDragonResonance(energy, pitchMult, vol)
+    haptic(energy > 0.7 ? [12, 18, 12] : 10)
+  },
+  /** 单颗喷涌水珠坠落水面微水花水滴声 */
+  waterDropletSplash(vol = 0.05): void {
+    playWaterDropletSplash(vol)
+  },
+  /** 激水如沸四龙飞瀑喷涌复合水花轰鸣 */
+  waterFountainGush(vol = 0.07): void {
+    playWaterFountainGush(vol)
+    haptic(22)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1849,4 +1868,143 @@ function playMagnetSnap(vol = 0.06): void {
   oscLow.connect(gainLow).connect(c.destination)
   oscLow.start(t0)
   oscLow.stop(t0 + 0.05)
+}
+
+/** 双手搓摩青铜把手摩擦自激啸鸣 (Stick-Slip Friction) */
+function playBronzeRub(speed = 1, vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.12
+
+  // 1. 掌心带水搓摩金属微摩擦噪波
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  let last = 0
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    last = 0.85 * last + white * 0.15
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = last * env
+  }
+  const noiseSrc = c.createBufferSource()
+  noiseSrc.buffer = buf
+
+  const bp = c.createBiquadFilter()
+  bp.type = 'bandpass'
+  bp.frequency.setValueAtTime(450 + speed * 180, t0)
+  bp.Q.value = 4.2
+
+  const noiseGain = c.createGain()
+  noiseGain.gain.setValueAtTime(vol * Math.min(1.8, speed), t0)
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  noiseSrc.connect(bp).connect(noiseGain).connect(c.destination)
+  noiseSrc.start(t0)
+
+  // 2. 金属柄微啸共鸣瞬态
+  const osc = c.createOscillator()
+  const oscGain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(580 + speed * 120, t0)
+  oscGain.gain.setValueAtTime(vol * 0.4 * speed, t0)
+  oscGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08)
+  osc.connect(oscGain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.085)
+}
+
+/** 青铜龙洗四龙喷水自激共振龙吟长鸣 (Chladni 四重四极子共鸣) */
+function playDragonResonance(energy = 0.5, pitchMult = 1, vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.32
+
+  // 四极子基频与各次金属泛音簇
+  const freqs = [
+    130.81 * pitchMult, // C3
+    261.63 * pitchMult, // C4
+    523.25 * pitchMult, // C5
+    880.00 * pitchMult, // A5 龙吟清啸
+    1760.0 * pitchMult, // A6 高频金石残响
+  ]
+  const weights = [0.45, 0.35, 0.22, 0.18, 0.09]
+
+  freqs.forEach((freq, idx) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = idx < 2 ? 'sine' : 'triangle'
+    osc.frequency.setValueAtTime(freq, t0)
+    // 微颤音 (vibrato) 模拟龙洗剧烈水波回荡
+    if (idx >= 2 && energy > 0.4) {
+      osc.frequency.exponentialRampToValueAtTime(freq * (1 + 0.015 * Math.sin(idx * 2)), t0 + dur)
+    }
+    const currentVol = vol * weights[idx]! * energy
+    gain.gain.setValueAtTime(currentVol, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.02)
+  })
+}
+
+/** 单颗喷涌水珠坠落水面微水花水滴声 */
+function playWaterDropletSplash(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+
+  const startFreq = 1600 + Math.random() * 400
+  const endFreq = startFreq + (Math.random() > 0.5 ? 600 : -400)
+
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(startFreq, t0)
+  osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + 0.03)
+
+  gain.gain.setValueAtTime(vol * 0.8, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.04)
+}
+
+/** 激水如沸四龙飞瀑喷涌复合水花轰鸣 */
+function playWaterFountainGush(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.38
+
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  let last = 0
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    last = 0.7 * last + white * 0.3
+    const env = Math.sin((i / len) * Math.PI)
+    // 15Hz 水花波涌调幅
+    const am = 0.7 + 0.3 * Math.sin((i / len) * Math.PI * 12)
+    data[i] = last * env * am
+  }
+
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const bp = c.createBiquadFilter()
+  bp.type = 'bandpass'
+  bp.frequency.setValueAtTime(2200, t0)
+  bp.Q.value = 1.8
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(bp).connect(gain).connect(c.destination)
+  src.start(t0)
 }

@@ -142,6 +142,7 @@ const NAV_GROUPS: Array<{
       { to: '/sinan', label: '磁石司南', glyph: '南' },
       { to: '/rigui', label: '赤道日晷', glyph: '晷' },
       { to: '/staratlas', label: '石刻天图', glyph: '星' },
+      { to: '/longxi', label: '青铜龙洗', glyph: '洗' },
       { to: '/sages', label: '道长图鉴', glyph: '图' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

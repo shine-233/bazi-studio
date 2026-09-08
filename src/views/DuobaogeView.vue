@@ -367,6 +367,19 @@ const TREASURES: Treasure[] = [
     icon: '🌌',
     size: 'tall',
   },
+  {
+    id: 'longxi',
+    name: '大宋绍兴御府双鱼龙洗',
+    dynasty: '南宋 · 绍兴御制',
+    category: 'divine',
+    tag: '四极共鸣',
+    route: '/longxi',
+    quote: '世有双龙洗，摩其两耳，则水涌射如汤沸，龙吟隐隐，声若钟磬。',
+    source: '沈括《梦溪笔谈·乐律》',
+    desc: '中国古代声学与流体共鸣至宝。双手搓摩双耳，自激驻波四极共振，激水如沸飞跃数寸，龙吟破空。',
+    icon: '🐉',
+    size: 'large',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -681,6 +694,29 @@ function shiftMiniStarAtlasEpoch(): void {
   miniStarAtlasYear.value = next.year
   miniStarAtlasConst.value = next.name
   sfx.chime(523.25, 1.0, 0.07)
+}
+
+// 21. 青铜龙洗微互动
+const miniLongxiRubbing = ref(false)
+const miniLongxiEnergy = ref(0)
+const miniLongxiHeight = ref(0)
+function rubMiniLongxi(): void {
+  miniLongxiRubbing.value = true
+  miniLongxiEnergy.value = Math.min(1.0, miniLongxiEnergy.value + 0.3)
+  miniLongxiHeight.value = parseFloat((miniLongxiEnergy.value * 6.8).toFixed(1))
+  sfx.bronzeRub(1.6, 0.05)
+  if (miniLongxiEnergy.value > 0.35) {
+    sfx.dragonResonance(miniLongxiEnergy.value, 1.0, 0.07)
+    sfx.waterDropletSplash(0.04)
+  }
+  setTimeout(() => {
+    miniLongxiRubbing.value = false
+    miniLongxiEnergy.value = Math.max(0, miniLongxiEnergy.value - 0.15)
+  }, 450)
+}
+function tapMiniLongxi(): void {
+  sfx.ceramicTap(1.0, 0.07)
+  sfx.chime(523.25, 1.2, 0.06)
 }
 
 onMounted(() => {
@@ -1225,6 +1261,34 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="shiftMiniStarAtlasEpoch">
                       虞喜岁差 · 跃迁纪元
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋青铜龙洗微互动 -->
+              <div v-else-if="activeTreasure.id === 'longxi'" class="mwb-longxi">
+                <div class="mini-longxi-box">
+                  <span class="mlx-title">青铜龙洗 · 案头搓摩 (共振度：{{ (miniLongxiEnergy * 100).toFixed(0) }}% ｜ 喷水高：{{ miniLongxiHeight }} 寸)</span>
+                  <div class="mini-longxi-plate" @click="rubMiniLongxi">
+                    <div class="mini-lx-handle left" :class="{ rubbing: miniLongxiRubbing }"></div>
+                    <div class="mini-lx-basin">
+                      <div class="mini-lx-water" :class="{ boiling: miniLongxiEnergy > 0.35 }">
+                        <span v-if="miniLongxiEnergy > 0.35" class="mlx-spout sp1">💧</span>
+                        <span v-if="miniLongxiEnergy > 0.35" class="mlx-spout sp2">💧</span>
+                        <span v-if="miniLongxiEnergy > 0.35" class="mlx-spout sp3">💧</span>
+                        <span v-if="miniLongxiEnergy > 0.35" class="mlx-spout sp4">💧</span>
+                        <span class="mlx-fish">🐟</span>
+                      </div>
+                    </div>
+                    <div class="mini-lx-handle right" :class="{ rubbing: miniLongxiRubbing }"></div>
+                  </div>
+                  <div class="mini-longxi-actions">
+                    <button class="mwb-action-btn primary" @click="rubMiniLongxi">
+                      搓摩双耳 · 自激喷水
+                    </button>
+                    <button class="mwb-action-btn" @click="tapMiniLongxi">
+                      轻叩铜壁辨声
                     </button>
                   </div>
                 </div>
@@ -2770,6 +2834,110 @@ onMounted(() => {
   width: 100%;
 }
 .mini-staratlas-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 21. 青铜龙洗微互动样式 */
+.mwb-longxi {
+  width: 100%;
+}
+.mini-longxi-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mlx-title {
+  font-size: 0.78rem;
+  color: var(--text-sub, #8c7f73);
+  font-family: serif;
+}
+.mini-longxi-plate {
+  width: 130px;
+  height: 110px;
+  background: #192019;
+  border: 2px solid #3c4c3b;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+.mini-lx-handle {
+  width: 12px;
+  height: 48px;
+  background: #4a5c48;
+  border: 1px solid #233021;
+  border-radius: 3px;
+  transition: transform 0.15s ease;
+}
+.mini-lx-handle.left {
+  margin-right: 6px;
+}
+.mini-lx-handle.right {
+  margin-left: 6px;
+}
+.mini-lx-handle.rubbing {
+  background: #7ca878;
+  transform: scaleY(1.15);
+}
+.mini-lx-basin {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2d3b2b 0%, #172418 100%);
+  border: 2px solid #5a7056;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
+}
+.mini-lx-water {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #385e50 0%, #1c362c 100%);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+.mini-lx-water.boiling {
+  animation: miniWaterVibrate 0.12s infinite alternate;
+  background: radial-gradient(circle, #5ca088 0%, #294c3e 100%);
+}
+@keyframes miniWaterVibrate {
+  0% { transform: scale(0.98); }
+  100% { transform: scale(1.02); }
+}
+.mlx-fish {
+  font-size: 1.1rem;
+  opacity: 0.65;
+  filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));
+}
+.mlx-spout {
+  position: absolute;
+  font-size: 0.75rem;
+  animation: miniSpoutJump 0.35s infinite alternate;
+}
+.mlx-spout.sp1 { top: 6px; left: 10px; }
+.mlx-spout.sp2 { top: 6px; right: 10px; animation-delay: 0.08s; }
+.mlx-spout.sp3 { bottom: 6px; left: 10px; animation-delay: 0.16s; }
+.mlx-spout.sp4 { bottom: 6px; right: 10px; animation-delay: 0.24s; }
+@keyframes miniSpoutJump {
+  0% { transform: translateY(0) scale(0.8); opacity: 0.5; }
+  100% { transform: translateY(-8px) scale(1.2); opacity: 1; }
+}
+.mini-longxi-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-longxi-actions .mwb-action-btn {
   flex: 1;
 }
 

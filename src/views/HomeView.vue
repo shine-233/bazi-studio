@@ -154,6 +154,7 @@ const MORE = [
   { to: '/sinan', glyph: '南', label: '磁石司南', desc: '汉代磁石勺与青铜地盘，沈括梦溪四法水浮缕悬' },
   { to: '/rigui', glyph: '晷', label: '赤道日晷', desc: '汉白玉须弥座赤道日晷，晷针投影、二十四节气与均时差' },
   { to: '/staratlas', glyph: '星', label: '石刻天图', desc: '苏州石刻天文图，三垣二十八宿全天星象与虞喜岁差' },
+  { to: '/longxi', glyph: '洗', label: '青铜龙洗', desc: '大宋青铜双鱼龙洗，双手搓摩双耳四极驻波共振喷水' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 
