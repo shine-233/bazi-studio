@@ -27,12 +27,26 @@ interface Point {
 }
 
 interface Stroke {
+  type: 'stroke'
   points: Point[]
   color: string
   width: number
 }
 
-const strokes = ref<Stroke[]>([])
+interface Stamp {
+  type: 'stamp'
+  x: number
+  y: number
+  text: string
+  style: 'zhu' | 'bai'
+  border: 'thin' | 'thick' | 'double'
+  rot: number
+}
+
+type DrawItem = Stroke | Stamp
+
+const toolMode = ref<'brush' | 'seal'>('brush')
+const items = ref<DrawItem[]>([])
 let currentStroke: Point[] = []
 let isDrawing = false
 let lastSoundTime = 0
@@ -70,10 +84,66 @@ function redrawAll(): void {
   if (!ctx || !canvasRef.value) return
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
 
-  for (const s of strokes.value) {
-    if (s.points.length < 2) continue
-    drawCurve(ctx, s.points, s.color)
+  for (const it of items.value) {
+    if (it.type === 'stroke') {
+      if (it.points.length < 2) continue
+      drawCurve(ctx, it.points, it.color)
+    } else if (it.type === 'stamp') {
+      drawStamp(ctx, it)
+    }
   }
+}
+
+function drawStamp(c: CanvasRenderingContext2D, s: Stamp): void {
+  c.save()
+  c.translate(s.x, s.y)
+  c.rotate((s.rot * Math.PI) / 180)
+  const size = 52
+  const half = size / 2
+
+  c.fillStyle = '#b8362b'
+  c.fillRect(-half, -half, size, size)
+
+  c.strokeStyle = s.style === 'zhu' ? 'rgba(255,255,255,0.85)' : '#edd8bf'
+  c.lineWidth = s.border === 'thick' ? 3.5 : s.border === 'double' ? 2.5 : 1.5
+  c.strokeRect(-half + 3, -half + 3, size - 6, size - 6)
+  if (s.border === 'double') {
+    c.strokeRect(-half + 6, -half + 6, size - 12, size - 12)
+  }
+
+  const chars = s.text.slice(0, 4).split('')
+  const order =
+    chars.length === 2
+      ? [chars[1]!, chars[0]!]
+      : chars.length === 3
+        ? [chars[2]!, chars[1]!, chars[0]!, '印']
+        : [chars[2]!, chars[0]!, chars[3]!, chars[1]!]
+
+  c.font = 'bold 13px "Noto Serif SC", serif'
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+
+  const pos = [
+    { x: half * 0.44, y: -half * 0.44 },
+    { x: half * 0.44, y: half * 0.44 },
+    { x: -half * 0.44, y: -half * 0.44 },
+    { x: -half * 0.44, y: half * 0.44 },
+  ]
+
+  for (let i = 0; i < 4; i++) {
+    const ch = order[i]
+    if (!ch) continue
+    const p = pos[i]!
+    if (s.style === 'bai') {
+      c.fillStyle = '#fbfbf8'
+      c.fillRect(p.x - 9, p.y - 9, 18, 18)
+      c.fillStyle = '#b8362b'
+    } else {
+      c.fillStyle = '#ffffff'
+    }
+    c.fillText(ch, p.x, p.y)
+  }
+  c.restore()
 }
 
 function drawCurve(c: CanvasRenderingContext2D, points: Point[], color: string): void {
@@ -105,6 +175,39 @@ function drawCurve(c: CanvasRenderingContext2D, points: Point[], color: string):
 
 function onPointerDown(e: PointerEvent): void {
   if (!active.value) return
+
+  if (toolMode.value === 'seal') {
+    let text = '天机藏本'
+    let style: 'zhu' | 'bai' = 'zhu'
+    let border: 'thin' | 'thick' | 'double' = 'thin'
+    try {
+      const raw = localStorage.getItem('tianji_custom_seal')
+      if (raw) {
+        const s = JSON.parse(raw) as { text?: string; style?: 'zhu' | 'bai'; border?: 'thin' | 'thick' | 'double' }
+        if (s.text) text = s.text
+        if (s.style) style = s.style
+        if (s.border) border = s.border
+      }
+    } catch {
+      /* noop */
+    }
+
+    const rot = Math.round((Math.random() - 0.5) * 4)
+    const stamp: Stamp = {
+      type: 'stamp',
+      x: e.clientX,
+      y: e.clientY,
+      text,
+      style,
+      border,
+      rot,
+    }
+    items.value.push(stamp)
+    if (ctx) drawStamp(ctx, stamp)
+    sfx.sealStamp(0.04)
+    return
+  }
+
   isDrawing = true
   const now = performance.now()
   const baseW = WIDTH_MAP[strokeWidth.value]
@@ -114,7 +217,7 @@ function onPointerDown(e: PointerEvent): void {
 }
 
 function onPointerMove(e: PointerEvent): void {
-  if (!isDrawing || !ctx) return
+  if (!isDrawing || !ctx || toolMode.value === 'seal') return
   const now = performance.now()
   const last = currentStroke[currentStroke.length - 1]
   if (!last) return
@@ -154,7 +257,8 @@ function onPointerUp(): void {
   if (!isDrawing) return
   isDrawing = false
   if (currentStroke.length > 0) {
-    strokes.value.push({
+    items.value.push({
+      type: 'stroke',
       points: [...currentStroke],
       color: COLOR_MAP[brushColor.value],
       width: WIDTH_MAP[strokeWidth.value],
@@ -164,15 +268,15 @@ function onPointerUp(): void {
 }
 
 function undo(): void {
-  if (strokes.value.length === 0) return
-  strokes.value.pop()
+  if (items.value.length === 0) return
+  items.value.pop()
   redrawAll()
   sfx.flip(0.02)
 }
 
 function clearAll(): void {
-  if (strokes.value.length === 0) return
-  strokes.value = []
+  if (items.value.length === 0) return
+  items.value = []
   redrawAll()
   sfx.pop()
 }
@@ -244,12 +348,28 @@ onBeforeUnmount(() => {
     <aside v-if="active" class="brush-palette" aria-label="朱批笔架">
       <div class="palette-inner">
         <div class="palette-brand">
-          <span class="brand-seal">朱批</span>
-          <span class="brand-sub">案头挥毫</span>
+          <span class="brand-seal">{{ toolMode === 'brush' ? '朱批' : '钤印' }}</span>
+          <span class="brand-sub">{{ toolMode === 'brush' ? '案头挥毫' : '私印点章' }}</span>
         </div>
 
-        <!-- 调和朱墨 -->
-        <div class="palette-colors" role="radiogroup" aria-label="墨色挑选">
+        <!-- 模式切换：挥毫 vs 钤印 -->
+        <div class="palette-modes" role="radiogroup" aria-label="工具选择">
+          <button
+            class="mode-btn"
+            :class="{ on: toolMode === 'brush' }"
+            title="挥毫提笔"
+            @click="toolMode = 'brush'; sfx.blip()"
+          >笔</button>
+          <button
+            class="mode-btn"
+            :class="{ on: toolMode === 'seal' }"
+            title="案头盖印（点击纸面即可加盖专属印章）"
+            @click="toolMode = 'seal'; sfx.toggle()"
+          >印</button>
+        </div>
+
+        <!-- 调和朱墨 (挥毫模式下有效) -->
+        <div v-show="toolMode === 'brush'" class="palette-colors" role="radiogroup" aria-label="墨色挑选">
           <button
             class="color-btn vermilion"
             :class="{ on: brushColor === 'vermilion' }"
@@ -270,8 +390,8 @@ onBeforeUnmount(() => {
           >金</button>
         </div>
 
-        <!-- 毫锋粗细 -->
-        <div class="palette-widths" role="radiogroup" aria-label="笔锋粗细">
+        <!-- 毫锋粗细 (挥毫模式下有效) -->
+        <div v-show="toolMode === 'brush'" class="palette-widths" role="radiogroup" aria-label="笔锋粗细">
           <button
             class="width-btn"
             :class="{ on: strokeWidth === 'thin' }"
@@ -296,7 +416,7 @@ onBeforeUnmount(() => {
         <div class="palette-actions">
           <button
             class="action-btn"
-            :disabled="strokes.length === 0"
+            :disabled="items.length === 0"
             title="撤回上一笔 (Ctrl+Z)"
             @click="undo"
           >
@@ -304,7 +424,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             class="action-btn"
-            :disabled="strokes.length === 0"
+            :disabled="items.length === 0"
             title="清砚涤笔"
             @click="clearAll"
           >
@@ -315,7 +435,7 @@ onBeforeUnmount(() => {
             title="收笔归鞘 (Esc)"
             @click="active = false; sfx.toggle()"
           >
-            收笔
+            收案
           </button>
         </div>
       </div>
@@ -493,6 +613,29 @@ onBeforeUnmount(() => {
 }
 .exit-btn:hover {
   background: rgba(184, 59, 38, 0.08);
+}
+
+/* 模式切换 (挥毫 / 钤印) */
+.palette-modes {
+  display: flex;
+  gap: 4px;
+  border-right: 1px solid var(--rule-mid);
+  padding-right: var(--sp-2);
+}
+.mode-btn {
+  padding: 2px 7px;
+  font-family: var(--font-serif, serif);
+  font-size: 0.72rem;
+  background: transparent;
+  border: 1px solid var(--rule-mid);
+  color: var(--fg);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.mode-btn.on {
+  background: var(--vermilion, #b83b26);
+  color: #fff;
+  border-color: var(--vermilion, #b83b26);
 }
 
 @media (max-width: 640px) {

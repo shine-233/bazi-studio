@@ -160,7 +160,39 @@ const ZHI_XING: Record<string, string> = {
   亥亥: '自刑',
 }
 
+const ZHI_SANHE: Record<string, string> = {
+  申子: '申子半合水局',
+  子辰: '子辰半合水局',
+  申辰: '申辰拱水局',
+  寅午: '寅午半合火局',
+  午戌: '午戌半合火局',
+  寅戌: '寅戌拱火局',
+  亥卯: '亥卯半合木局',
+  卯未: '卯未半合木局',
+  亥未: '亥未拱木局',
+  巳酉: '巳酉半合金局',
+  酉丑: '酉丑半合金局',
+  巳丑: '巳丑拱金局',
+}
+
+const ZHI_HAI: Record<string, string> = {
+  子未: '相害·穿',
+  丑午: '相害·穿',
+  寅巳: '相害·穿',
+  卯辰: '相害·穿',
+  申亥: '相害·穿',
+  酉戌: '相害·穿',
+}
+
+const REL_DESCS: Record<string, string> = {
+  he: '气机相亲合和，吉者增吉，羁绊相引，主情义绵长、气聚神和。',
+  chong: '五行相击对冲，动变交战，主迁动变迁，需看本气胜衰与通关调候。',
+  xing: '刑伤暗动，持势自峙或无礼相向，主是非纠葛，宜谦和修德化解。',
+  hai: '暗害穿心，破坏隐蔽，主亲朋失和或谋事中阻，喜见德星照临。',
+}
+
 const activeChar = ref<{ type: 'gan' | 'zhi'; idx: number; val: string } | null>(null)
+const hoveredRel = ref<RelationItem | null>(null)
 
 function selectChar(type: 'gan' | 'zhi', idx: number, val: string): void {
   if (activeChar.value && activeChar.value.type === type && activeChar.value.idx === idx) {
@@ -168,7 +200,7 @@ function selectChar(type: 'gan' | 'zhi', idx: number, val: string): void {
     sfx.blip()
   } else {
     activeChar.value = { type, idx, val }
-    sfx.tick()
+    sfx.chime(380 + idx * 30, 1.2, 0.05)
   }
 }
 
@@ -177,11 +209,14 @@ function onAnimalClick(i: number, animal: string): void {
   toast(`${HEADS[i]}生肖【${animal}】：${ANIMAL_DESCS[animal] ?? '灵动巡游'}`)
 }
 
-interface RelationItem {
+export interface RelationItem {
+  type: 'gan' | 'zhi'
   i1: number
   i2: number
   label: string
-  kind: 'he' | 'chong' | 'xing'
+  kind: 'he' | 'chong' | 'xing' | 'hai'
+  kindName: string
+  detail: string
 }
 
 const allRelations = computed<RelationItem[]>(() => {
@@ -189,7 +224,7 @@ const allRelations = computed<RelationItem[]>(() => {
   if (!ps || ps.length < 4) return []
   const rels: RelationItem[] = []
 
-  // 天干关系
+  // 天干五合
   for (let i = 0; i < 4; i++) {
     for (let j = i + 1; j < 4; j++) {
       const g1 = ps[i]![0]!
@@ -198,16 +233,19 @@ const allRelations = computed<RelationItem[]>(() => {
       const k2 = g2 + g1
       if (GAN_HE[k1] || GAN_HE[k2]) {
         rels.push({
+          type: 'gan',
           i1: i,
           i2: j,
           label: `${HEADS[i]}${HEADS[j]}：${g1}${g2}${GAN_HE[k1] ?? GAN_HE[k2]}`,
           kind: 'he',
+          kindName: '天干五合',
+          detail: `【${g1}与${g2}相合】：${GAN_HE[k1] ?? GAN_HE[k2]}。${REL_DESCS.he}`,
         })
       }
     }
   }
 
-  // 地支关系
+  // 地支六合、三合、六冲、相刑、相害
   for (let i = 0; i < 4; i++) {
     for (let j = i + 1; j < 4; j++) {
       const z1 = ps[i]![1]!
@@ -216,26 +254,57 @@ const allRelations = computed<RelationItem[]>(() => {
       const k2 = z2 + z1
       if (ZHI_HE[k1] || ZHI_HE[k2]) {
         rels.push({
+          type: 'zhi',
           i1: i,
           i2: j,
           label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}${ZHI_HE[k1] ?? ZHI_HE[k2]}`,
           kind: 'he',
+          kindName: '地支六合',
+          detail: `【${z1}与${z2}相合】：${ZHI_HE[k1] ?? ZHI_HE[k2]}。${REL_DESCS.he}`,
+        })
+      }
+      if (ZHI_SANHE[k1] || ZHI_SANHE[k2]) {
+        rels.push({
+          type: 'zhi',
+          i1: i,
+          i2: j,
+          label: `${HEADS[i]}${HEADS[j]}：${ZHI_SANHE[k1] ?? ZHI_SANHE[k2]}`,
+          kind: 'he',
+          kindName: '三合气象',
+          detail: `【${z1}与${z2}合气】：${ZHI_SANHE[k1] ?? ZHI_SANHE[k2]}。三合水/火/木/金局，气聚专旺。`,
         })
       }
       if (ZHI_CHONG[k1] || ZHI_CHONG[k2]) {
         rels.push({
+          type: 'zhi',
           i1: i,
           i2: j,
           label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}六冲（${ZHI_CHONG[k1] ?? ZHI_CHONG[k2]}）`,
           kind: 'chong',
+          kindName: '地支六冲',
+          detail: `【${z1}与${z2}六冲】：${ZHI_CHONG[k1] ?? ZHI_CHONG[k2]}。${REL_DESCS.chong}`,
         })
       }
       if (ZHI_XING[k1] || ZHI_XING[k2]) {
         rels.push({
+          type: 'zhi',
           i1: i,
           i2: j,
           label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}相刑（${ZHI_XING[k1] ?? ZHI_XING[k2]}）`,
           kind: 'xing',
+          kindName: '地支相刑',
+          detail: `【${z1}与${z2}相刑】：${ZHI_XING[k1] ?? ZHI_XING[k2]}。${REL_DESCS.xing}`,
+        })
+      }
+      if (ZHI_HAI[k1] || ZHI_HAI[k2]) {
+        rels.push({
+          type: 'zhi',
+          i1: i,
+          i2: j,
+          label: `${HEADS[i]}${HEADS[j]}：${z1}${z2}${ZHI_HAI[k1] ?? ZHI_HAI[k2]}`,
+          kind: 'hai',
+          kindName: '地支相害',
+          detail: `【${z1}与${z2}穿害】：${ZHI_HAI[k1] ?? ZHI_HAI[k2]}。${REL_DESCS.hai}`,
         })
       }
     }
@@ -243,6 +312,61 @@ const allRelations = computed<RelationItem[]>(() => {
 
   return rels
 })
+
+const visibleRelations = computed(() => {
+  if (hoveredRel.value) return [hoveredRel.value]
+  if (activeChar.value) {
+    return allRelations.value.filter(
+      (r) =>
+        r.type === activeChar.value!.type &&
+        (r.i1 === activeChar.value!.idx || r.i2 === activeChar.value!.idx),
+    )
+  }
+  return allRelations.value
+})
+
+const focusedRelation = computed(() => {
+  if (hoveredRel.value) return hoveredRel.value
+  if (activeChar.value) {
+    return (
+      allRelations.value.find(
+        (r) =>
+          r.type === activeChar.value!.type &&
+          (r.i1 === activeChar.value!.idx || r.i2 === activeChar.value!.idx),
+      ) ?? null
+    )
+  }
+  return null
+})
+
+function calcArcD(r: RelationItem): string {
+  const x1 = (r.i1 + 0.5) * 250
+  const x2 = (r.i2 + 0.5) * 250
+  const midX = (x1 + x2) * 0.5
+  const span = Math.abs(r.i2 - r.i1)
+
+  if (r.type === 'gan') {
+    const y = 84
+    const curveY = y - span * 36
+    return `M ${x1} ${y} Q ${midX} ${curveY} ${x2} ${y}`
+  } else {
+    const y = 205
+    const curveY = y + span * 42
+    return `M ${x1} ${y} Q ${midX} ${curveY} ${x2} ${y}`
+  }
+}
+
+function calcArcMid(r: RelationItem): { x: number; y: number } {
+  const x1 = (r.i1 + 0.5) * 250
+  const x2 = (r.i2 + 0.5) * 250
+  const midX = (x1 + x2) * 0.5
+  const span = Math.abs(r.i2 - r.i1)
+  if (r.type === 'gan') {
+    return { x: midX, y: 84 - span * 18 }
+  } else {
+    return { x: midX, y: 205 + span * 21 }
+  }
+}
 
 function ganEle(p: string): Element | null {
   return ELE_S[p] ?? null
@@ -276,13 +400,30 @@ function showNayin(p: string): void {
         v-for="(r, ri) in allRelations"
         :key="ri"
         class="rel-pill"
-        :class="[r.kind, { active: activeChar && (activeChar.idx === r.i1 || activeChar.idx === r.i2) }]"
+        :class="[r.kind, { active: (hoveredRel === r) || (activeChar && (activeChar.idx === r.i1 || activeChar.idx === r.i2)) }]"
+        @mouseenter="hoveredRel = r"
+        @mouseleave="hoveredRel = null"
+        @click="hoveredRel = (hoveredRel === r ? null : r); sfx.tick()"
       >
         {{ r.label }}
       </span>
     </div>
 
     <div class="pillars">
+      <!-- 气机交感引力连线 SVG 覆盖层 -->
+      <svg
+        v-if="visibleRelations.length > 0"
+        class="qi-mesh-svg"
+        viewBox="0 0 1000 300"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <g v-for="(r, ri) in visibleRelations" :key="ri" class="qi-arc-group" :class="[r.kind, r.type]">
+          <path :d="calcArcD(r)" class="qi-arc-path" />
+          <circle :cx="calcArcMid(r).x" :cy="calcArcMid(r).y" r="5" class="qi-node" />
+        </g>
+      </svg>
+
       <button
         v-for="(p, i) in props.ps" :key="i"
         class="pillar-flip"
@@ -370,6 +511,17 @@ function showNayin(p: string): void {
         </div>
       </button>
     </div>
+
+    <!-- 选中的气机深析卡 -->
+    <transition name="drop">
+      <div v-if="focusedRelation" class="qi-focus-card">
+        <div class="qfc-head">
+          <span class="qfc-tag" :class="focusedRelation.kind">{{ focusedRelation.kindName }}</span>
+          <strong class="qfc-title">{{ focusedRelation.label }}</strong>
+        </div>
+        <p class="qfc-detail">{{ focusedRelation.detail }}</p>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -448,10 +600,117 @@ function showNayin(p: string): void {
 }
 
 .pillars {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--sp-3);
   perspective: 1100px;
+}
+
+.qi-mesh-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 8;
+  overflow: visible;
+}
+
+.qi-arc-group {
+  opacity: 0.88;
+  transition: opacity 0.25s ease;
+}
+
+.qi-arc-path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 3;
+  animation: qi-flow 2.2s linear infinite;
+}
+
+.qi-arc-group.chong .qi-arc-path {
+  stroke: var(--red);
+}
+
+.qi-arc-group.xing .qi-arc-path {
+  stroke: var(--dim);
+}
+
+.qi-arc-group.hai .qi-arc-path {
+  stroke: var(--teal);
+}
+
+.qi-node {
+  fill: var(--gold);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.qi-arc-group.chong .qi-node {
+  fill: var(--red);
+}
+
+@keyframes qi-flow {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.qi-focus-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.qfc-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.qfc-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  font-family: var(--display);
+  background: var(--gold);
+  color: #fff;
+}
+
+.qfc-tag.chong {
+  background: var(--red);
+}
+
+.qfc-tag.xing {
+  background: var(--dim);
+}
+
+.qfc-tag.hai {
+  background: var(--teal);
+}
+
+.qfc-title {
+  font-size: var(--fs-sub);
+  color: var(--fg);
+}
+
+.qfc-detail {
+  margin: 0;
+  font-size: var(--fs-note);
+  color: var(--dim);
+  line-height: 1.6;
 }
 /* 牌是 <button>，得把全局印章按钮的字族/字距还原，否则 0.18em 字距会传给牌面小字 */
 .pillar-flip {

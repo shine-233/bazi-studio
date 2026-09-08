@@ -17,6 +17,7 @@ import BackToTop from './components/BackToTop.vue'
 import InkFluid from './components/InkFluid.vue'
 import TransitionVeil from './components/TransitionVeil.vue'
 import VermilionBrush from './components/VermilionBrush.vue'
+import SealWorkbench from './components/SealWorkbench.vue'
 import CompanionSage from './components/CompanionSage.vue'
 import TalismanEgg from './components/TalismanEgg.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
@@ -24,6 +25,7 @@ import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
 const route = useRoute()
 const soundOn = ref(isSoundOn())
+const showSealWorkbench = ref(false)
 function onToggleSound(): void {
   soundOn.value = toggleSound()
 }
@@ -163,21 +165,31 @@ watch(
   },
 )
 
-function onEsc(e: KeyboardEvent): void {
-  if (e.key !== 'Escape') return
-  openMenu.value = null
-  mobileOpen.value = false
-  showThemes.value = false
+function onKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Escape') {
+    openMenu.value = null
+    mobileOpen.value = false
+    showThemes.value = false
+    showSealWorkbench.value = false
+    return
+  }
+  const target = e.target as HTMLElement | null
+  if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return
+  if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    showSealWorkbench.value = !showSealWorkbench.value
+    sfx.toggle()
+  }
 }
 
 onMounted(() => {
   initTheme()
   window.addEventListener('click', onDocClick)
-  window.addEventListener('keydown', onEsc)
+  window.addEventListener('keydown', onKeydown)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('click', onDocClick)
-  window.removeEventListener('keydown', onEsc)
+  window.removeEventListener('keydown', onKeydown)
   if (dropCloseTimer !== null) window.clearTimeout(dropCloseTimer)
 })
 </script>
@@ -257,6 +269,9 @@ onBeforeUnmount(() => {
         <button class="tool brush-trigger" title="案头提笔朱批 (快捷键 B)" @click="onTriggerBrush">
           提笔
         </button>
+        <button class="tool seal-trigger" title="案头金石治印 (快捷键 S)" @click="showSealWorkbench = true; sfx.toggle()">
+          治印
+        </button>
         <RouterLink to="/settings" class="tool" title="设置与记录" @click="sfx.blip()">设置</RouterLink>
         <button
           class="tool index-btn" :aria-expanded="mobileOpen"
@@ -300,6 +315,7 @@ onBeforeUnmount(() => {
   <InkFluid />
   <TransitionVeil />
   <VermilionBrush />
+  <SealWorkbench v-model:open="showSealWorkbench" />
   <CompanionSage />
   <TalismanEgg />
   <BackToTop />

@@ -140,7 +140,7 @@ function go(delta: number): void {
   const next = chapter.value + delta
   if (next < 0 || next >= chapters.value.length) return
   chapter.value = next
-  sfx.flip()
+  sfx.flip(0.06)
 }
 
 /** 术语高亮：把命理关键词描金 */
@@ -153,6 +153,72 @@ const highlighted = computed(() => {
   const parts = cur.value.body.split(TERM_RE)
   return parts.map((p) => ({ text: p, term: GLOSSARY[p] ? p : null }))
 })
+
+// === 宋刻筒子页双页排布与翻折微物理 ===
+const viewMode = ref<'scroll' | 'folio'>('folio')
+const isDraggingPage = ref(false)
+const flipDir = ref<'next' | 'prev'>('next')
+const pageDragX = ref(0)
+let dragStartClientX = 0
+
+const folioPages = computed(() => {
+  if (!cur.value) return { right: [], left: [] }
+  const segs = highlight.value
+    ? highlighted.value
+    : cur.value.body.split(TERM_RE).map((t) => ({ text: t, term: null }))
+  const mid = Math.ceil(segs.length / 2)
+  return {
+    right: segs.slice(0, mid),
+    left: segs.slice(mid),
+  }
+})
+
+function onPagePointerDown(dir: 'next' | 'prev', e: PointerEvent): void {
+  isDraggingPage.value = true
+  flipDir.value = dir
+  dragStartClientX = e.clientX
+  pageDragX.value = 0
+  ;(e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId)
+}
+
+function onPagePointerMove(e: PointerEvent): void {
+  if (!isDraggingPage.value) return
+  const dx = e.clientX - dragStartClientX
+  if (flipDir.value === 'next') {
+    pageDragX.value = Math.max(-100, Math.min(0, dx))
+  } else {
+    pageDragX.value = Math.max(0, Math.min(100, dx))
+  }
+}
+
+function onPagePointerUp(e: PointerEvent): void {
+  if (!isDraggingPage.value) return
+  isDraggingPage.value = false
+  try {
+    ;(e.currentTarget as HTMLElement)?.releasePointerCapture?.(e.pointerId)
+  } catch {
+    /* noop */
+  }
+  const dist = Math.abs(pageDragX.value)
+  pageDragX.value = 0
+  if (dist > 30) {
+    if (flipDir.value === 'next') {
+      go(1)
+    } else {
+      go(-1)
+    }
+  }
+}
+
+function onReaderKeydown(e: KeyboardEvent): void {
+  const target = e.target as HTMLElement | null
+  if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return
+  if (e.key === 'ArrowRight') {
+    go(-1) // 古籍从右往左翻
+  } else if (e.key === 'ArrowLeft') {
+    go(1)
+  }
+}
 
 /** 点词释义 */
 interface TipState { name: string; left: number; top: number }
@@ -201,10 +267,12 @@ function onDocPointerDown(e: PointerEvent): void {
 onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
   document.addEventListener('scroll', onBodyScroll, true)
+  window.addEventListener('keydown', onReaderKeydown)
 })
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onDocPointerDown, true)
   document.removeEventListener('scroll', onBodyScroll, true)
+  window.removeEventListener('keydown', onReaderKeydown)
 })
 </script>
 
@@ -217,6 +285,14 @@ onBeforeUnmount(() => {
       </select>
       <span v-if="chapters.length" class="note">共 {{ chapters.length }} 段</span>
       <span class="spacer"></span>
+      <button
+        class="ghost mini"
+        :class="{ active: viewMode === 'folio' }"
+        title="切换宋刻双页筒子页与长卷通读"
+        @click="viewMode = viewMode === 'folio' ? 'scroll' : 'folio'; sfx.toggle()"
+      >
+        {{ viewMode === 'folio' ? '宋刻双页' : '长卷通读' }}
+      </button>
       <button class="ghost mini" :class="{ off: !highlight }" @click="highlight = !highlight; sfx.blip()">
         {{ highlight ? '高亮开' : '高亮关' }}
       </button>
@@ -274,7 +350,111 @@ onBeforeUnmount(() => {
 
     <template v-else>
       <h3 class="ch-title">{{ cur.title }}</h3>
+
+      <!-- 宋刻双页 (Folio Mode) -->
+      <div v-if="viewMode === 'folio'" class="song-folio-wrapper">
+        <div class="song-book">
+          <!-- 包背丝线装订 -->
+          <div class="book-spine-binding">
+            <i v-for="n in 4" :key="n" class="silk-stitch"></i>
+          </div>
+
+          <!-- 左页 (古籍自右向左读：左页为后半段) -->
+          <div
+            class="book-page left"
+            :style="{
+              transform: isDraggingPage && flipDir === 'prev' ? `perspective(1000px) rotateY(${pageDragX * 0.25}deg)` : '',
+            }"
+            @pointerdown="onPagePointerDown('prev', $event)"
+            @pointermove="onPagePointerMove"
+            @pointerup="onPagePointerUp"
+            @pointercancel="onPagePointerUp"
+          >
+            <div class="page-inner" :style="{ fontSize: fontSize + 'px' }">
+              <template v-for="(seg, i) in folioPages.left" :key="i">
+                <mark
+                  v-if="seg.term"
+                  class="term-hit"
+                  :class="[annotations[currentAnnoKey(i + folioPages.right.length)] ? `anno-${annotations[currentAnnoKey(i + folioPages.right.length)]}` : '']"
+                  role="button"
+                  tabindex="0"
+                  :data-term="seg.text"
+                  @mouseenter="onMarkEnter"
+                  @mouseleave="closeTip"
+                  @click.stop="brushMode !== 'none' ? annotateSeg(currentAnnoKey(i + folioPages.right.length)) : onMarkTap($event)"
+                >{{ seg.text }}</mark>
+                <span
+                  v-else
+                  class="text-seg"
+                  :class="[annotations[currentAnnoKey(i + folioPages.right.length)] ? `anno-${annotations[currentAnnoKey(i + folioPages.right.length)]}` : '']"
+                  @click="annotateSeg(currentAnnoKey(i + folioPages.right.length))"
+                >{{ seg.text }}</span>
+              </template>
+            </div>
+            <div class="page-footer">
+              <span>第 {{ chapter + 1 }} 卷 · 左半</span>
+            </div>
+            <!-- 翻书纸角 -->
+            <div class="page-peel-corner left-corner" title="拖拽或点击翻回上一卷" @click.stop="go(-1)">
+              <span class="corner-fold">‹ 上卷</span>
+            </div>
+          </div>
+
+          <!-- 版心鱼尾中缝折痕 -->
+          <div class="banxin-crease">
+            <div class="yuwei-top">▲</div>
+            <span class="banxin-text">{{ BOOKS.find((b) => b.id === bookId)?.name.slice(0, 4) }}</span>
+            <span class="banxin-ch">{{ cur.title.slice(0, 4) }}</span>
+            <span class="banxin-num">卷{{ chapter + 1 }}</span>
+            <div class="yuwei-bottom">▼</div>
+          </div>
+
+          <!-- 右页 (前半段 - 古籍右起) -->
+          <div
+            class="book-page right"
+            :style="{
+              transform: isDraggingPage && flipDir === 'next' ? `perspective(1000px) rotateY(${pageDragX * 0.25}deg)` : '',
+            }"
+            @pointerdown="onPagePointerDown('next', $event)"
+            @pointermove="onPagePointerMove"
+            @pointerup="onPagePointerUp"
+            @pointercancel="onPagePointerUp"
+          >
+            <div class="page-inner" :style="{ fontSize: fontSize + 'px' }">
+              <template v-for="(seg, i) in folioPages.right" :key="i">
+                <mark
+                  v-if="seg.term"
+                  class="term-hit"
+                  :class="[annotations[currentAnnoKey(i)] ? `anno-${annotations[currentAnnoKey(i)]}` : '']"
+                  role="button"
+                  tabindex="0"
+                  :data-term="seg.text"
+                  @mouseenter="onMarkEnter"
+                  @mouseleave="closeTip"
+                  @click.stop="brushMode !== 'none' ? annotateSeg(currentAnnoKey(i)) : onMarkTap($event)"
+                >{{ seg.text }}</mark>
+                <span
+                  v-else
+                  class="text-seg"
+                  :class="[annotations[currentAnnoKey(i)] ? `anno-${annotations[currentAnnoKey(i)]}` : '']"
+                  @click="annotateSeg(currentAnnoKey(i))"
+                >{{ seg.text }}</span>
+              </template>
+            </div>
+            <div class="page-footer">
+              <span>第 {{ chapter + 1 }} 卷 · 右半</span>
+            </div>
+            <!-- 翻书纸角 -->
+            <div class="page-peel-corner right-corner" title="拖拽或点击翻向下一卷" @click.stop="go(1)">
+              <span class="corner-fold">下卷 ›</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 长卷通读模式 (Scroll Mode) -->
       <article
+        v-else
         class="body"
         :class="{ 'in-brush-mode': brushMode !== 'none' }"
         tabindex="0"
@@ -470,7 +650,144 @@ onBeforeUnmount(() => {
 
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); margin-top: var(--sp-2); }
 
+/* 宋刻筒子页双页册页样式 */
+.song-folio-wrapper {
+  position: relative;
+  margin: var(--sp-2) 0;
+  perspective: 1200px;
+}
+
+.song-book {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 36px 1fr;
+  background: var(--paper, #fbfbf8);
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.book-spine-binding {
+  position: absolute;
+  right: 6px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.silk-stitch {
+  width: 10px;
+  height: 2px;
+  background: color-mix(in srgb, var(--gold) 65%, #664422);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.book-page {
+  position: relative;
+  padding: var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--panel-2);
+  border-left: 1px solid rgba(0, 0, 0, 0.05);
+  border-right: 1px solid rgba(0, 0, 0, 0.05);
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+  transition: transform 0.15s ease-out;
+}
+
+.book-page:active {
+  cursor: grabbing;
+}
+
+.page-inner {
+  line-height: var(--lh-loose);
+  color: var(--fg);
+  white-space: pre-wrap;
+  min-height: 320px;
+}
+
+.page-footer {
+  font-size: 11px;
+  color: var(--dim);
+  text-align: center;
+  border-top: var(--rule-hair) solid var(--line);
+  padding-top: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+
+.banxin-crease {
+  background: color-mix(in srgb, var(--gold) 14%, var(--inset));
+  border-left: 1px dashed var(--line);
+  border-right: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-2) 2px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  color: var(--dim);
+  writing-mode: vertical-rl;
+  letter-spacing: 0.18em;
+  user-select: none;
+}
+
+.yuwei-top,
+.yuwei-bottom {
+  font-size: 8px;
+  color: var(--gold);
+}
+
+.page-peel-corner {
+  position: absolute;
+  bottom: 0;
+  width: 58px;
+  height: 28px;
+  background: color-mix(in srgb, var(--gold) 18%, var(--inset));
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  z-index: 5;
+}
+
+.left-corner {
+  left: 0;
+  border-right: 1px solid var(--line);
+}
+
+.right-corner {
+  right: 0;
+  border-left: 1px solid var(--line);
+}
+
+.page-peel-corner:hover {
+  background: var(--gold);
+  color: var(--on-accent);
+}
+
+@media (max-width: 760px) {
+  .song-book {
+    grid-template-columns: 1fr;
+  }
+  .banxin-crease {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .term-hit, .tipfade-enter-active, .tipfade-leave-active { transition: none; }
+  .term-hit, .tipfade-enter-active, .tipfade-leave-active, .book-page { transition: none; }
 }
 </style>
