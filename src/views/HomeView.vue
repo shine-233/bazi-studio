@@ -23,21 +23,13 @@ import { SHENG_CYCLE, KE_CYCLE } from '../data/wuxingData'
    浏览器一运行就是 "does not provide an export named 'Element'"。 */
 import { SHENG_ORDER } from '../lib/constants'
 import type { Element } from '../lib/constants'
-import ParticleAltar from '../components/ParticleAltar.vue'
-import ArmillarySphere from '../components/ArmillarySphere.vue'
-import ScholarDeskHero from '../components/ScholarDeskHero.vue'
+import InstantBaziWorkbench from '../components/InstantBaziWorkbench.vue'
 import BaguaCompass from '../components/BaguaCompass.vue'
 import GanzhiClock from '../components/GanzhiClock.vue'
 import JieqiCard from '../components/JieqiCard.vue'
 import YiJiCard from '../components/YiJiCard.vue'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
-
-const heroApparatus = ref<'altar' | 'sphere' | 'desk'>('sphere')
-function toggleApparatus(mode: 'altar' | 'sphere' | 'desk'): void {
-  heroApparatus.value = mode
-  sfx.toggle()
-}
 
 const router = useRouter()
 function go(to: string): void {
@@ -112,58 +104,31 @@ const STATS = [
 /** 十二宫＝十二个主要入口。cap 是它所属的簇（算/占/游/藏），和顶栏目录同一套分法。 */
 interface Palace { to: string; glyph: string; label: string; desc: string; cap: string }
 const PALACES: Palace[] = [
-  { to: '/chart', glyph: '八', label: '八字排盘', desc: '四柱、评分、雷达、大运一次出全', cap: '算' },
-  { to: '/ziwei', glyph: '紫', label: '紫微命盘', desc: '安星即算，三方四正自动连线', cap: '算' },
-  { to: '/liuyao', glyph: '爻', label: '六爻纳甲', desc: '摇六次，纳甲装卦附白话用神', cap: '算' },
-  { to: '/meihua', glyph: '梅', label: '梅花易数', desc: '报两个数，体用互变断吉凶', cap: '算' },
+  { to: '/chart', glyph: '八', label: '八字精批', desc: '四柱、评分、雷达、大运一次出全', cap: '排' },
+  { to: '/ziwei', glyph: '紫', label: '紫微全盘', desc: '安星即算，三方四正自动连线', cap: '排' },
+  { to: '/liuyao', glyph: '爻', label: '六爻真掷', desc: '三钱真掷，纳甲装卦附白话用神', cap: '占' },
+  { to: '/meihua', glyph: '梅', label: '梅花易数', desc: '报两个数，体用互变断吉凶', cap: '占' },
   { to: '/daily', glyph: '签', label: '每日一签', desc: '按日期固定，全天不变', cap: '占' },
-  { to: '/almanac', glyph: '历', label: '今日黄历', desc: '宜忌、吉时、幸运色', cap: '占' },
-  { to: '/xiaoliuren', glyph: '掌', label: '小六壬', desc: '随口报数，掐指过六宫', cap: '占' },
+  { to: '/almanac', glyph: '历', label: '今日黄历', desc: '宜忌、吉时、五行冲煞', cap: '占' },
+  { to: '/xiaoliuren', glyph: '掌', label: '小六壬', desc: '随口报数，掌上掐指过六宫', cap: '占' },
   { to: '/jiaobei', glyph: '筊', label: '杯筊问事', desc: '连得三圣才算允', cap: '占' },
-  { to: '/wuxing', glyph: '五', label: '五行天穹', desc: '体素太极台，能拖能转', cap: '游' },
-  { to: '/classics', glyph: '书', label: '典籍语料', desc: '章节检索加主题密度', cap: '藏' },
-  { to: '/geju', glyph: '局', label: '格局辞典', desc: '49 格局，五书互证', cap: '藏' },
-  { to: '/rules', glyph: '规', label: '规则库', desc: '799 条，条件—结论全公开', cap: '藏' },
+  { to: '/wuxing', glyph: '五', label: '五行天穹', desc: '五行能量天穹，生克制化', cap: '象' },
+  { to: '/yanyi', glyph: '演', label: '演易动爻', desc: '六十四卦逐爻生克推演', cap: '象' },
+  { to: '/classics', glyph: '书', label: '典籍检索', desc: '七大古籍全文数字化检索', cap: '典' },
+  { to: '/geju', glyph: '局', label: '格局辞典', desc: '49 经典格局，五书互证', cap: '典' },
 ]
 
-/** 其余入口收进目录表：有轻重之分，才不会 17 张卡一起喊 */
+/** 其余入口收进目录表：纯正命理与唯一器物归档多宝阁 */
 const MORE = [
   { to: '/qimen', glyph: '奇', label: '奇门入门', desc: '九宫八门排局的入门盘' },
   { to: '/shuzi', glyph: '数', label: '数字能量', desc: '号码拆半求和起卦' },
-  { to: '/yanyi', glyph: '演', label: '演易', desc: '六十四卦逐爻推演' },
-  { to: '/story', glyph: '卷', label: '易道长卷', desc: '滚动看四柱如何成形' },
-  { to: '/map', glyph: '观', label: '道观地图', desc: '宫观分布与沿革' },
-  { to: '/sages', glyph: '鉴', label: '道长图鉴', desc: '当值道长名册，会搭话' },
+  { to: '/story', glyph: '卷', label: '易道长卷', desc: '干支时钟与四柱成形沿革' },
+  { to: '/rules', glyph: '规', label: '子平规则库', desc: '799 条规则，条件—结论全公开' },
+  { to: '/cases', glyph: '例', label: '两千命案实勘', desc: '千里命稿 166 例 + 2,037 标注' },
+  { to: '/map', glyph: '观', label: '宗坛道观', desc: '道家祖庭舆图分布与法派沿革' },
+  { to: '/sages', glyph: '鉴', label: '先贤道长', desc: '当值道长名册，命理问道' },
   { to: '/memory', glyph: '忆', label: '卦象记忆', desc: '八卦翻牌配对小游戏' },
-  { to: '/shanshui', glyph: '峦', label: '千里江山', desc: '郭熙三远法算法水墨山水工坊' },
-  { to: '/weiqi', glyph: '棋', label: '手谈对弈', desc: '宋代榧木云子死活推演与落子微物理台' },
-  { to: '/duobaoge', glyph: '阁', label: '案头多宝阁', desc: '宋式花梨木博古架，十二文房古典重器总览' },
-  { to: '/talisman', glyph: '符', label: '道门灵符工坊', desc: '太清黄裱纸朱砂手书，大印敕符开光与化符' },
-  { to: '/tea', glyph: '茶', label: '煮茶品茗', desc: '文人茶席注水舒展与宣德焚香' },
-  { to: '/pond', glyph: '鲤', label: '案头洗砚池', desc: '龙泉石钵碧水红鲤与松烟入水微晕染' },
-  { to: '/bianzhong', glyph: '钟', label: '青铜编钟', desc: '曾侯乙双音编钟、十二律吕与古乐工尺谱工坊' },
-  { to: '/sunmao', glyph: '卯', label: '榫卯营造', desc: '大宋营造法式木作机巧与鲁班锁 3D 拆解' },
-  { to: '/piying', glyph: '影', label: '华县皮影', desc: '牛皮透雕影人，双骨骼 IK 逆向解算与锣鼓戏台' },
-  { to: '/didong', glyph: '动', label: '候风地动仪', desc: '张衡八龙吐丸、都柱倒摆与九州地气推演' },
-  { to: '/luopan', glyph: '罗', label: '万安罗盘', desc: '休宁老字号罗经，天池磁针与天星理气' },
-  { to: '/yixiang', glyph: '象', label: '水运仪象台', desc: '苏颂水力擒纵钟，天衡关舌与司辰木人报时' },
-  { to: '/ceramics', glyph: '瓷', label: '官窑瓷艺', desc: '五大名窑造物，陶车拉坯、柴窑控火与冰裂开片' },
-  { to: '/huozi', glyph: '活', label: '毕昇活字', desc: '北宋毕昇胶泥活字，松脂蜡药平砥与覆纸刷印' },
-  { to: '/touguang', glyph: '鉴', label: '西汉透光鉴', desc: '高锡青铜冷凝微曲率，素壁焦散显影与熟鹿皮抛光' },
-  { to: '/zoumadeng', glyph: '灯', label: '走马影灯', desc: '八角罗绢热对流风轮，剪纸皮影与剪烛引风' },
-  { to: '/lvlu', glyph: '律', label: '律吕神机', desc: '朱载堉新法密率十二平均律，律管吹灰与隔八相生' },
-  { to: '/sinan', glyph: '南', label: '磁石司南', desc: '汉代磁石勺与青铜地盘，沈括梦溪四法水浮缕悬' },
-  { to: '/rigui', glyph: '晷', label: '赤道日晷', desc: '汉白玉须弥座赤道日晷，晷针投影、二十四节气与均时差' },
-  { to: '/staratlas', glyph: '星', label: '石刻天图', desc: '苏州石刻天文图，三垣二十八宿全天星象与虞喜岁差' },
-  { to: '/longxi', glyph: '洗', label: '青铜龙洗', desc: '大宋青铜双鱼龙洗，双手搓摩双耳四极驻波共振喷水' },
-  { to: '/touhu', glyph: '壶', label: '宴饮投壶', desc: '大宋士大夫宴饮投壶，司马光投壶新格与刚体微物理' },
-  { to: '/kelou', glyph: '漏', label: '燕肃莲花漏', desc: '北宋燕肃莲花刻漏与沈括秤漏，渴乌虹吸恒水头水钟' },
-  { to: '/guche', glyph: '车', label: '指南记里车', desc: '北宋燕肃指南车差速齿轮与卢道隆记里鼓车双层减速轮系' },
-  { to: '/jiulian', glyph: '环', label: '案头九连环', desc: '大宋益智拓扑智巧，格雷码递归推演与铜钗金石自锁' },
-  { to: '/bazhen', glyph: '阵', label: '孔明八阵图', desc: '鱼复江滩六十四石垒沙盘，群集微动力学与飞沙走石' },
-  { to: '/huarong', glyph: '容', label: '木版华容道', desc: '大宋榫卯益智木块，拓扑滑块物理与BFS图论自动推演' },
-  { to: '/geyuan', glyph: '割', label: '割圆密率', desc: '魏晋刘徽割圆术与正3072边形逼近，祖冲之密率355/113天平' },
-  { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
+  { to: '/duobaoge', glyph: '阁', label: '天工多宝阁', desc: '文房雅物与三十三件古代科技重器珍藏总览' },
 ]
 
 /* ---- 五行生克：静态木刻式五角图 ----
@@ -239,39 +204,17 @@ function pick(e: Element): void {
     </div>
 
     <div class="hero-wrap">
-      <ParticleAltar v-if="heroApparatus === 'altar'" />
       <div class="hero-content">
-        <div class="hero-top-tools">
-          <div class="apparatus-toggle" role="tablist" aria-label="仪器切换">
-            <button
-              class="app-btn" :class="{ active: heroApparatus === 'sphere' }"
-              role="tab" :aria-selected="heroApparatus === 'sphere'"
-              @click="toggleApparatus('sphere')"
-            >浑天黄道仪 · 璇玑</button>
-            <button
-              class="app-btn" :class="{ active: heroApparatus === 'altar' }"
-              role="tab" :aria-selected="heroApparatus === 'altar'"
-              @click="toggleApparatus('altar')"
-            >粒子星坛 · 墨韵</button>
-            <button
-              class="app-btn" :class="{ active: heroApparatus === 'desk' }"
-              role="tab" :aria-selected="heroApparatus === 'desk'"
-              @click="toggleApparatus('desk')"
-            >案头雅集 · 活态</button>
-          </div>
-        </div>
         <h1 class="hero-title">把命理摊开来，<br />做成<em>看得见规则</em>的样子</h1>
         <p class="hero-lead">
           子平八字 × 紫微斗数的量化研究工程。权重公开、数据公开、连引擎算得不准的地方也公开——
           每一分都能复核，每条断语都能溯源。
         </p>
+
+        <!-- 首屏核心：即时起盘命理工作台 -->
+        <InstantBaziWorkbench />
       </div>
     </div>
-
-    <!-- 浑天黄道仪 3D 殿堂级重器 -->
-    <ArmillarySphere v-if="heroApparatus === 'sphere'" />
-    <!-- 案头雅集实触重器 -->
-    <ScholarDeskHero v-if="heroApparatus === 'desk'" />
 
     <!-- 签名元素：4×4 命盘。外圈十二宫是十二个入口，中宫写生辰。 -->
     <section class="chart-grid" aria-label="十二宫入口">

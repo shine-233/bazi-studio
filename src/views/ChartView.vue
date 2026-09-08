@@ -13,6 +13,7 @@ import VermilionSeal from '../components/VermilionSeal.vue'
 import RichText from '../components/RichText.vue'
 import BranchWheel from '../components/BranchWheel.vue'
 import ChengguScale from '../components/ChengguScale.vue'
+import BaziRelationRibbons from '../components/BaziRelationRibbons.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
 import { interpret } from '../lib/interpret'
@@ -272,6 +273,10 @@ function lunarInfo(): string | null {
         <p v-if="result.kong" class="note kong-note">
           日柱旬空：<b class="tag red">{{ result.kong }}</b> —— 旬空之支力量打折，吉神空亡减福、凶煞空亡减凶
         </p>
+
+        <!-- 八字刑冲合会动态引力连线与权威断语 -->
+        <BaziRelationRibbons :pillars="result.ps" />
+
         <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，
           同党占比 r={{ result.r.toFixed(2) }}，喜用参考：
@@ -359,8 +364,14 @@ function lunarInfo(): string | null {
       </div>
 
       <div class="card">
-        <h2>大运时间轴 · 未来 25 年评估窗口</h2>
-        <DayunTimeline :items="result.dlist" :active-index="voyageSel" @pick="(i: number | null) => (voyageSel = i)" />
+        <h2>大运流年飞梭 · 岁运起伏推演</h2>
+        <DayunTimeline
+          :items="result.dlist"
+          :active-index="voyageSel"
+          :birth-year="parseInt(dt.split('-')[0] || '2002')"
+          :pillars="result.ps"
+          @pick="(i: number | null) => (voyageSel = i)"
+        />
       </div>
 
       <div class="card" v-reveal>
