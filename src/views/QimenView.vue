@@ -11,6 +11,7 @@ import { Solar } from 'lunar-javascript'
 import { xunKong } from '../lib/liuyaoExtra'
 import { sfx } from '../lib/sfx'
 import SectionCard from '../components/SectionCard.vue'
+import QimenDial from '../components/QimenDial.vue'
 
 const GAN = '甲乙丙丁戊己庚辛壬癸'
 const ZHI = '子丑寅卯辰巳午未申酉戌亥'
@@ -181,7 +182,8 @@ function calc(): void {
 
 const GRID: number[][] = [[4, 9, 2], [3, 5, 7], [8, 1, 6]]
 
-/* 点宫细看 */
+/* 盘面视界切换与点宫细看 */
+const viewMode = ref<'dial' | 'grid'>('dial')
 const selPal = ref<number | null>(null)
 function pickPal(n: number): void {
   selPal.value = selPal.value === n ? null : n
@@ -308,7 +310,34 @@ const ysVerdict = computed(() => {
         </p>
       </SectionCard>
 
-      <SectionCard title="地盘九宫 · 三奇六仪与天盘星门" :delay="120">
+      <!-- 盘面视界切换 -->
+      <div class="pan-view-tabs">
+        <button
+          class="pan-tab-btn"
+          :class="{ active: viewMode === 'dial' }"
+          @click="viewMode = 'dial'; sfx.tick()"
+        >
+          <span class="tab-glyph">☯</span> 奇门同心飞盘 · 璇玑四重推演
+        </button>
+        <button
+          class="pan-tab-btn"
+          :class="{ active: viewMode === 'grid' }"
+          @click="viewMode = 'grid'; sfx.tick()"
+        >
+          <span class="tab-glyph">⊞</span> 洛书九宫方阵 · 朱墨木刻印本
+        </button>
+      </div>
+
+      <!-- 飞盘视界 -->
+      <QimenDial
+        v-if="viewMode === 'dial'"
+        :pan="pan"
+        :selected-palace="selPal"
+        @select="pickPal"
+      />
+
+      <!-- 方阵视界 -->
+      <SectionCard v-else title="地盘九宫 · 三奇六仪与天盘星门" :delay="120">
         <div class="palaces">
           <div v-for="row in GRID" :key="row.join()" class="prow">
             <div
@@ -334,35 +363,36 @@ const ysVerdict = computed(() => {
           </div>
         </div>
 
-        <!-- 宫位详细折页签条 -->
-        <transition name="pop">
-          <div v-if="selPal !== null" class="pal-detail">
-            <div class="pal-head">
-              <span class="pal-seal">{{ selPal }}</span>
-              <b>{{ PALACE_TIP[selPal]?.name }}（{{ PALACE_TIP[selPal]?.gua }} · 属{{ PALACE_TIP[selPal]?.wuxing }}）</b>
-              <small>{{ PALACE_TIP[selPal]?.desc }}</small>
-            </div>
-            <div class="pal-body">
-              <p>
-                地盘三奇六仪：<b>{{ pan.diPan[selPal] || '寄坤二' }}</b>；
-                <template v-if="pan.tian[selPal]">
-                  天盘飞临：<b>{{ pan.tian[selPal]?.xing }}</b> · <b>{{ pan.tian[selPal]?.men }}</b>（{{ MEN_MEANING[pan.tian[selPal]?.men ?? ''] }}）；
-                  八神加护：<b>{{ pan.tian[selPal]?.shen }}</b>。
-                </template>
-                <template v-else>中五宫寄坤二宫看。</template>
-              </p>
-              <p class="pal-geju-check">
-                {{ pan.geju.some((gj) => gjHits(gj, selPal)) ? '⚠ 此宫带击刑/门迫等破格，谋事需慎重。' : '✓ 此宫气象端和，无明显破格。' }}
-              </p>
-            </div>
-          </div>
-        </transition>
-
         <p class="note pal-note">
           {{ pan.yangDun ? '阳遁顺布六仪，阴遁逆布' : '阴遁逆布六仪，阳遁顺布' }}；戊己庚辛壬癸为六仪，乙丙丁为三奇；
           中五宫寄坤二宫。
         </p>
       </SectionCard>
+
+      <!-- 宫位详细折页签条（飞盘与方阵通用） -->
+      <transition name="pop">
+        <div v-if="selPal !== null" class="pal-detail">
+          <div class="pal-head">
+            <span class="pal-seal">{{ selPal }}</span>
+            <b>{{ PALACE_TIP[selPal]?.name }}（{{ PALACE_TIP[selPal]?.gua }} · 属{{ PALACE_TIP[selPal]?.wuxing }}）</b>
+            <small>{{ PALACE_TIP[selPal]?.desc }}</small>
+            <button class="pal-close-inline" @click="selPal = null" title="收起签条">✕</button>
+          </div>
+          <div class="pal-body">
+            <p>
+              地盘三奇六仪：<b>{{ pan.diPan[selPal] || '寄坤二' }}</b>；
+              <template v-if="pan.tian[selPal]">
+                天盘飞临：<b>{{ pan.tian[selPal]?.xing }}</b> · <b>{{ pan.tian[selPal]?.men }}</b>（{{ MEN_MEANING[pan.tian[selPal]?.men ?? ''] }}）；
+                八神加护：<b>{{ pan.tian[selPal]?.shen }}</b>。
+              </template>
+              <template v-else>中五宫寄坤二宫看。</template>
+            </p>
+            <p class="pal-geju-check">
+              {{ pan.geju.some((gj) => gjHits(gj, selPal)) ? '⚠ 此宫带击刑/门迫等破格，谋事需慎重。' : '✓ 此宫气象端和，无明显破格。' }}
+            </p>
+          </div>
+        </div>
+      </transition>
 
       <SectionCard title="格局与用神研判" :delay="180">
         <p v-for="(gj, gi) in pan.geju" :key="gi" class="note gj-line">
@@ -439,6 +469,63 @@ const ysVerdict = computed(() => {
 }
 .head-note {
   margin-top: var(--sp-2);
+}
+
+/* 盘面视界切换 */
+.pan-view-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+
+.pan-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 8px var(--sp-3);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--panel-2);
+  color: var(--dim);
+  font-family: var(--display);
+  font-size: 0.85rem;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.pan-tab-btn:hover {
+  border-color: var(--gold);
+  color: var(--fg);
+  background: var(--panel-3);
+}
+
+.pan-tab-btn.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.tab-glyph {
+  font-size: 1rem;
+}
+
+.pal-close-inline {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 2px;
+  line-height: 1;
+}
+
+.pal-close-inline:hover {
+  color: var(--gold);
+  background: var(--panel-3);
 }
 
 .palaces {

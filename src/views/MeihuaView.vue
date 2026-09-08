@@ -13,10 +13,24 @@ import { chartText, fromNumbers, timeChart, TRIG_SYMBOL, TRIG_DESC, TRIG_WUXING,
 import { addRecord } from '../lib/records'
 import { sfx } from '../lib/sfx'
 import SectionCard from '../components/SectionCard.vue'
+import PlumBlossomOracle from '../components/PlumBlossomOracle.vue'
 
-const mode = ref<'time' | 'number' | 'spontaneous'>('time')
+const mode = ref<'time' | 'number' | 'spontaneous' | 'plum'>('plum')
 const numA = ref('')
 const numB = ref('')
+
+// 观梅摇落起卦状态
+const plumChart = ref<MeihuaChart | null>(null)
+function onPlumOracle(c: MeihuaChart, details: { n1: number; n2: number; mv: number }): void {
+  plumChart.value = c
+  movingLineOverride.value = null
+  revealed.value = true
+  addRecord({
+    kind: 'meihua',
+    title: `观梅占 · ${c.upperName}${c.lowerName} 动${c.movingLine}（落瓣 ${details.n1}/${details.n2}）`,
+    detail: c.verdict.level,
+  })
+}
 
 // 触机起卦状态
 const touchPoints = ref<Array<{ x: number; y: number; time: number }>>([])
@@ -60,6 +74,9 @@ function onTouchOracle(e: MouseEvent): void {
 }
 
 const baseChart = computed<MeihuaChart | null>(() => {
+  if (mode.value === 'plum') {
+    return plumChart.value
+  }
   if (mode.value === 'spontaneous') {
     return spontChart.value
   }
@@ -162,12 +179,22 @@ function reroll(): void {
 
     <SectionCard>
       <div class="tabs">
+        <button :class="{ active: mode === 'plum' }" @click="mode = 'plum'; sfx.blip()">
+          🌸 观梅数雀 · 摇落花瓣
+        </button>
         <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">以当下时辰起卦</button>
         <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">以两数起卦</button>
         <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">触机感应起卦</button>
       </div>
 
-      <div v-if="mode === 'time'" class="time-info">
+      <PlumBlossomOracle
+        v-if="mode === 'plum'"
+        :hour-zhi-num="nowParts.hourZhiNum"
+        :hour-zhi-name="'子丑寅卯辰巳午未申酉戌亥'[nowParts.hourZhiNum - 1] ?? '申'"
+        @oracle="onPlumOracle"
+      />
+
+      <div v-else-if="mode === 'time'" class="time-info">
         <span class="tag gold">{{ nowParts.label }}</span>
         <p class="note">年支数 + 月 + 日 除八为上卦；再加时辰数除八为下卦；总数除六定动爻。</p>
       </div>
@@ -204,7 +231,7 @@ function reroll(): void {
         </div>
       </div>
 
-      <button v-if="mode !== 'spontaneous'" class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
+      <button v-if="mode !== 'spontaneous' && mode !== 'plum'" class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
     </SectionCard>
 
     <template v-if="revealed && chart">
