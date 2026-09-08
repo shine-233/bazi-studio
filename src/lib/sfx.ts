@@ -609,6 +609,20 @@ export const sfx = {
     playApplauseCheer(level, vol)
     haptic([16, 24, 32])
   },
+  /** 莲花刻漏渴乌金针水滴空灵单滴声 */
+  clepsydraDrop(pitchMult = 1, vol = 0.05): void {
+    playClepsydraDrop(pitchMult, vol)
+    haptic(6)
+  },
+  /** 渴乌铜管虹吸引流微水泡声 */
+  clepsydraSiphonGurgle(vol = 0.04): void {
+    playClepsydraSiphonGurgle(vol)
+  },
+  /** 莲花漏时辰轮转司辰击磬长鸣 */
+  clepsydraHourBell(vol = 0.08): void {
+    playClepsydraHourBell(vol)
+    haptic([18, 30])
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -2140,5 +2154,93 @@ function playApplauseCheer(_level = 1, vol = 0.08): void {
     osc.connect(gain).connect(c.destination)
     osc.start(t0 + delay)
     osc.stop(t0 + delay + 0.38)
+  })
+}
+
+/** 莲花刻漏渴乌金针水滴空灵单滴声 (Drip!) */
+function playClepsydraDrop(pitchMult = 1, vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.055
+
+  // 1. 水滴高频纯正弦滑音
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime((1850 + Math.random() * 150) * pitchMult, t0)
+  osc.frequency.exponentialRampToValueAtTime((880 + Math.random() * 80) * pitchMult, t0 + dur)
+
+  gain.gain.setValueAtTime(vol, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+
+  // 2. 铜壶空腔微回声
+  const oscCavity = c.createOscillator()
+  const gainCavity = c.createGain()
+  oscCavity.type = 'triangle'
+  oscCavity.frequency.setValueAtTime(520 * pitchMult, t0)
+  gainCavity.gain.setValueAtTime(vol * 0.35, t0)
+  gainCavity.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09)
+  oscCavity.connect(gainCavity).connect(c.destination)
+  oscCavity.start(t0)
+  oscCavity.stop(t0 + 0.095)
+}
+
+/** 渴乌铜管虹吸引流微水泡声 (Gurgle) */
+function playClepsydraSiphonGurgle(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.22
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(360, t0)
+  osc.frequency.linearRampToValueAtTime(440, t0 + dur * 0.5)
+  osc.frequency.linearRampToValueAtTime(320, t0 + dur)
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.04)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
+/** 莲花漏时辰轮转司辰击磬长鸣 (Temple Bronze Bell) */
+function playClepsydraHourBell(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 1.8
+
+  const partials = [
+    { f: 220.0, w: 0.5 },  // A3 基音
+    { f: 440.0, w: 0.35 }, // A4 八度
+    { f: 659.25, w: 0.25 }, // E5 五度
+    { f: 880.0, w: 0.18 }, // A5
+    { f: 1320.0, w: 0.08 },// E6
+  ]
+
+  partials.forEach((p) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(p.f, t0)
+    // 微小失谐颤音
+    osc.frequency.exponentialRampToValueAtTime(p.f * 1.002, t0 + dur)
+
+    gain.gain.setValueAtTime(vol * p.w, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.05)
   })
 }

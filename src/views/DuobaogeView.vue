@@ -393,6 +393,19 @@ const TREASURES: Treasure[] = [
     icon: '🏺',
     size: 'tall',
   },
+  {
+    id: 'kelou',
+    name: '北宋燕肃莲花刻漏',
+    dynasty: '北宋 · 天圣八年 (1030)',
+    category: 'divine',
+    tag: '渴乌水钟',
+    route: '/kelou',
+    quote: '侧设溢流，使天池注平水壶者常均，平水壶注箭壶者恒平。莲心出箭，百刻不差。',
+    source: '《宋史·律历志》燕肃《莲花漏赋》',
+    desc: '世界水力机械计时之巅。渴乌铜管虹吸，平水壶侧设漫流口以保恒定水头，浮舟铜箭穿莲心而起，百刻如恒。',
+    icon: '⏳',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -758,6 +771,22 @@ function pitchMiniTouhu(): void {
     }
     miniTouhuPitching.value = false
   }, 320)
+}
+
+// 23. 刻漏微互动
+const miniKelouWater = ref(25)
+const miniKelouDrops = ref(0)
+function dropMiniKelou(): void {
+  miniKelouWater.value = (miniKelouWater.value + 12) % 100
+  miniKelouDrops.value++
+  sfx.clepsydraDrop(1.0 + (miniKelouWater.value / 100) * 0.3, 0.05)
+  if (miniKelouDrops.value % 4 === 0) {
+    sfx.clepsydraHourBell(0.06)
+  }
+}
+function primeMiniKelou(): void {
+  sfx.clepsydraSiphonGurgle(0.06)
+  sfx.haptic(12)
 }
 
 onMounted(() => {
@@ -1358,6 +1387,35 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="miniTouhuScore = 0; miniTouhuResult = '待射'; sfx.woodClack(0.06)">
                       重整算筹
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 北宋莲花刻漏微互动 -->
+              <div v-else-if="activeTreasure.id === 'kelou'" class="mwb-kelou">
+                <div class="mini-kelou-box">
+                  <span class="mkl-title">莲花刻漏 · 案头试滴 (当前箭尺：第 {{ miniKelouWater }} 刻 ｜ 渴乌恒压)</span>
+                  <div class="mini-kelou-plate" @click="dropMiniKelou">
+                    <div class="mini-kl-tower">
+                      <div class="mkl-top-tank"></div>
+                      <div class="mkl-pipe"></div>
+                      <div class="mkl-mid-tank">
+                        <span class="mkl-drip">💧</span>
+                      </div>
+                      <div class="mkl-bot-tank">
+                        <div class="mkl-water" :style="{ height: `${miniKelouWater * 0.35 + 8}px` }"></div>
+                        <div class="mkl-staff" :style="{ bottom: `${miniKelouWater * 0.35 + 8}px` }"></div>
+                        <div class="mkl-lotus"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-kelou-actions">
+                    <button class="mwb-action-btn primary" @click="dropMiniKelou">
+                      渴乌下注 · 水滴升箭
+                    </button>
+                    <button class="mwb-action-btn" @click="primeMiniKelou">
+                      疏通铜管引虹吸
                     </button>
                   </div>
                 </div>
@@ -3094,6 +3152,124 @@ onMounted(() => {
   width: 100%;
 }
 .mini-touhu-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 23. 燕肃莲花刻漏微互动 */
+.mwb-kelou {
+  width: 100%;
+}
+.mini-kelou-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.mkl-title {
+  font-size: 0.78rem;
+  color: var(--ink-faint, #7a6e5d);
+  font-family: var(--display, serif);
+  letter-spacing: 0.04em;
+}
+.mini-kelou-plate {
+  width: 100%;
+  height: 120px;
+  background: rgba(30, 24, 18, 0.04);
+  border: 1px dashed rgba(160, 140, 110, 0.3);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.mini-kl-tower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 100px;
+  height: 110px;
+}
+.mkl-top-tank {
+  width: 38px;
+  height: 14px;
+  background: #604a32;
+  border: 1.5px solid #2e2417;
+  border-radius: 2px;
+}
+.mkl-pipe {
+  width: 3px;
+  height: 10px;
+  background: #b5894b;
+}
+.mkl-mid-tank {
+  width: 48px;
+  height: 20px;
+  background: #4a3b29;
+  border: 1.5px solid #2e2417;
+  border-radius: 2px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.mkl-drip {
+  position: absolute;
+  top: 18px;
+  font-size: 10px;
+  animation: mkl-drip-anim 1s infinite ease-in;
+}
+@keyframes mkl-drip-anim {
+  0% { transform: translateY(0) scale(0.8); opacity: 0.9; }
+  80% { transform: translateY(14px) scale(1); opacity: 1; }
+  100% { transform: translateY(18px) scale(0.4); opacity: 0; }
+}
+.mkl-bot-tank {
+  width: 56px;
+  height: 48px;
+  margin-top: 14px;
+  border: 2px solid #2e2417;
+  border-radius: 0 0 8px 8px;
+  position: relative;
+  background: rgba(46, 36, 23, 0.1);
+  overflow: hidden;
+}
+.mkl-water {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(70, 130, 180, 0.5);
+  border-top: 1px solid rgba(135, 206, 235, 0.8);
+  transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mkl-staff {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px;
+  height: 42px;
+  background: #c29b38;
+  border: 0.5px solid #4a3810;
+  transition: bottom 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mkl-lotus {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 5px;
+  border-radius: 50% 50% 0 0;
+  background: #3e7b50;
+}
+.mini-kelou-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-kelou-actions .mwb-action-btn {
   flex: 1;
 }
 

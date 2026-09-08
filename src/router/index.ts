@@ -67,6 +67,7 @@ const router = createRouter({
     { path: '/staratlas', name: 'staratlas', component: lazyView(() => import('../views/StarAtlasView.vue')) },
     { path: '/longxi', name: 'longxi', component: lazyView(() => import('../views/LongxiView.vue')) },
     { path: '/touhu', name: 'touhu', component: lazyView(() => import('../views/TouhuView.vue')) },
+    { path: '/kelou', name: 'kelou', component: lazyView(() => import('../views/KelouView.vue')) },
     { path: '/yanyi', name: 'yanyi', component: lazyView(() => import('../views/YanYiView.vue')) },
     { path: '/settings', name: 'settings', component: lazyView(() => import('../views/SettingsView.vue')) },
     { path: '/:pathMatch(.*)*', redirect: '/' },
