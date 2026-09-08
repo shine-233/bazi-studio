@@ -6,9 +6,58 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { sfx } from '../lib/sfx'
+import { TRI_BITS, TRI_NATURE, TRI_WUXING, TRIGRAMS as LIUYAO_TRIGRAMS, nameFromBits } from '../lib/liuyaoExtra'
+import type { Trigram } from '../lib/liuyaoExtra'
 
 const wrap = ref<HTMLElement | null>(null)
 const progress = ref(0)
+
+/* 六十四卦演易变卦推演器 */
+const yaos = ref<number[]>([1, 1, 1, 1, 1, 1]) // 0: 初爻 ... 5: 上爻
+const YAONAMES = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻']
+
+const bits = computed(() => yaos.value.join(''))
+const currentGuaName = computed(() => nameFromBits(bits.value) || '周易六十四卦')
+
+const lowerTrig = computed<Trigram>(() => {
+  const b = bits.value.slice(0, 3)
+  return (LIUYAO_TRIGRAMS.find((t) => TRI_BITS[t] === b) as Trigram) ?? '乾'
+})
+const upperTrig = computed<Trigram>(() => {
+  const b = bits.value.slice(3, 6)
+  return (LIUYAO_TRIGRAMS.find((t) => TRI_BITS[t] === b) as Trigram) ?? '乾'
+})
+
+function toggleYao(idx: number): void {
+  yaos.value[idx] = yaos.value[idx] === 1 ? 0 : 1
+  sfx.woodClack(0.08)
+}
+
+function randomizeGua(): void {
+  yaos.value = Array.from({ length: 6 }, () => (Math.random() > 0.5 ? 1 : 0))
+  sfx.bambooRattle(1.1)
+}
+
+function invertAll(): void {
+  yaos.value = yaos.value.map((y) => (y === 1 ? 0 : 1))
+  sfx.flip(0.04)
+}
+
+function reverseAll(): void {
+  yaos.value = [...yaos.value].reverse()
+  sfx.toggle()
+}
+
+function setPreset(type: 'qian' | 'kun' | 'tai' | 'pi'): void {
+  const presets: Record<string, number[]> = {
+    qian: [1, 1, 1, 1, 1, 1], // 乾为天
+    kun: [0, 0, 0, 0, 0, 0], // 坤为地
+    tai: [1, 1, 1, 0, 0, 0], // 地天泰
+    pi: [0, 0, 0, 1, 1, 1], // 天地否
+  }
+  yaos.value = [...(presets[type] ?? [1, 1, 1, 1, 1, 1])]
+  sfx.chime(330, 1.5, 0.05)
+}
 
 const reducedMotion =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -260,6 +309,75 @@ const pFinal = computed(() => sp(0.85, 1))
         </div>
       </div>
     </div>
+
+    <!-- 六十四卦演易变卦推演器 -->
+    <section class="card transformer-card" aria-label="六十四卦动爻推演台">
+      <div class="tf-head">
+        <span class="tf-seal">易</span>
+        <div>
+          <h2>六十四卦动爻推演台 · 触爻生变</h2>
+          <p class="sub">点击任一爻画可翻转阴阳（阳爻 变 阴爻），体验《周易》时空流转与动爻演化之妙</p>
+        </div>
+      </div>
+
+      <div class="tf-body">
+        <!-- 卦画实体架 (上爻至初爻) -->
+        <div class="gua-rack">
+          <div
+            v-for="idx in [5, 4, 3, 2, 1, 0]"
+            :key="idx"
+            class="yao-line-row"
+            :class="{ yang: yaos[idx] === 1, yin: yaos[idx] === 0 }"
+            :title="`点击翻转${YAONAMES[idx]}（当前为${yaos[idx] === 1 ? '阳爻' : '阴爻'}）`"
+            @click="toggleYao(idx)"
+          >
+            <span class="yao-name">{{ YAONAMES[idx] }}</span>
+            <div class="yao-bar">
+              <!-- 阳爻：一条整画 -->
+              <div v-if="yaos[idx] === 1" class="bar-yang"></div>
+              <!-- 阴爻：两段断画 -->
+              <div v-else class="bar-yin">
+                <span class="yin-seg"></span>
+                <span class="yin-gap"></span>
+                <span class="yin-seg"></span>
+              </div>
+            </div>
+            <span class="yao-state">{{ yaos[idx] === 1 ? '九 · 阳' : '六 · 阴' }}</span>
+          </div>
+        </div>
+
+        <!-- 卦义与时空推演面板 -->
+        <div class="gua-info-panel">
+          <div class="gua-title-row">
+            <span class="gua-main-name">{{ currentGuaName }}</span>
+            <span class="tag gold">{{ upperTrig }}上{{ lowerTrig }}下</span>
+          </div>
+
+          <div class="trig-breakdown">
+            <div class="tb-item">
+              <span class="tb-cap">上卦（外卦）</span>
+              <b>{{ upperTrig }} · {{ TRI_NATURE[upperTrig] }}</b>
+              <small>五行属{{ TRI_WUXING[upperTrig] }}</small>
+            </div>
+            <div class="tb-sep">☷</div>
+            <div class="tb-item">
+              <span class="tb-cap">下卦（内卦）</span>
+              <b>{{ lowerTrig }} · {{ TRI_NATURE[lowerTrig] }}</b>
+              <small>五行属{{ TRI_WUXING[lowerTrig] }}</small>
+            </div>
+          </div>
+
+          <div class="tf-tools">
+            <button class="ghost tf-btn" @click="randomizeGua">🎲 随机得卦</button>
+            <button class="ghost tf-btn" @click="invertAll">☯ 错卦（阴阳反转）</button>
+            <button class="ghost tf-btn" @click="reverseAll">⚡ 综卦（上下颠倒）</button>
+            <button class="ghost tf-btn" @click="setPreset('tai')">地天泰</button>
+            <button class="ghost tf-btn" @click="setPreset('qian')">乾为天</button>
+            <button class="ghost tf-btn" @click="setPreset('kun')">坤为地</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 </template>
 
@@ -410,5 +528,158 @@ const pFinal = computed(() => sp(0.85, 1))
 @media (max-width: 720px) {
   .rail { display: none; }
   .cap { font-size: 14px; }
+  .tf-body { grid-template-columns: 1fr; }
+}
+
+/* 六十四卦演易推演台 */
+.transformer-card {
+  margin-top: var(--sp-6);
+  border-top: var(--rule-mid) solid var(--gold);
+}
+.tf-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.tf-seal {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--gold);
+  color: var(--on-accent);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  border-radius: var(--r-sm);
+  flex: none;
+}
+.tf-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-6);
+  align-items: center;
+}
+
+/* 卦画实体架 */
+.gua-rack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--inset);
+  padding: var(--sp-4);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  user-select: none;
+}
+.yao-line-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  cursor: pointer;
+  padding: 4px var(--sp-2);
+  border-radius: var(--r-sm);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.yao-line-row:hover {
+  background: color-mix(in srgb, var(--gold) 10%, var(--inset));
+}
+.yao-name {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  color: var(--dim);
+  width: 36px;
+  text-align: center;
+}
+.yao-bar {
+  flex: 1;
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+.bar-yang {
+  width: 100%;
+  height: 10px;
+  background: var(--gold);
+  border-radius: 1px;
+}
+.bar-yin {
+  width: 100%;
+  height: 10px;
+  display: flex;
+  gap: 16px;
+}
+.yin-seg {
+  flex: 1;
+  background: var(--fg);
+  border-radius: 1px;
+}
+.yin-gap {
+  width: 18px;
+}
+.yao-state {
+  font-family: var(--serif);
+  font-size: var(--fs-note);
+  color: var(--dim);
+  width: 52px;
+  text-align: right;
+}
+
+/* 卦义与时空推演面板 */
+.gua-info-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.gua-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.gua-main-name {
+  font-family: var(--display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--fg);
+}
+.trig-breakdown {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  background: var(--card-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+}
+.tb-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tb-cap {
+  font-size: var(--fs-note);
+  color: var(--dim);
+}
+.tb-item b {
+  font-family: var(--display);
+  font-size: 1.1rem;
+  color: var(--fg);
+}
+.tb-item small {
+  color: var(--gold);
+}
+.tb-sep {
+  font-size: 1.4rem;
+  color: var(--line);
+}
+.tf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tf-btn {
+  font-size: var(--fs-sub);
+  padding: 4px 10px;
 }
 </style>

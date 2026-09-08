@@ -98,10 +98,14 @@ function plateWash(k: number): THREE.Color {
 function angleOf(i: number): number {
   return -Math.PI / 2 + (i * Math.PI * 2) / 12
 }
+let pulseBeads: THREE.Mesh[] = []
+let pulseTrack: THREE.Vector3[] = []
 
 function disposeSceneObjects(): void {
   sectorMeshes = []
   haloMesh = null
+  pulseBeads = []
+  pulseTrack = []
   if (!group) return
   group.traverse((o) => {
     if (o instanceof THREE.Sprite) {
@@ -110,7 +114,7 @@ function disposeSceneObjects(): void {
       o.material.dispose()
       return
     }
-    const obj = o as THREE.Mesh
+    const obj = o as THREE.Mesh | THREE.LineSegments
     obj.geometry?.dispose()
     const mat = obj.material as THREE.Material | THREE.Material[] | undefined
     const release = (m: THREE.Material): void => {
@@ -272,6 +276,63 @@ function buildSky(): void {
     haloMesh.position.y = 0.02
     group.add(haloMesh)
   }
+
+  /* 选中宫或命宫的三方四正引力共鸣星网 */
+  pulseBeads = []
+  pulseTrack = []
+  const focusIdx = props.selected !== null && props.selected >= 0 ? props.selected : props.mingIndex
+  if (focusIdx !== null && focusIdx >= 0) {
+    const p0 = focusIdx
+    const p1 = (focusIdx + 4) % 12 // 财帛
+    const p2 = (focusIdx + 6) % 12 // 迁移 (对宫)
+    const p3 = (focusIdx + 8) % 12 // 官禄
+
+    const posOf = (idx: number): THREE.Vector3 => {
+      const a = angleOf(idx)
+      const r = 4.7
+      return new THREE.Vector3(Math.cos(a) * r, 0.14, -Math.sin(a) * r)
+    }
+
+    const v0 = posOf(p0)
+    const v1 = posOf(p1)
+    const v2 = posOf(p2)
+    const v3 = posOf(p3)
+    pulseTrack = [v0, v1, v2, v3]
+
+    // 四边围合 + 双对角线
+    const linePts: THREE.Vector3[] = [
+      v0, v1,  v1, v2,  v2, v3,  v3, v0, // 四正环
+      v0, v2,  v1, v3, // 本对与财官会照线
+    ]
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(linePts)
+    const lineMat = new THREE.LineBasicMaterial({
+      color: verm(),
+      transparent: true,
+      opacity: 0.55,
+    })
+    const resonanceLines = new THREE.LineSegments(lineGeo, lineMat)
+    group.add(resonanceLines)
+
+    // 4个三方四正交点处各置一枚共鸣朱印枢纽珠
+    ;[v0, v1, v2, v3].forEach((pos, ki) => {
+      const beadGeo = new THREE.SphereGeometry(ki === 0 ? 0.16 : 0.11, 12, 8)
+      const beadMat = new THREE.MeshBasicMaterial({ color: ki === 0 ? verm() : cssColor('--gold', '#b3884d') })
+      const bead = new THREE.Mesh(beadGeo, beadMat)
+      bead.position.copy(pos)
+      group!.add(bead)
+    })
+
+    // 沿三方四正轨道游走滑行的引力共鸣能量微珠
+    for (let k = 0; k < 2; k++) {
+      const pGeo = new THREE.SphereGeometry(0.08, 8, 6)
+      const pMat = new THREE.MeshBasicMaterial({ color: verm() })
+      const pMesh = new THREE.Mesh(pGeo, pMat)
+      pMesh.position.copy(v0)
+      group.add(pMesh)
+      pulseBeads.push(pMesh)
+    }
+  }
 }
 
 /** 换皮：星名宫名的颜色是烤进 CanvasTexture 的，改材质救不回来——整盘重画 */
@@ -292,6 +353,21 @@ function animate(): void {
   camY += (camYTarget - camY) * 0.08
   camera.position.y = camY
   camera.lookAt(0, 0.4, 0)
+
+  // 轨道引力共鸣能量微珠滑行
+  if (pulseBeads.length > 0 && pulseTrack.length === 4 && !reduceMotion()) {
+    const t = performance.now() * 0.0006
+    pulseBeads.forEach((pb, ki) => {
+      const cycle = (t + ki * 0.5) % 1
+      const segment = cycle * 4
+      const segIdx = Math.floor(segment) % 4
+      const segFrac = segment - Math.floor(segment)
+      const from = pulseTrack[segIdx]!
+      const to = pulseTrack[(segIdx + 1) % 4]!
+      pb.position.lerpVectors(from, to, segFrac)
+    })
+  }
+
   if (gate?.shouldRender) renderer.render(scene, camera)
 }
 
@@ -340,7 +416,7 @@ function pick(e: PointerEvent): void {
     const idx = (hit.object.userData as { palaceIndex?: number }).palaceIndex ?? null
     if (idx !== null && idx !== undefined) {
       emit('select', idx)
-      sfx.pop()
+      sfx.pentatonic('gong', 0.06)
     }
   }
 }
@@ -361,6 +437,23 @@ function scheduleIdle(): void {
 watch(
   () => `${JSON.stringify(props.palaces)}#${props.mingIndex}#${String(props.selected)}`,
   () => buildSky(),
+)
+
+/* 选中宫位时，平滑旋转星盘正对该宫 */
+watch(
+  () => props.selected,
+  (sel) => {
+    if (sel !== null && sel >= 0 && !reduceMotion()) {
+      const a = angleOf(sel)
+      const targetAngle = -a - Math.PI / 2
+      const currentNorm = targetRotY % (Math.PI * 2)
+      let diff = (targetAngle - currentNorm) % (Math.PI * 2)
+      if (diff > Math.PI) diff -= Math.PI * 2
+      if (diff < -Math.PI) diff += Math.PI * 2
+      targetRotY += diff
+      sfx.chime(320 + (sel % 5) * 40, 1.4, 0.05)
+    }
+  },
 )
 
 onMounted(() => {
@@ -422,6 +515,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="zs-wrap">
     <div ref="container" class="zs-canvas"></div>
+    <div v-if="props.selected !== null && props.palaces && props.palaces[props.selected]" class="resonance-tag">
+      <span class="tag-dot"></span>
+      <span class="tag-txt">三方四正 · 引力共鸣（{{ props.palaces[props.selected].name }}）</span>
+    </div>
     <span class="zs-hint">
       <span class="hint-fine">拖拽旋转 · 滚轮升降 · 点击宫位查看详情</span>
       <span class="hint-coarse">左右拖动旋转 · 点击宫位查看详情</span>
@@ -451,6 +548,35 @@ onBeforeUnmount(() => {
 }
 .zs-canvas { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
 .zs-canvas:active { cursor: grabbing; }
+
+.resonance-tag {
+  position: absolute;
+  top: var(--sp-2);
+  left: var(--sp-3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--gold);
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  pointer-events: none;
+  font-family: var(--serif);
+  font-size: var(--fs-note);
+  color: var(--gold);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+.tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: dot-pulse 1.8s infinite ease-in-out;
+}
+@keyframes dot-pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.6; }
+  50% { transform: scale(1.3); opacity: 1; }
+}
 
 .zoom-btns {
   position: absolute;

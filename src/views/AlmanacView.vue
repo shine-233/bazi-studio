@@ -241,6 +241,56 @@ function pickItem(text: string, kind: 'yi' | 'ji'): void {
 
 const isTearing = ref(false)
 
+/* 纸本撕历折角微物理 */
+const isDraggingCorner = ref(false)
+const cornerCurl = ref(0)
+let cornerStartX = 0
+let cornerStartY = 0
+
+function onCornerPointerDown(e: PointerEvent): void {
+  isDraggingCorner.value = true
+  cornerStartX = e.clientX
+  cornerStartY = e.clientY
+  cornerCurl.value = 32
+  ;(e.target as HTMLElement)?.setPointerCapture?.(e.pointerId)
+  sfx.flip(0.02)
+}
+
+function onCornerPointerMove(e: PointerEvent): void {
+  if (!isDraggingCorner.value) return
+  const dx = cornerStartX - e.clientX
+  const dy = cornerStartY - e.clientY
+  const dist = Math.max(0, Math.hypot(Math.max(0, dx), Math.max(0, dy)))
+  cornerCurl.value = Math.min(130, Math.max(24, dist * 0.85))
+}
+
+function onCornerPointerUp(e: PointerEvent): void {
+  if (!isDraggingCorner.value) return
+  isDraggingCorner.value = false
+  try {
+    ;(e.target as HTMLElement)?.releasePointerCapture?.(e.pointerId)
+  } catch {
+    // noop
+  }
+  if (cornerCurl.value > 65) {
+    tearOffNextDay()
+  } else {
+    cornerCurl.value = 0
+  }
+}
+
+function tearOffNextDay(): void {
+  sfx.flip(0.06)
+  isTearing.value = true
+  offset.value++
+  activeZhi.value = null
+  pickedItem.value = null
+  cornerCurl.value = 0
+  window.setTimeout(() => {
+    isTearing.value = false
+  }, 320)
+}
+
 function step(n: number): void {
   sfx.flip()
   isTearing.value = true
@@ -301,6 +351,23 @@ function backToday(): void {
       </Transition>
       <button class="ghost nav" @click="backToday">回到今天</button>
       <button class="ghost nav" @click="step(1)">后一天 →</button>
+
+      <!-- 物理撕历折角 -->
+      <div
+        class="tear-corner"
+        :class="{ dragging: isDraggingCorner }"
+        :style="{
+          '--curl-size': `${cornerCurl || 28}px`,
+        }"
+        title="按住折角向左上撕扯 · 撕历翻至明日"
+        @pointerdown="onCornerPointerDown"
+        @pointermove="onCornerPointerMove"
+        @pointerup="onCornerPointerUp"
+        @pointercancel="onCornerPointerUp"
+      >
+        <div class="corner-fold"></div>
+        <span class="corner-text">撕历</span>
+      </div>
     </section>
 
     <!-- 月历总览：整月吉凶速览，点选任意一天 -->
@@ -407,7 +474,63 @@ function backToday(): void {
    顺手修一个真 bug：月历选中格的底色写的是 var(--glow)，而 v3 里 --glow 已是
    transparent——那层"选中底"六套皮肤下一直没画出来；今日与选中又都用金边，
    两种状态根本分不出来。现在选中走朱底朱边、今日走靛边。 */
-.head-card { padding: var(--sp-4) var(--sp-5); }
+.head-card {
+  position: relative;
+  padding: var(--sp-4) var(--sp-5);
+  transition: transform 0.28s var(--ease-out), opacity 0.28s ease;
+}
+
+/* 撕页脱落飞走动效 */
+.head-card.page-tearing {
+  animation: page-rip 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+@keyframes page-rip {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; }
+  40% { transform: translate(-14px, -18px) rotate(-3deg); opacity: 0.85; }
+  100% { transform: translate(-38px, -50px) rotate(-9deg); opacity: 0; }
+}
+
+/* 物理撕历折角 */
+.tear-corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--curl-size, 32px);
+  height: var(--curl-size, 32px);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  transition: width 0.18s ease, height 0.18s ease;
+}
+.tear-corner.dragging {
+  cursor: grabbing;
+  transition: none;
+}
+.corner-fold {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--gold) 24%, var(--inset)) 50%);
+  border-top-left-radius: 4px;
+  box-shadow: -2px -2px 6px rgba(0, 0, 0, 0.08);
+  border-top: 1px solid var(--gold);
+  border-left: 1px solid var(--gold);
+}
+.corner-text {
+  position: relative;
+  z-index: 2;
+  font-family: var(--serif);
+  font-size: 0.62rem;
+  color: var(--gold);
+  padding: 2px 4px;
+  opacity: 0.85;
+}
+.tear-corner:hover .corner-text {
+  opacity: 1;
+  font-weight: 700;
+}
 .date-block {
   display: flex;
   align-items: center;

@@ -42,6 +42,100 @@ function pick(e: Element): void {
   voxel.value?.triggerBurst(e)
 }
 
+/* 案头五弦琴台物理状态 */
+interface GuqinString {
+  ele: Element
+  note: 'gong' | 'shang' | 'jiao' | 'zhi' | 'yu'
+  name: string
+  pitchHz: number
+  character: string
+  vibrateY: number
+}
+
+const guqinStrings = ref<GuqinString[]>([
+  { ele: '土', note: 'gong', name: '宫', pitchHz: 261.63, character: '敦厚深沉 · 脾土', vibrateY: 0 },
+  { ele: '金', note: 'shang', name: '商', pitchHz: 293.66, character: '清亮坚劲 · 肺金', vibrateY: 0 },
+  { ele: '木', note: 'jiao', name: '角', pitchHz: 329.63, character: '春意条达 · 肝木', vibrateY: 0 },
+  { ele: '火', note: 'zhi', name: '徵', pitchHz: 392.00, character: '明丽炽烈 · 心火', vibrateY: 0 },
+  { ele: '水', note: 'yu', name: '羽', pitchHz: 440.00, character: '空灵澄澈 · 肾水', vibrateY: 0 },
+])
+
+let stringRaf = 0
+function pluckString(index: number, force = 1): void {
+  const str = guqinStrings.value[index]
+  if (!str) return
+  str.vibrateY = 8 * force
+  pick(str.ele)
+
+  cancelAnimationFrame(stringRaf)
+  const dampen = (): void => {
+    let stillMoving = false
+    guqinStrings.value.forEach((s) => {
+      if (Math.abs(s.vibrateY) > 0.15) {
+        s.vibrateY = -s.vibrateY * 0.78
+        stillMoving = true
+      } else {
+        s.vibrateY = 0
+      }
+    })
+    if (stillMoving) {
+      stringRaf = requestAnimationFrame(dampen)
+    }
+  }
+  stringRaf = requestAnimationFrame(dampen)
+}
+
+let lastHoveredString = -1
+function onGuqinPointerMove(e: PointerEvent): void {
+  if (e.buttons === 0 && e.pointerType === 'mouse') return
+  const el = e.currentTarget as HTMLElement | null
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const y = e.clientY - rect.top
+  const stringHeight = rect.height / 5
+  const idx = Math.max(0, Math.min(4, Math.floor(y / stringHeight)))
+  if (idx !== lastHoveredString) {
+    lastHoveredString = idx
+    pluckString(idx, 0.95)
+  }
+}
+function onGuqinPointerLeave(): void {
+  lastHoveredString = -1
+}
+
+/* 抚琴曲谱：古调《流水》短章 */
+const isPlayingMelody = ref(false)
+let melodyTimer: number | null = null
+function playMelody(): void {
+  if (isPlayingMelody.value) {
+    if (melodyTimer !== null) window.clearTimeout(melodyTimer)
+    isPlayingMelody.value = false
+    sfx.toggle()
+    return
+  }
+  isPlayingMelody.value = true
+  const notes = [0, 2, 3, 4, 1, 0, 4, 3, 0]
+  let mIdx = 0
+  function step(): void {
+    if (mIdx < notes.length) {
+      pluckString(notes[mIdx]!, 1)
+      mIdx++
+      melodyTimer = window.setTimeout(step, 420)
+    } else {
+      isPlayingMelody.value = false
+      melodyTimer = null
+      sfx.chime(440, 2.2, 0.05)
+    }
+  }
+  step()
+}
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(stringRaf)
+  if (melodyTimer !== null) window.clearTimeout(melodyTimer)
+  if (cycleTimer !== null) window.clearTimeout(cycleTimer)
+})
+
 /* 律吕奏鸣：相生相克自动回旋演奏 */
 const isPlayingCycle = ref(false)
 const cycleType = ref<'sheng' | 'ke' | null>(null)
@@ -64,6 +158,8 @@ function playCycle(type: 'sheng' | 'ke'): void {
     if (idx < list.length) {
       const e = list[idx]!
       pick(e)
+      const qIdx = guqinStrings.value.findIndex((s) => s.ele === e)
+      if (qIdx >= 0) pluckString(qIdx, 1)
       idx++
       cycleTimer = window.setTimeout(step, 480)
     } else {
@@ -108,10 +204,6 @@ const balanceVerdict = computed(() => {
     fav: chart.value.fav,
   }
 })
-
-onBeforeUnmount(() => {
-  if (cycleTimer !== null) window.clearTimeout(cycleTimer)
-})
 </script>
 
 <template>
@@ -120,7 +212,7 @@ onBeforeUnmount(() => {
       <h2><DecryptTitle text="五行天穹 · 体素建模与律吕共鸣" /></h2>
       <p class="sub">
         木火土金水五个体素模型环绕太极台徐徐公转，朱色弧线为相生循环，虚线为相克对角。
-        轻抚任意元素听闻宫商角徵羽本命音律；点击「律吕奏鸣」可自动回旋推演生克脉络。
+        轻抚任意元素听闻宫商角徵羽本命音律；或在案头五弦琴上拂弹流水。
       </p>
     </div>
 
@@ -129,31 +221,73 @@ onBeforeUnmount(() => {
       <VoxelWuxing ref="voxel" :counts="chart ? chart.cnt : null" @select="onSelect" />
     </div>
 
-    <!-- 律吕共鸣推演栏 -->
-    <div class="card chimes-card">
+    <!-- 案头五音古琴台 -->
+    <div class="card chimes-card guqin-board">
       <div class="chimes-inner">
         <div class="chimes-info">
-          <span class="chimes-seal">律</span>
+          <span class="chimes-seal">琴</span>
           <div>
-            <b>五音五行律吕共鸣</b>
-            <small>角配木（329Hz）· 徵配火（392Hz）· 宫配土（261Hz）· 商配金（293Hz）· 羽配水（440Hz）</small>
+            <b>案头五音古琴台 · 弦动生香</b>
+            <small>横划可连拨抚琴 · 宫商角徵羽本命音律与五行体素天穹同频共振</small>
           </div>
         </div>
         <div class="chimes-actions">
           <button
             class="play-btn"
+            :class="{ active: isPlayingMelody }"
+            @click="playMelody"
+          >
+            {{ isPlayingMelody ? '■ 停抚' : '🎶 抚《流水》短章' }}
+          </button>
+          <button
+            class="play-btn ghost"
             :class="{ active: isPlayingCycle && cycleType === 'sheng' }"
             @click="playCycle('sheng')"
           >
-            {{ isPlayingCycle && cycleType === 'sheng' ? '■ 停奏' : '▶ 鸣奏相生循环' }}
+            {{ isPlayingCycle && cycleType === 'sheng' ? '■ 停奏' : '▶ 相生回旋' }}
           </button>
           <button
             class="play-btn ghost"
             :class="{ active: isPlayingCycle && cycleType === 'ke' }"
             @click="playCycle('ke')"
           >
-            {{ isPlayingCycle && cycleType === 'ke' ? '■ 停奏' : '▶ 鸣奏相克警策' }}
+            {{ isPlayingCycle && cycleType === 'ke' ? '■ 停奏' : '▶ 相克警策' }}
           </button>
+        </div>
+      </div>
+
+      <!-- 五弦琴体结构 -->
+      <div
+        class="guqin-strings"
+        @pointermove="onGuqinPointerMove"
+        @pointerleave="onGuqinPointerLeave"
+      >
+        <div
+          v-for="(str, idx) in guqinStrings"
+          :key="str.note"
+          class="guqin-string-row"
+          :class="[`str-${str.ele}`, { selected: selected === str.ele }]"
+          @pointerdown="pluckString(idx, 1.2)"
+        >
+          <div class="string-badge">
+            <span class="badge-note">{{ str.name }}</span>
+            <span class="badge-ele">{{ str.ele }}</span>
+          </div>
+
+          <div class="string-line-box">
+            <svg class="string-svg" viewBox="0 0 400 24" preserveAspectRatio="none">
+              <path
+                :d="`M 0 12 Q 200 ${12 + str.vibrateY} 400 12`"
+                class="string-wire"
+                :class="{ vibrating: Math.abs(str.vibrateY) > 0.5 }"
+              />
+            </svg>
+          </div>
+
+          <div class="string-meta">
+            <span class="pitch-hz">{{ str.pitchHz.toFixed(0) }}Hz</span>
+            <span class="char-desc">{{ str.character }}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -329,6 +463,116 @@ onBeforeUnmount(() => {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--on-accent);
+}
+
+/* 案头五弦琴台 */
+.guqin-board {
+  border-top: var(--rule-mid) solid var(--gold);
+}
+.guqin-strings {
+  margin-top: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--inset);
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+.guqin-string-row {
+  display: grid;
+  grid-template-columns: 72px 1fr 180px;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 4px var(--sp-2);
+  border-radius: var(--r-sm);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.guqin-string-row:hover,
+.guqin-string-row.selected {
+  background: color-mix(in srgb, var(--gold) 8%, var(--inset));
+}
+.string-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.badge-note {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--fg);
+}
+.badge-ele {
+  font-family: var(--display);
+  font-size: 0.72rem;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--rule-hair);
+  color: var(--dim);
+}
+.str-土 .badge-ele { color: var(--earth); border: 1px solid var(--earth); }
+.str-金 .badge-ele { color: var(--metal); border: 1px solid var(--metal); }
+.str-木 .badge-ele { color: var(--wood); border: 1px solid var(--wood); }
+.str-火 .badge-ele { color: var(--fire); border: 1px solid var(--fire); }
+.str-水 .badge-ele { color: var(--water); border: 1px solid var(--water); }
+
+.string-line-box {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+}
+.string-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.string-wire {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.5;
+  transition: stroke 0.2s ease;
+}
+.str-土 .string-wire { stroke-width: 2.2; }
+.str-金 .string-wire { stroke-width: 2.0; }
+.str-木 .string-wire { stroke-width: 1.8; }
+.str-火 .string-wire { stroke-width: 1.5; }
+.str-水 .string-wire { stroke-width: 1.2; }
+
+.guqin-string-row:hover .string-wire,
+.string-wire.vibrating {
+  stroke: var(--gold);
+}
+
+.string-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pitch-hz {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+.char-desc {
+  font-family: var(--serif);
+  font-size: 0.78rem;
+  color: var(--dim);
+}
+
+@media (max-width: 640px) {
+  .guqin-string-row {
+    grid-template-columns: 60px 1fr;
+  }
+  .string-meta {
+    display: none;
+  }
 }
 
 .grid-2 {
