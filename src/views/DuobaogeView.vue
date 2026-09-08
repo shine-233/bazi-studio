@@ -419,6 +419,19 @@ const TREASURES: Treasure[] = [
     icon: '🛒',
     size: 'wide',
   },
+  {
+    id: 'jiulian',
+    name: '大宋案头九连环',
+    dynasty: '宋代 · 宣和年间 (1119)',
+    category: 'music',
+    tag: '拓扑智巧',
+    route: '/jiulian',
+    quote: '横一钗，竖九环，环环相扣，贯以铜钗。解之一一，上之一一，巧者引机而落。',
+    source: '宋代杨万里《九连环序》/ 周邦彦《解连环》',
+    desc: '古典拓扑几何与格雷码鼻祖。九环贯以长钗，每步受前环在钗与否之严格自锁约束，解开需三百四十一功，妙趣无穷。',
+    icon: '🔗',
+    size: 'wide',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -819,6 +832,34 @@ function turnMiniZhinan(): void {
   miniZhinanAngle.value = (miniZhinanAngle.value + 45) % 360
   sfx.differentialGearSpin(1.2, 0.04)
   sfx.haptic(14)
+}
+
+// 25. 九连环微互动 (3环微型体验：5步解环)
+const miniRings = ref<boolean[]>([true, true, true])
+const miniRingSteps = ref(0)
+function toggleMiniRing(idx: number): void {
+  let can = false
+  if (idx === 0) can = true
+  else if (idx === 1 && miniRings.value[0]) can = true
+  else if (idx === 2 && miniRings.value[1] && !miniRings.value[0]) can = true
+
+  if (can) {
+    miniRings.value[idx] = !miniRings.value[idx]
+    miniRingSteps.value++
+    sfx.ringSlide(0.04)
+    sfx.ringChime(900 + idx * 200, 0.05)
+    if (miniRings.value.every(r => !r)) {
+      sfx.puzzleSolveChime(0.08)
+    }
+  } else {
+    sfx.woodClack(0.04)
+    sfx.haptic(16)
+  }
+}
+function resetMiniRings(): void {
+  miniRings.value = [true, true, true]
+  miniRingSteps.value = 0
+  sfx.potBottomThud(0.6, 0.05)
 }
 
 onMounted(() => {
@@ -1506,6 +1547,41 @@ onMounted(() => {
                     </button>
                     <button v-else class="mwb-action-btn primary" @click="turnMiniZhinan">
                       转动车辕四十五度 (验差动不变)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋案头九连环微互动 -->
+              <div v-else-if="activeTreasure.id === 'jiulian'" class="mwb-jiulian">
+                <div class="mini-jiulian-box">
+                  <span class="mjl-title">
+                    {{ miniRings.every(r => !r) ? '✨ 三环尽解 · 妙手通关！' : `案头试解三环 · 已走 ${miniRingSteps} 步 (点击铜环上下)` }}
+                  </span>
+                  <div class="mini-jiulian-plate">
+                    <div class="mini-jl-rig">
+                      <div class="mjl-sword"></div>
+                      <div class="mjl-rings-wrap">
+                        <div
+                          v-for="(on, idx) in miniRings"
+                          :key="idx"
+                          class="mjl-ring-item"
+                          :class="{ on, off: !on }"
+                          @click="toggleMiniRing(idx)"
+                        >
+                          <div class="mjl-ring-metal"></div>
+                          <div class="mjl-stem"></div>
+                          <span class="mjl-lbl">第{{ idx + 1 }}环</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-jiulian-actions">
+                    <button class="mwb-action-btn" @click="resetMiniRings">
+                      恢复全套在钗
+                    </button>
+                    <button class="mwb-action-btn primary" @click="toggleMiniRing(0)">
+                      翻转第 1 环 (自由步)
                     </button>
                   </div>
                 </div>
@@ -3489,6 +3565,105 @@ onMounted(() => {
   width: 100%;
 }
 .mini-guche-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 25. 九连环微互动 */
+.mwb-jiulian {
+  width: 100%;
+}
+.mini-jiulian-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.mjl-title {
+  font-size: 0.78rem;
+  color: var(--ink-faint, #7a6e5d);
+  font-family: var(--display, serif);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.mini-jiulian-plate {
+  width: 100%;
+  height: 124px;
+  background: rgba(30, 24, 18, 0.04);
+  border: 1px dashed rgba(160, 140, 110, 0.3);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.mini-jl-rig {
+  position: relative;
+  width: 180px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mjl-sword {
+  position: absolute;
+  top: 36px;
+  left: 10px;
+  right: 10px;
+  height: 5px;
+  background: #c59f42;
+  border: 1px solid #7d6528;
+  border-radius: 2px;
+}
+.mjl-rings-wrap {
+  display: flex;
+  gap: 28px;
+  position: relative;
+  z-index: 2;
+}
+.mjl-ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mjl-ring-item.on {
+  transform: translateY(16px);
+}
+.mjl-ring-item.off {
+  transform: translateY(44px);
+}
+.mjl-ring-metal {
+  width: 22px;
+  height: 28px;
+  border: 3.5px solid #d4ad48;
+  border-radius: 50%;
+  background: rgba(212, 173, 72, 0.1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.mjl-ring-item.off .mjl-ring-metal {
+  border-color: #826e49;
+  background: none;
+}
+.mjl-stem {
+  width: 2.5px;
+  height: 18px;
+  background: #99762e;
+}
+.mjl-lbl {
+  font-size: 9px;
+  color: #7a6e5d;
+  font-family: var(--display, serif);
+  margin-top: 2px;
+}
+.mini-jiulian-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-jiulian-actions .mwb-action-btn {
   flex: 1;
 }
 

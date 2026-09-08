@@ -158,6 +158,7 @@ const MORE = [
   { to: '/touhu', glyph: '壶', label: '宴饮投壶', desc: '大宋士大夫宴饮投壶，司马光投壶新格与刚体微物理' },
   { to: '/kelou', glyph: '漏', label: '燕肃莲花漏', desc: '北宋燕肃莲花刻漏与沈括秤漏，渴乌虹吸恒水头水钟' },
   { to: '/guche', glyph: '车', label: '指南记里车', desc: '北宋燕肃指南车差速齿轮与卢道隆记里鼓车双层减速轮系' },
+  { to: '/jiulian', glyph: '环', label: '案头九连环', desc: '大宋益智拓扑智巧，格雷码递归推演与铜钗金石自锁' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 

@@ -647,6 +647,25 @@ export const sfx = {
     playDifferentialGearSpin(speed, vol)
     haptic(8)
   },
+  /** 九连环铜环在铁剑上轴向滑移微金属摩擦 */
+  ringSlide(vol = 0.04): void {
+    playRingSlide(vol)
+  },
+  /** 铜环碰击铁剑或相邻铜环清脆高频叮当金石声 */
+  ringChime(freq = 1400, vol = 0.06): void {
+    playRingChime(freq, vol)
+    haptic(8)
+  },
+  /** 铜环脱开或下落到底梁的沉着落木声 */
+  ringDropThud(vol = 0.05): void {
+    playRingDropThud(vol)
+    haptic(14)
+  },
+  /** 九连环全环解开通关庆贺五音彩钟合鸣 */
+  puzzleSolveChime(vol = 0.08): void {
+    playPuzzleSolveChime(vol)
+    haptic([20, 40, 60])
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -2412,4 +2431,94 @@ function playDifferentialGearSpin(speed = 1, vol = 0.04): void {
   osc.start(t0)
   osc.stop(t0 + dur + 0.02)
 }
+
+/** 九连环铜环轴向滑移摩擦微声 */
+function playRingSlide(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.06
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(880 + Math.random() * 120, t0)
+  osc.frequency.exponentialRampToValueAtTime(420, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 0.8, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
+/** 铜环相击高频叮当金石声 */
+function playRingChime(baseFreq = 1400, vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.35
+
+  const partials = [1.0, 1.414, 2.18, 3.2]
+  partials.forEach((mult, i) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(baseFreq * mult, t0)
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * mult * 0.99, t0 + dur)
+
+    const subVol = vol * (0.8 / (i + 1))
+    gain.gain.setValueAtTime(subVol, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * (1 - i * 0.15))
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.01)
+  })
+}
+
+/** 铜环落到底梁沉稳触垫声 */
+function playRingDropThud(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.045
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(260, t0)
+  osc.frequency.exponentialRampToValueAtTime(80, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.3, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
+/** 九连环解开通关庆贺五音彩钟合鸣 */
+function playPuzzleSolveChime(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51]
+  notes.forEach((freq, idx) => {
+    const t0 = c.currentTime + idx * 0.07
+    const dur = 1.2
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, t0)
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.linearRampToValueAtTime(vol * 0.8, t0 + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.02)
+  })
+}
+
 
