@@ -289,6 +289,19 @@ const TREASURES: Treasure[] = [
     icon: '🔤',
     size: 'large',
   },
+  {
+    id: 'touguang',
+    name: '西汉透光日光铜鉴',
+    dynasty: '西汉 · 见日之光镜',
+    category: 'divine',
+    tag: '光学焦散',
+    route: '/touguang',
+    quote: '见日之光，天下大明。长乐未央，长毋相忘。微曲映素壁，千载字影明。',
+    source: '沈括《梦溪笔谈》',
+    desc: '世界光学史上不可思议之奇迹。高锡青铜冷凝收缩微曲率，镜面宏观平滑如砥，承接日光反射素壁，则镜背汉篆铭文四神毕现。',
+    icon: '🪞',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -493,6 +506,26 @@ function rubMiniHuozi(): void {
   sfx.brush(0.08)
   sfx.flip(0.06)
   sfx.haptic(14)
+}
+
+// 15. 西汉透光镜微互动
+const miniTouguangPolished = ref(false)
+const miniTouguangLight = ref<'sun' | 'candle'>('sun')
+function rubMiniTouguang(): void {
+  miniTouguangPolished.value = !miniTouguangPolished.value
+  sfx.leatherRub(0.06)
+  if (miniTouguangPolished.value) {
+    setTimeout(() => {
+      sfx.opticalFocus(0.08)
+    }, 150)
+  }
+}
+function tapMiniTouguang(): void {
+  sfx.mirrorChime(0.08)
+}
+function toggleMiniTouguangLight(): void {
+  miniTouguangLight.value = miniTouguangLight.value === 'sun' ? 'candle' : 'sun'
+  sfx.toggle()
 }
 
 onMounted(() => {
@@ -869,6 +902,33 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="rubMiniHuozi">
                       马鬃刷墨拓印
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 西汉透光镜微互动 -->
+              <div v-else-if="activeTreasure.id === 'touguang'" class="mwb-touguang">
+                <div class="mini-touguang-box">
+                  <span class="mt-title">透光古镜 · 案头照壁试映 ({{ miniTouguangPolished ? '澄明照壁 · 铭文已显' : '生坑古锈 · 待鹿皮擦拭' }})</span>
+                  <div class="mini-touguang-display" @click="tapMiniTouguang">
+                    <div class="mini-mirror-disc" :class="{ polished: miniTouguangPolished }">
+                      <span class="mini-mirror-glare"></span>
+                    </div>
+                    <div class="mini-projection-wall" :class="[miniTouguangLight, { illuminated: miniTouguangPolished }]">
+                      <span v-if="miniTouguangPolished" class="mini-wall-caustic">见日之光<br>天下大明</span>
+                      <span v-else class="mini-wall-dim">素壁微茫</span>
+                    </div>
+                  </div>
+                  <div class="mini-touguang-actions">
+                    <button class="mwb-action-btn primary" @click="rubMiniTouguang">
+                      {{ miniTouguangPolished ? '还野生坑古锈' : '熟鹿皮擦拭抛光' }}
+                    </button>
+                    <button class="mwb-action-btn" @click="tapMiniTouguang">
+                      叩镜辨听玉音
+                    </button>
+                    <button class="mwb-action-btn" @click="toggleMiniTouguangLight">
+                      {{ miniTouguangLight === 'sun' ? '换为烛光' : '换为日光' }}
                     </button>
                   </div>
                 </div>
@@ -1930,6 +1990,100 @@ onMounted(() => {
   width: 100%;
 }
 .mini-huozi-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 西汉透光镜微互动样式 */
+.mwb-touguang {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.mini-touguang-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.mt-title {
+  font-size: 0.82rem;
+  color: #dfc888;
+  text-align: center;
+}
+.mini-touguang-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  padding: 12px;
+  background: #2b2520;
+  border-radius: 4px;
+  border: 1px solid #4a3e35;
+  cursor: pointer;
+}
+.mini-mirror-disc {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #384e42 0%, #1c2b23 80%);
+  border: 4px solid #5c4a35;
+  position: relative;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: all 0.3s ease;
+}
+.mini-mirror-disc.polished {
+  background: radial-gradient(circle, #ecd07a 0%, #a48132 70%, #473612 100%);
+  border-color: #ffd885;
+}
+.mini-mirror-glare {
+  position: absolute;
+  top: 15%;
+  left: 20%;
+  width: 25px;
+  height: 25px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0%, transparent 70%);
+  border-radius: 50%;
+}
+.mini-projection-wall {
+  width: 90px;
+  height: 90px;
+  background: #ede6d8;
+  border: 1px solid #b8ab97;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.mini-projection-wall.candle {
+  background: #f0dfce;
+}
+.mini-projection-wall.illuminated {
+  box-shadow: 0 0 14px rgba(255, 205, 80, 0.65);
+}
+.mini-wall-dim {
+  font-size: 0.72rem;
+  color: #a89d8d;
+}
+.mini-wall-caustic {
+  font-family: var(--display, serif);
+  font-size: 0.82rem;
+  font-weight: bold;
+  color: #633f07;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 4px #ffe694;
+}
+.mini-touguang-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-touguang-actions .mwb-action-btn {
   flex: 1;
 }
 

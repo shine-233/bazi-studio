@@ -518,6 +518,21 @@ export const sfx = {
     playCeramicTap(pitchMult, vol)
     haptic(18)
   },
+  /** 西汉古青铜透光镜敲击金石长鸣与双耳微拍频 */
+  mirrorChime(vol = 0.07): void {
+    playMirrorChime(vol)
+    haptic(16)
+  },
+  /** 熟鹿皮磨镜药擦拭青铜微摩擦吱声 */
+  leatherRub(vol = 0.04): void {
+    playLeatherRub(vol)
+    haptic(8)
+  },
+  /** 光学微曲率焦散精准对焦共振音 */
+  opticalFocus(vol = 0.06): void {
+    playOpticalFocus(vol)
+    haptic(22)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1397,4 +1412,130 @@ function playCeramicTap(pitchMult = 1, vol = 0.08): void {
     osc.start(t0)
     osc.stop(t0 + p.decay + 0.02)
   }
+}
+
+/** 西汉高锡青铜透光镜敲击声（纯净玉音基频、双耳微拍频与超长共振尾音） */
+function playMirrorChime(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 2.4
+
+  const f0 = 1760 // A6
+
+  // 1. 细微金属敲击瞬态冲激
+  const clickLen = Math.floor(c.sampleRate * 0.006)
+  const clickBuf = c.createBuffer(1, clickLen, c.sampleRate)
+  const cData = clickBuf.getChannelData(0)
+  for (let i = 0; i < clickLen; i++) cData[i] = (Math.random() * 2 - 1) * (1 - i / clickLen)
+  const cSrc = c.createBufferSource()
+  cSrc.buffer = clickBuf
+  const cGain = c.createGain()
+  cGain.gain.setValueAtTime(vol * 0.9, t0)
+  cGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.006)
+  cSrc.connect(cGain).connect(c.destination)
+  cSrc.start(t0)
+
+  // 2. 双峰基频微拍频（2.5Hz 慢拍频，表达两千年前古镜不对称铸造晶体微震）
+  const beats = [
+    { freq: f0, gain: 0.9, decay: dur },
+    { freq: f0 + 2.4, gain: 0.8, decay: dur },
+    { freq: f0 * 2.18, gain: 0.35, decay: dur * 0.6 },
+    { freq: f0 * 3.48, gain: 0.16, decay: dur * 0.35 },
+    { freq: f0 * 5.2, gain: 0.06, decay: dur * 0.2 },
+  ]
+
+  for (const b of beats) {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(b.freq, t0)
+    gain.gain.setValueAtTime(vol * b.gain, t0)
+    gain.gain.exponentialRampToValueAtTime(0.00001, t0 + b.decay)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + b.decay + 0.02)
+  }
+}
+
+/** 熟鹿皮磨镜药擦拭青铜微摩擦吱声（带通滤波微粉噪 + 弹性短促摩擦） */
+function playLeatherRub(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.09 + Math.random() * 0.04
+
+  // 摩擦粉红噪声
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (Math.random() * 2 - 1) * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  const centerF = 2100 + Math.random() * 600
+  filter.frequency.setValueAtTime(centerF, t0)
+  filter.frequency.exponentialRampToValueAtTime(centerF * 1.3, t0 + dur)
+  filter.Q.value = 4.2
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 1.4, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+
+  // 伴随极微弱的皮革挤压微谐波（吱声）
+  const osc = c.createOscillator()
+  const oGain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(820 + Math.random() * 200, t0)
+  osc.frequency.exponentialRampToValueAtTime(1400, t0 + dur * 0.7)
+  oGain.gain.setValueAtTime(vol * 0.35, t0)
+  oGain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.7)
+  osc.connect(oGain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur * 0.7 + 0.01)
+}
+
+/** 光学微曲率焦散精准对焦共振音（空灵五度向上滑跃扫频 + 纯净泛音） */
+function playOpticalFocus(vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 1.6
+
+  // 基准音滑音 (D5 -> D6)
+  const osc1 = c.createOscillator()
+  const gain1 = c.createGain()
+  osc1.type = 'sine'
+  osc1.frequency.setValueAtTime(587.33, t0)
+  osc1.frequency.exponentialRampToValueAtTime(1174.66, t0 + 0.35)
+
+  gain1.gain.setValueAtTime(0.0001, t0)
+  gain1.gain.linearRampToValueAtTime(vol * 1.2, t0 + 0.35)
+  gain1.gain.exponentialRampToValueAtTime(0.00001, t0 + dur)
+
+  osc1.connect(gain1).connect(c.destination)
+  osc1.start(t0)
+  osc1.stop(t0 + dur + 0.02)
+
+  // 高度共振泛音 (A6)
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'sine'
+  osc2.frequency.setValueAtTime(1760, t0 + 0.3)
+  gain2.gain.setValueAtTime(0.0001, t0 + 0.3)
+  gain2.gain.linearRampToValueAtTime(vol * 0.6, t0 + 0.45)
+  gain2.gain.exponentialRampToValueAtTime(0.00001, t0 + dur)
+
+  osc2.connect(gain2).connect(c.destination)
+  osc2.start(t0 + 0.3)
+  osc2.stop(t0 + dur + 0.02)
 }
