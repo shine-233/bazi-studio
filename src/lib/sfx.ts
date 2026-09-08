@@ -557,6 +557,20 @@ export const sfx = {
     playWolfBeating(freq, vol)
     haptic(24)
   },
+  /** 龙泉青瓷水盂水波微泛与水珠滑落 */
+  waterRipple(vol = 0.04): void {
+    playWaterRipple(vol)
+    haptic(6)
+  },
+  /** 汉代天然磁石勺青铜盘滑移摩擦 */
+  spoonSpin(speed = 1, vol = 0.05): void {
+    playSpoonSpin(speed, vol)
+  },
+  /** 强磁吸附与磁畴归正清脆卡哒瞬态 */
+  magnetSnap(vol = 0.06): void {
+    playMagnetSnap(vol)
+    haptic(16)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1746,4 +1760,93 @@ function playWolfBeating(freq = 261.63, vol = 0.07): void {
   osc2.connect(gain2).connect(c.destination)
   osc2.start(t0)
   osc2.stop(t0 + dur + 0.02)
+}
+
+/** 龙泉青瓷水波微泛与水珠滑落 */
+function playWaterRipple(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 两重微小水泡正弦波扫频
+  const freqs = [
+    { start: 380 + Math.random() * 40, end: 620 + Math.random() * 40, dur: 0.05 },
+    { start: 540 + Math.random() * 50, end: 860 + Math.random() * 50, dur: 0.04, delay: 0.025 },
+  ]
+  freqs.forEach((f) => {
+    const t = t0 + (f.delay || 0)
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f.start, t)
+    osc.frequency.exponentialRampToValueAtTime(f.end, t + f.dur)
+    gain.gain.setValueAtTime(vol * 0.8, t)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + f.dur)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t)
+    osc.stop(t + f.dur + 0.01)
+  })
+}
+
+/** 汉代磁石勺青铜盘滑移摩擦 */
+function playSpoonSpin(speed = 1, vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = Math.min(0.22, 0.08 + speed * 0.08)
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  let last = 0
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    last = 0.92 * last + white * 0.08
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = last * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(750 + speed * 300, t0)
+  filter.Q.value = 3.0
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * Math.min(1.5, speed), t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 强磁吸附与磁畴归正卡哒声 */
+function playMagnetSnap(vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 1. 金属硬质吸合瞬态高频
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(1850, t0)
+  osc.frequency.exponentialRampToValueAtTime(420, t0 + 0.025)
+  gain.gain.setValueAtTime(vol, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.03)
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.035)
+
+  // 2. 磁石块体沉闷撞击低频
+  const oscLow = c.createOscillator()
+  const gainLow = c.createGain()
+  oscLow.type = 'sine'
+  oscLow.frequency.setValueAtTime(240, t0)
+  oscLow.frequency.exponentialRampToValueAtTime(90, t0 + 0.04)
+  gainLow.gain.setValueAtTime(vol * 0.9, t0)
+  gainLow.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.045)
+  oscLow.connect(gainLow).connect(c.destination)
+  oscLow.start(t0)
+  oscLow.stop(t0 + 0.05)
 }

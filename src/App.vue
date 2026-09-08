@@ -138,6 +138,7 @@ const NAV_GROUPS: Array<{
       { to: '/touguang', label: '西汉透光鉴', glyph: '鉴' },
       { to: '/zoumadeng', label: '宋代走马灯', glyph: '灯' },
       { to: '/lvlu', label: '律吕神机', glyph: '律' },
+      { to: '/sinan', label: '磁石司南', glyph: '南' },
       { to: '/sages', label: '道长图鉴', glyph: '图' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

@@ -328,6 +328,19 @@ const TREASURES: Treasure[] = [
     icon: '🎋',
     size: 'large',
   },
+  {
+    id: 'sinan',
+    name: '汉代天然磁石司南',
+    dynasty: '西汉 · 阳嘉/论衡',
+    category: 'divine',
+    tag: '地磁司南',
+    route: '/sinan',
+    quote: '司南之杓，投之于地，其柢指南。天圆地方二十四向，沈括四法缕悬为最。',
+    source: '王充《论衡》/ 沈括《梦溪笔谈》',
+    desc: '人类最早指南装置。天然磁石琢磨成勺，青铜地盘外方内圆二十四山，拨之自旋，摩擦减速而杓柄恒指正南；水浮缕悬首见地磁偏角。',
+    icon: '🧭',
+    size: 'large',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -588,6 +601,23 @@ function blowMiniLvluAsh(): void {
   sfx.ashPuff(0.06)
   miniLvluAshBlown.value = true
   playMiniLvluPipe(miniLvluPipeIndex.value)
+}
+
+// 18. 汉代磁石司南微互动
+const miniSinanAngle = ref(180)
+const miniSinanFlicking = ref(false)
+function flickMiniSinan(): void {
+  miniSinanFlicking.value = true
+  sfx.spoonSpin(1.2, 0.06)
+  const spins = 360 * 2 + Math.floor(Math.random() * 60) - 30
+  miniSinanAngle.value += spins
+  setTimeout(() => {
+    miniSinanFlicking.value = false
+    sfx.ding()
+  }, 700)
+}
+function dropMiniSinanWater(): void {
+  sfx.waterRipple(0.06)
 }
 
 onMounted(() => {
@@ -1050,6 +1080,33 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="playMiniLvluPipe((miniLvluPipeIndex + 1) % 12)">
                       循序进一律 (隔八相生)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 汉代磁石司南微互动 -->
+              <div v-else-if="activeTreasure.id === 'sinan'" class="mwb-sinan">
+                <div class="mini-sinan-box">
+                  <span class="msn-title">磁石司南 · 案头试拨 (杓柢恒指南方)</span>
+                  <div class="mini-sinan-plate" @click="flickMiniSinan">
+                    <div class="mini-sinan-disk">
+                      <div
+                        class="mini-sinan-spoon"
+                        :class="{ spinning: miniSinanFlicking }"
+                        :style="{ transform: `rotate(${miniSinanAngle}deg)` }"
+                      >
+                        <div class="msn-bowl"></div>
+                        <div class="msn-handle"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-sinan-actions">
+                    <button class="mwb-action-btn primary" @click="flickMiniSinan">
+                      拨动磁勺 · 旋转指南
+                    </button>
+                    <button class="mwb-action-btn" @click="dropMiniSinanWater">
+                      青瓷水波微澜
                     </button>
                   </div>
                 </div>
@@ -2359,6 +2416,82 @@ onMounted(() => {
   width: 100%;
 }
 .mini-lvlu-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 18. 司南微互动样式 */
+.mwb-sinan {
+  width: 100%;
+}
+.mini-sinan-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.msn-title {
+  font-size: 0.78rem;
+  color: var(--text-sub, #8c7f73);
+  font-family: serif;
+}
+.mini-sinan-plate {
+  width: 120px;
+  height: 120px;
+  background: #1c1714;
+  border: 2px solid #5a493a;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.6);
+}
+.mini-sinan-disk {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #383025 0%, #1a1612 100%);
+  border: 1px solid #857053;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-sinan-spoon {
+  width: 16px;
+  height: 60px;
+  position: relative;
+  transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1);
+  transform-origin: center 18px;
+}
+.mini-sinan-spoon.spinning {
+  transition: transform 0.7s cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+.msn-bowl {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #665545, #221c17);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  position: absolute;
+  top: 9px;
+  left: -1px;
+}
+.msn-handle {
+  width: 3px;
+  height: 38px;
+  background: linear-gradient(to bottom, #4a3e33, #221c17);
+  position: absolute;
+  top: 24px;
+  left: 6.5px;
+  border-radius: 0 0 2px 2px;
+}
+.mini-sinan-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-sinan-actions .mwb-action-btn {
   flex: 1;
 }
 
