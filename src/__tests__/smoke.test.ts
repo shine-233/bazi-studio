@@ -37,6 +37,7 @@ const ROUTES = [
   { path: '/zoumadeng', component: () => import('../views/ZoumadengView.vue') },
   { path: '/lvlu', component: () => import('../views/LvluView.vue') },
   { path: '/sinan', component: () => import('../views/SinanView.vue') },
+  { path: '/rigui', component: () => import('../views/RiguiView.vue') },
 ]
 
 const SAFE_ROUTES: Array<[string, string]> = [
@@ -126,21 +127,23 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/ZoumadengView.vue'),
       import('../views/LvluView.vue'),
       import('../views/SinanView.vue'),
+      import('../views/RiguiView.vue'),
     ])
-    expect(mods).toHaveLength(26)
+    expect(mods).toHaveLength(27)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
-  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere, DeskPhysicsPlayground)', async () => {
+  it('mounts interactive components (InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere, DeskPhysicsPlayground, DeskQuickDock)', async () => {
     const InkFluid = (await import('../components/InkFluid.vue')).default
     const TransitionVeil = (await import('../components/TransitionVeil.vue')).default
     const ScrollProgress = (await import('../components/ScrollProgress.vue')).default
     const VermilionBrush = (await import('../components/VermilionBrush.vue')).default
     const SeasonalAtmosphere = (await import('../components/SeasonalAtmosphere.vue')).default
     const DeskPhysicsPlayground = (await import('../components/DeskPhysicsPlayground.vue')).default
+    const DeskQuickDock = (await import('../components/DeskQuickDock.vue')).default
 
     const comp = defineComponent({
-      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere, DeskPhysicsPlayground },
+      components: { InkFluid, TransitionVeil, ScrollProgress, VermilionBrush, SeasonalAtmosphere, DeskPhysicsPlayground, DeskQuickDock },
       template: `
         <div>
           <InkFluid />
@@ -149,6 +152,7 @@ describe('smoke: app mounts on every lightweight route', () => {
           <VermilionBrush />
           <SeasonalAtmosphere />
           <DeskPhysicsPlayground />
+          <DeskQuickDock />
         </div>
       `,
     })

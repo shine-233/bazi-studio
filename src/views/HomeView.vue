@@ -148,6 +148,10 @@ const MORE = [
   { to: '/yixiang', glyph: '象', label: '水运仪象台', desc: '苏颂水力擒纵钟，天衡关舌与司辰木人报时' },
   { to: '/ceramics', glyph: '瓷', label: '官窑瓷艺', desc: '五大名窑造物，陶车拉坯、柴窑控火与冰裂开片' },
   { to: '/huozi', glyph: '活', label: '毕昇活字', desc: '北宋毕昇胶泥活字，松脂蜡药平砥与覆纸刷印' },
+  { to: '/touguang', glyph: '鉴', label: '西汉透光鉴', desc: '高锡青铜冷凝微曲率，素壁焦散显影与熟鹿皮抛光' },
+  { to: '/zoumadeng', glyph: '灯', label: '走马影灯', desc: '八角罗绢热对流风轮，剪纸皮影与剪烛引风' },
+  { to: '/lvlu', glyph: '律', label: '律吕神机', desc: '朱载堉新法密率十二平均律，律管吹灰与隔八相生' },
+  { to: '/sinan', glyph: '南', label: '磁石司南', desc: '汉代磁石勺与青铜地盘，沈括梦溪四法水浮缕悬' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 

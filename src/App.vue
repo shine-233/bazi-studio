@@ -25,6 +25,7 @@ import SoundDesk from './components/SoundDesk.vue'
 import DeskCheatSheet from './components/DeskCheatSheet.vue'
 import DeskPhysicsPlayground from './components/DeskPhysicsPlayground.vue'
 import SeasonalAtmosphere from './components/SeasonalAtmosphere.vue'
+import DeskQuickDock from './components/DeskQuickDock.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
@@ -139,6 +140,7 @@ const NAV_GROUPS: Array<{
       { to: '/zoumadeng', label: '宋代走马灯', glyph: '灯' },
       { to: '/lvlu', label: '律吕神机', glyph: '律' },
       { to: '/sinan', label: '磁石司南', glyph: '南' },
+      { to: '/rigui', label: '赤道日晷', glyph: '晷' },
       { to: '/sages', label: '道长图鉴', glyph: '图' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],
@@ -379,6 +381,12 @@ onBeforeUnmount(() => {
   <SeasonalAtmosphere />
   <DeskPhysicsPlayground v-if="showPhysicsToy" @close="showPhysicsToy = false" />
   <BackToTop />
+  <DeskQuickDock
+    @open-seal="showSealWorkbench = true"
+    @open-sound="showSoundDesk = true"
+    @toggle-physics="showPhysicsToy = !showPhysicsToy"
+    @open-cheatsheet="showCheatSheet = true"
+  />
 </template>
 
 <style scoped>

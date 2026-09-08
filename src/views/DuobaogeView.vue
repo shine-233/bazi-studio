@@ -341,6 +341,19 @@ const TREASURES: Treasure[] = [
     icon: '🧭',
     size: 'large',
   },
+  {
+    id: 'rigui',
+    name: '大宋汉白玉赤道日晷',
+    dynasty: '宋代 · 司天监',
+    category: 'divine',
+    tag: '日影测时',
+    route: '/rigui',
+    quote: '以天极立针，以赤道置盘。春分至秋分日影在阳，秋分至冬至日影在阴。',
+    source: '《宋史·天文志》',
+    desc: '中国古代最高水准天文测时仪器。汉白玉须弥座，青铜晷针指极，春分阳面上盘与秋分阴面下盘交替受光，百刻初正匀速流转。',
+    icon: '☀️',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -618,6 +631,21 @@ function flickMiniSinan(): void {
 }
 function dropMiniSinanWater(): void {
   sfx.waterRipple(0.06)
+}
+
+// 19. 大宋赤道日晷微互动
+const miniRiguiHour = ref(12.0)
+const miniRiguiFace = ref<'upper' | 'lower'>('upper')
+function sweepMiniRiguiHour(): void {
+  miniRiguiHour.value = miniRiguiHour.value >= 18.0 ? 6.0 : miniRiguiHour.value + 2.0
+  sfx.tick()
+  if (Math.abs(miniRiguiHour.value - 12.0) < 0.1) {
+    sfx.chime(880, 1.2, 0.06)
+  }
+}
+function flipMiniRiguiFace(): void {
+  miniRiguiFace.value = miniRiguiFace.value === 'upper' ? 'lower' : 'upper'
+  sfx.toggle()
 }
 
 onMounted(() => {
@@ -1107,6 +1135,30 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="dropMiniSinanWater">
                       青瓷水波微澜
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋赤道日晷微互动 -->
+              <div v-else-if="activeTreasure.id === 'rigui'" class="mwb-rigui">
+                <div class="mini-rigui-box">
+                  <span class="mrg-title">赤道日晷 · 案头测影 (当前时刻：{{ miniRiguiHour.toFixed(1) }} 时 ｜ {{ miniRiguiFace === 'upper' ? '阳面·上盘' : '阴面·下盘' }})</span>
+                  <div class="mini-rigui-plate" @click="sweepMiniRiguiHour">
+                    <div class="mini-rigui-disk" :class="miniRiguiFace">
+                      <div
+                        class="mini-rigui-shadow"
+                        :style="{ transform: `rotate(${(miniRiguiHour - 12) * 15}deg)` }"
+                      ></div>
+                      <div class="mini-rigui-pin"></div>
+                    </div>
+                  </div>
+                  <div class="mini-rigui-actions">
+                    <button class="mwb-action-btn primary" @click="sweepMiniRiguiHour">
+                      移日推进两刻
+                    </button>
+                    <button class="mwb-action-btn" @click="flipMiniRiguiFace">
+                      翻转{{ miniRiguiFace === 'upper' ? '看阴面' : '看阳面' }}
                     </button>
                   </div>
                 </div>
@@ -2492,6 +2544,74 @@ onMounted(() => {
   width: 100%;
 }
 .mini-sinan-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 19. 日晷微互动样式 */
+.mwb-rigui {
+  width: 100%;
+}
+.mini-rigui-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mrg-title {
+  font-size: 0.78rem;
+  color: var(--text-sub, #8c7f73);
+  font-family: serif;
+}
+.mini-rigui-plate {
+  width: 120px;
+  height: 120px;
+  background: #221c17;
+  border: 2px solid #5a493a;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mini-rigui-disk {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fcfaf5 0%, #e2d9c8 100%);
+  border: 1px solid #9c8360;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.mini-rigui-disk.lower {
+  background: radial-gradient(circle, #ede6d8 0%, #c4b9a3 100%);
+}
+.mini-rigui-shadow {
+  position: absolute;
+  width: 3px;
+  height: 42px;
+  background: linear-gradient(to bottom, rgba(20, 15, 10, 0.75), transparent);
+  transform-origin: center 48px;
+  top: 6px;
+  border-radius: 2px;
+  transition: transform 0.25s ease;
+}
+.mini-rigui-pin {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4af37;
+  border: 1px solid #7c581a;
+  z-index: 2;
+}
+.mini-rigui-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-rigui-actions .mwb-action-btn {
   flex: 1;
 }
 
