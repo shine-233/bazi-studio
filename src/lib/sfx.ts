@@ -437,6 +437,10 @@ export const sfx = {
   waterPour(vol = 0.05): void { playWaterPour(vol) },
   /** 文人浅啜热茶细润微响 */
   teaSip(vol = 0.04): void { playTeaSip(vol) },
+  /** 清泉单滴入池清脆空谷水音 */
+  waterDrop(vol = 0.04): void { playWaterDrop(vol) },
+  /** 游鱼摆尾破水轻响 */
+  fishSplash(vol = 0.05): void { playFishSplash(vol) },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -683,5 +687,70 @@ function playTeaSip(vol = 0.04): void {
   oscTap.start(t0)
   oscTap.stop(t0 + 0.025)
 }
+
+/** 清泉水滴落池清脆水音：高频正弦上扬短促共鸣 */
+function playWaterDrop(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.12
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(1180, t0)
+  osc.frequency.exponentialRampToValueAtTime(1860, t0 + 0.032)
+  osc.frequency.exponentialRampToValueAtTime(1600, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.3, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur)
+}
+
+/** 游鱼摆尾拨水轻响：中低频流体轻拍与水流尾音 */
+function playFishSplash(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.09
+
+  // 水拍低音
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(220, t0)
+  osc.frequency.exponentialRampToValueAtTime(80, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 0.9, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur)
+
+  // 溅起微细水花噪声
+  const len = Math.floor(c.sampleRate * 0.04)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len)
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(1200, t0)
+  filter.Q.value = 2.0
+
+  const nGain = c.createGain()
+  nGain.gain.setValueAtTime(vol * 0.4, t0)
+  nGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.04)
+
+  src.connect(filter).connect(nGain).connect(c.destination)
+  src.start(t0)
+}
+
 
 

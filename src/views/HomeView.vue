@@ -139,6 +139,7 @@ const MORE = [
   { to: '/duobaoge', glyph: '阁', label: '案头多宝阁', desc: '宋式花梨木博古架，十二文房古典重器总览' },
   { to: '/talisman', glyph: '符', label: '道门灵符工坊', desc: '太清黄裱纸朱砂手书，大印敕符开光与化符' },
   { to: '/tea', glyph: '茶', label: '煮茶品茗', desc: '文人茶席注水舒展与宣德焚香' },
+  { to: '/pond', glyph: '鲤', label: '案头洗砚池', desc: '龙泉石钵碧水红鲤与松烟入水微晕染' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 

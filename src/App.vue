@@ -124,6 +124,7 @@ const NAV_GROUPS: Array<{
       { to: '/duobaoge', label: '案头多宝阁', glyph: '阁' },
       { to: '/talisman', label: '灵符工坊', glyph: '符' },
       { to: '/tea', label: '煮茶品茗', glyph: '茶' },
+      { to: '/pond', label: '洗砚池', glyph: '鲤' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

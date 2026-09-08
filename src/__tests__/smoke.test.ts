@@ -107,8 +107,9 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/DuobaogeView.vue'),
       import('../views/TalismanView.vue'),
       import('../views/TeaCeremonyView.vue'),
+      import('../views/PondView.vue'),
     ])
-    expect(mods).toHaveLength(13)
+    expect(mods).toHaveLength(14)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
@@ -146,17 +147,21 @@ describe('smoke: app mounts on every lightweight route', () => {
     root.remove()
   })
 
-  it('mounts DeskCheatSheet and verifies sfx fireCrackle, incantation, waterPour, teaSip', async () => {
+  it('mounts DeskCheatSheet and verifies sfx fireCrackle, incantation, waterPour, teaSip, waterDrop, fishSplash', async () => {
     const DeskCheatSheet = (await import('../components/DeskCheatSheet.vue')).default
     const { sfx } = await import('../lib/sfx')
     expect(typeof sfx.fireCrackle).toBe('function')
     expect(typeof sfx.incantation).toBe('function')
     expect(typeof sfx.waterPour).toBe('function')
     expect(typeof sfx.teaSip).toBe('function')
+    expect(typeof sfx.waterDrop).toBe('function')
+    expect(typeof sfx.fishSplash).toBe('function')
     sfx.fireCrackle(0.01)
     sfx.incantation(0.01)
     sfx.waterPour(0.01)
     sfx.teaSip(0.01)
+    sfx.waterDrop(0.01)
+    sfx.fishSplash(0.01)
 
     const router = makeRouter()
     const app = createApp(DeskCheatSheet)
