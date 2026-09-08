@@ -237,6 +237,19 @@ const TREASURES: Treasure[] = [
     icon: '🐉',
     size: 'wide',
   },
+  {
+    id: 'luopan',
+    name: '徽州万安老字号罗盘',
+    dynasty: '宋明清 · 休宁吴鲁衡',
+    category: 'divine',
+    tag: '天星理气',
+    route: '/luopan',
+    quote: '虚危之间针路明，分金透地定龙行。三十六层天地转，八奇天池鬼神惊。',
+    source: '《罗经顶门针》',
+    desc: '红椿木圆雕托盘，天池精钢磁针与玛瑙顶针微物理，天心十道红线，二十八宿三十六层分金。',
+    icon: '🧭',
+    size: 'large',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -371,6 +384,14 @@ function strikeMiniDidong(dir: string): void {
     sfx.toadCatchBall(0.08)
   }, 180)
   window.setTimeout(() => { miniDidongDir.value = null }, 600)
+}
+
+// 11. 罗盘微拨动
+const miniLuopanAngle = ref(0)
+function spinMiniLuopan(): void {
+  miniLuopanAngle.value = (miniLuopanAngle.value + 45) % 360
+  sfx.luopanClick(0.05)
+  sfx.needleBuzz(0.03)
 }
 
 onMounted(() => {
@@ -656,6 +677,23 @@ onMounted(() => {
                       <b>叩击正北</b> (朔方地裂)
                     </button>
                   </div>
+                </div>
+              </div>
+
+              <!-- 徽州万安罗盘微互动 -->
+              <div v-else-if="activeTreasure.id === 'luopan'" class="mwb-luopan">
+                <div class="mini-luopan-box">
+                  <span class="ml-title">万安古罗盘 · 案头试拨分金 (当前角 {{ miniLuopanAngle }}°)</span>
+                  <div
+                    class="mini-luopan-compass"
+                    :style="{ transform: `rotate(${miniLuopanAngle}deg)` }"
+                    @click="spinMiniLuopan"
+                  >
+                    <span class="mini-needle"></span>
+                  </div>
+                  <button class="mwb-action-btn" @click="spinMiniLuopan">
+                    轻拨转盘 · 磁针回正
+                  </button>
                 </div>
               </div>
 
@@ -1474,6 +1512,44 @@ onMounted(() => {
 .mini-didong-btn.west:hover {
   background: rgba(184, 59, 38, 0.4);
   border-color: #b83b26;
+}
+
+.mwb-luopan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-luopan-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #2b1f14, #1b130c);
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.mini-luopan-compass {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #cbb692 0%, #876f4e 100%);
+  border: 2px solid #dfc888;
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: transform 0.3s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-needle {
+  width: 3px;
+  height: 48px;
+  background: linear-gradient(to bottom, #b83b26 50%, #2b2118 50%);
+  border-radius: 2px;
 }
 
 /* 底部行动按钮 */

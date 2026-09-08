@@ -493,6 +493,21 @@ export const sfx = {
     playToadCatchBall(vol)
     haptic(32)
   },
+  /** 罗盘天池精钢磁针高频微颤与玛瑙轴承微鸣 */
+  needleBuzz(vol = 0.05): void {
+    playNeedleBuzz(vol)
+    haptic(10)
+  },
+  /** 徽州红椿木古罗盘转盘分金刻度棘齿紧凑木质微咔嗒声 */
+  luopanClick(vol = 0.04): void {
+    playLuopanClick(vol)
+    haptic(8)
+  },
+  /** 天心十道红色蚕丝线紧绷拨动回弹微响 */
+  silkCordSnap(vol = 0.06): void {
+    playSilkCordSnap(vol)
+    haptic(14)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1228,4 +1243,67 @@ function playToadCatchBall(vol = 0.1): void {
     osc.start(t0)
     osc.stop(t0 + p.dur + 0.02)
   }
+}
+
+/** 罗盘天池精钢磁针受磁力偏转极速微振 */
+function playNeedleBuzz(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.08
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(2200, t0)
+  osc.frequency.linearRampToValueAtTime(1400, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 0.9, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
+/** 徽州红椿木古罗盘转盘分金刻度棘齿紧凑木质微咔嗒声 */
+function playLuopanClick(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.02
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(950 + Math.random() * 200, t0)
+  osc.frequency.exponentialRampToValueAtTime(400, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.3, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.005)
+}
+
+/** 天心十道红色蚕丝线紧绷拨动回弹微响 */
+function playSilkCordSnap(vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.12
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(580, t0)
+  osc.frequency.exponentialRampToValueAtTime(220, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.2, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
 }
