@@ -11,6 +11,7 @@
    0 0 14px 光晕、9/10/11px 圆角、var(--cute) 与所有裸 rem。 */
 import DecryptTitle from '../components/DecryptTitle.vue'
 import ScrollProgress from '../components/ScrollProgress.vue'
+import BambooSlipsScroll from '../components/BambooSlipsScroll.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Directive } from 'vue'
 import { sfx } from '../lib/sfx'
@@ -329,6 +330,9 @@ function moreSr(): void {
     <div v-else-if="loadErr" class="card"><p class="sub">规则库装载失败，请检查网络后刷新重试。</p></div>
 
     <template v-if="!loading && !loadErr">
+      <!-- 先秦绳编简牍 · 案头韦编抽策推演台 -->
+      <BambooSlipsScroll />
+
       <!-- 筛选：主题与书名都是墨字方章，选中转朱。v2 在这里给每个主题/每部书
            内联一种写死的色，八种主题八种色、七部书七种色，换皮不跟。 -->
       <div class="card">

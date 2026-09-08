@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Solar } from 'lunar-javascript'
 import { sfx } from '../lib/sfx'
+import GnomonShadow from '../components/GnomonShadow.vue'
 
 const offset = ref(0)
 
@@ -462,6 +463,9 @@ function backToday(): void {
       </div>
       <p class="note">「彭祖百忌」是旧时每天一句的顺口溜，比如「辛不合酱」就是说这天别酿东西——听听就好。</p>
     </section>
+
+    <!-- 古法圭表测影 · 太阳视运动与景长推演台 -->
+    <GnomonShadow />
   </main>
 </template>
 
