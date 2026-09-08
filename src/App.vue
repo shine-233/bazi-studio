@@ -20,12 +20,15 @@ import VermilionBrush from './components/VermilionBrush.vue'
 import SealWorkbench from './components/SealWorkbench.vue'
 import CompanionSage from './components/CompanionSage.vue'
 import TalismanEgg from './components/TalismanEgg.vue'
+import InkCursorTrail from './components/InkCursorTrail.vue'
+import SoundDesk from './components/SoundDesk.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
 const route = useRoute()
 const soundOn = ref(isSoundOn())
 const showSealWorkbench = ref(false)
+const showSoundDesk = ref(false)
 function onToggleSound(): void {
   soundOn.value = toggleSound()
 }
@@ -171,6 +174,7 @@ function onKeydown(e: KeyboardEvent): void {
     mobileOpen.value = false
     showThemes.value = false
     showSealWorkbench.value = false
+    showSoundDesk.value = false
     return
   }
   const target = e.target as HTMLElement | null
@@ -178,6 +182,11 @@ function onKeydown(e: KeyboardEvent): void {
   if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault()
     showSealWorkbench.value = !showSealWorkbench.value
+    sfx.toggle()
+  }
+  if ((e.key === 'a' || e.key === 'A') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    showSoundDesk.value = !showSoundDesk.value
     sfx.toggle()
   }
 }
@@ -266,6 +275,9 @@ onBeforeUnmount(() => {
         <button class="tool" :title="soundOn ? '关闭音效' : '开启音效'" @click="onToggleSound">
           {{ soundOn ? '有声' : '静音' }}
         </button>
+        <button class="tool sound-trigger" title="案头文人雅集 · 空谷听音台 (快捷键 A)" @click="showSoundDesk = true; sfx.toggle()">
+          听音
+        </button>
         <button class="tool brush-trigger" title="案头提笔朱批 (快捷键 B)" @click="onTriggerBrush">
           提笔
         </button>
@@ -316,8 +328,10 @@ onBeforeUnmount(() => {
   <TransitionVeil />
   <VermilionBrush />
   <SealWorkbench v-model:open="showSealWorkbench" />
+  <SoundDesk v-model:open="showSoundDesk" />
   <CompanionSage />
   <TalismanEgg />
+  <InkCursorTrail />
   <BackToTop />
 </template>
 
