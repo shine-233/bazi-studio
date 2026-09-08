@@ -354,6 +354,19 @@ const TREASURES: Treasure[] = [
     icon: '☀️',
     size: 'tall',
   },
+  {
+    id: 'staratlas',
+    name: '大宋苏州石刻天文图',
+    dynasty: '南宋 · 绍熙黄裳王致远',
+    category: 'divine',
+    tag: '巡天星盘',
+    route: '/staratlas',
+    quote: '天体圆如弹丸，地处天中。三垣二十八宿，周天一千四百三十四星，岁差推演千古不移。',
+    source: '苏州石刻《天文图》碑文',
+    desc: '现存世界最古老石刻全天星图。三垣二十八宿，赤道、黄道与银河交织，虞喜两万五千年岁差进动，极星流转。',
+    icon: '🌌',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -646,6 +659,28 @@ function sweepMiniRiguiHour(): void {
 function flipMiniRiguiFace(): void {
   miniRiguiFace.value = miniRiguiFace.value === 'upper' ? 'lower' : 'upper'
   sfx.toggle()
+}
+
+// 20. 苏州石刻天文图微互动
+const miniStarAtlasAngle = ref(0)
+const miniStarAtlasYear = ref(1193)
+const miniStarAtlasConst = ref('天枢 (南宋刻石)')
+function rotateMiniStarAtlas(): void {
+  miniStarAtlasAngle.value += 30
+  sfx.luopanClick(0.05)
+}
+function shiftMiniStarAtlasEpoch(): void {
+  const epochs = [
+    { year: -2800, name: '右枢 (古埃及期)' },
+    { year: 1193, name: '天枢 (南宋刻石)' },
+    { year: 2026, name: '勾陈一 (现代理论)' },
+    { year: 14000, name: '织女星 (未来极星)' },
+  ]
+  const currentIdx = epochs.findIndex(e => e.year === miniStarAtlasYear.value)
+  const next = epochs[(currentIdx + 1) % epochs.length]!
+  miniStarAtlasYear.value = next.year
+  miniStarAtlasConst.value = next.name
+  sfx.chime(523.25, 1.0, 0.07)
 }
 
 onMounted(() => {
@@ -1159,6 +1194,37 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="flipMiniRiguiFace">
                       翻转{{ miniRiguiFace === 'upper' ? '看阴面' : '看阳面' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋苏州石刻天文图微互动 -->
+              <div v-else-if="activeTreasure.id === 'staratlas'" class="mwb-staratlas">
+                <div class="mini-staratlas-box">
+                  <span class="msta-title">石刻天图 · 案头巡星 (岁差纪年：{{ miniStarAtlasYear > 0 ? `公元 ${miniStarAtlasYear} 年` : `公元前 ${Math.abs(miniStarAtlasYear)} 年` }} ｜ 极星：【{{ miniStarAtlasConst }}】)</span>
+                  <div class="mini-staratlas-plate" @click="rotateMiniStarAtlas">
+                    <div class="mini-staratlas-disk" :style="{ transform: `rotate(${miniStarAtlasAngle}deg)` }">
+                      <div class="mini-staratlas-milkyway"></div>
+                      <div class="mini-star-ring outer"></div>
+                      <div class="mini-star-ring equ"></div>
+                      <div class="mini-star-ring polar"></div>
+                      <!-- 北斗与亮星点 -->
+                      <span class="mini-sp polar-center">✦</span>
+                      <span class="mini-sp p1" style="top:32%;left:48%">★</span>
+                      <span class="mini-sp p2" style="top:28%;left:56%">★</span>
+                      <span class="mini-sp p3" style="top:25%;left:64%">★</span>
+                      <span class="mini-sp p4" style="top:28%;left:72%">★</span>
+                      <span class="mini-sp p5" style="top:62%;left:35%">★</span>
+                      <span class="mini-sp p6" style="top:70%;left:65%">★</span>
+                    </div>
+                  </div>
+                  <div class="mini-staratlas-actions">
+                    <button class="mwb-action-btn primary" @click="rotateMiniStarAtlas">
+                      转动星盘 · 巡天一周
+                    </button>
+                    <button class="mwb-action-btn" @click="shiftMiniStarAtlasEpoch">
+                      虞喜岁差 · 跃迁纪元
                     </button>
                   </div>
                 </div>
@@ -2612,6 +2678,98 @@ onMounted(() => {
   width: 100%;
 }
 .mini-rigui-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 20. 苏州石刻天文图微互动样式 */
+.mwb-staratlas {
+  width: 100%;
+}
+.mini-staratlas-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.msta-title {
+  font-size: 0.78rem;
+  color: var(--text-sub, #8c7f73);
+  font-family: serif;
+}
+.mini-staratlas-plate {
+  width: 120px;
+  height: 120px;
+  background: #141210;
+  border: 2px solid #5a493a;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mini-staratlas-disk {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #252a34 0%, #151820 70%, #0d0f14 100%);
+  border: 1px solid #7c6848;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.4s ease-out;
+}
+.mini-staratlas-milkyway {
+  position: absolute;
+  width: 120px;
+  height: 40px;
+  background: radial-gradient(ellipse at center, rgba(160, 180, 210, 0.18) 0%, transparent 70%);
+  transform: rotate(35deg);
+  pointer-events: none;
+}
+.mini-star-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px dashed rgba(200, 180, 140, 0.35);
+  pointer-events: none;
+}
+.mini-star-ring.outer {
+  width: 96px;
+  height: 96px;
+}
+.mini-star-ring.equ {
+  width: 66px;
+  height: 66px;
+  border-color: rgba(184, 59, 38, 0.45);
+}
+.mini-star-ring.polar {
+  width: 32px;
+  height: 32px;
+  border-color: rgba(212, 175, 55, 0.5);
+}
+.mini-sp {
+  position: absolute;
+  color: #eedd99;
+  font-size: 0.55rem;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 200, 0.6));
+}
+.mini-sp.polar-center {
+  color: #ff5533;
+  font-size: 0.7rem;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.mini-staratlas-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-staratlas-actions .mwb-action-btn {
   flex: 1;
 }
 
