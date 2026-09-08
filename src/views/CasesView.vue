@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { ELE_B, ELE_S } from '../lib/constants'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
+import CaseExamBench from '../components/CaseExamBench.vue'
 
 interface MasterCase {
   pillars: string
@@ -29,11 +30,21 @@ const loading = ref(true)
 const loadErr = ref(false)
 
 const tab = ref<'master' | 'qianli'>('master')
+const viewMode = ref<'bench' | 'catalog'>('bench')
+const benchCase = ref<MasterCase | null>(null)
 const selBook = ref<string | null>(null)
 const selTier = ref<string>('all')
 const query = ref('')
 const openIdx = ref<number | null>(null)
 const shown = ref(24)
+
+function examineCase(c: MasterCase): void {
+  benchCase.value = c
+  viewMode.value = 'bench'
+  sfx.sealStamp(0.08)
+  toast(`已将命例【${c.pillars}】移入案台盲断实勘`)
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 const TIER_LABEL: Record<string, string> = {
   all: '全部',
@@ -188,11 +199,31 @@ function toChart(pillars: string): void {
 <template>
   <main class="page">
     <div class="card hoverable">
-      <h2><DecryptTitle text="案例库 · 古籍命例数字化" /></h2>
-      <p class="sub">
-        从典籍原文中自动抽取四柱命例，人工复核标注吉凶层级，并对多书重复记载做交叉互证。
-        点击案例卡展开古籍原文语境。哪条标错了，欢迎来规则页提。
-      </p>
+      <div class="header-split">
+        <div>
+          <h2><DecryptTitle text="案例库 · 古籍命例数字化" /></h2>
+          <p class="sub">
+            从典籍原文中自动抽取四柱命例，人工复核标注吉凶层级，并对多书重复记载做交叉互证。
+            可于案台盲断实勘，亦可遍历古籍全库。
+          </p>
+        </div>
+        <div class="view-toggles">
+          <button
+            class="toggle-btn"
+            :class="{ on: viewMode === 'bench' }"
+            @click="viewMode = 'bench'; sfx.toggle()"
+          >
+            ★ 先贤断案台
+          </button>
+          <button
+            class="toggle-btn"
+            :class="{ on: viewMode === 'catalog' }"
+            @click="viewMode = 'catalog'; sfx.toggle()"
+          >
+            🗃️ 典籍全案库
+          </button>
+        </div>
+      </div>
       <div class="stats">
         <div class="stat"><span class="big-num">{{ master.length }}</span><span class="note">个典籍命例</span></div>
         <div class="stat"><span class="big-num">{{ labeledN }}</span><span class="note">个已标注</span></div>
@@ -205,6 +236,12 @@ function toChart(pillars: string): void {
     <div v-else-if="loadErr" class="card"><p class="sub">案例库装载失败，请检查网络后刷新重试。</p></div>
 
     <template v-if="!loading && !loadErr">
+      <!-- 先贤断案台模式 -->
+      <CaseExamBench
+        v-if="viewMode === 'bench'"
+        :cases="master"
+        :external-case="benchCase"
+      />
       <!-- 标签页 -->
       <div class="tabs card">
         <button class="tab-btn" :class="{ on: tab === 'master' }" @click="switchTab('master')">典籍互证 · {{ filteredMaster.length }}</button>
@@ -294,6 +331,9 @@ function toChart(pillars: string): void {
             <button class="ghost action-btn" @click="copyPillars(filteredMaster[openIdx].pillars)">
               📋 复制四柱干支
             </button>
+            <button class="action-btn bench-btn" @click="examineCase(filteredMaster[openIdx])">
+              📜 移入案台盲断
+            </button>
             <button class="action-btn" @click="toChart(filteredMaster[openIdx].pillars)">
               🧮 载入命盘推演
             </button>
@@ -331,6 +371,50 @@ function toChart(pillars: string): void {
    v3：一切卡与行都是纸片，选中＝朱笔勾顶线；筹码选中＝朱边朱字加一层薄朱；
    干支两格是纸与凹纸（干支的五行色由全站 .ele-*／.bg-* 给，那是有信息量的一路）；
    入场位移与逐条延迟删净——一屏 24 张卡的抖动不是数据在动。 */
+.header-split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.view-toggles {
+  display: flex;
+  gap: 4px;
+  background: var(--inset);
+  padding: 3px;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+}
+
+.toggle-btn {
+  padding: 5px 14px;
+  background: none;
+  border: none;
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  color: var(--dim);
+  border-radius: 2px;
+  cursor: pointer;
+  min-height: 0;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.toggle-btn.on {
+  background: var(--panel);
+  color: var(--gold);
+  font-weight: 700;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+}
+
+.bench-btn {
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 45%, var(--line));
+}
+.bench-btn:hover {
+  border-color: var(--gold);
+}
+
 .stats { display: flex; gap: var(--sp-5); margin-top: var(--sp-3); flex-wrap: wrap; }
 .stat { display: flex; align-items: baseline; gap: 7px; }
 .stat .big-num { font-size: var(--fs-h1); }
