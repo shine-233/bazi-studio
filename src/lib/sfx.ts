@@ -441,6 +441,11 @@ export const sfx = {
   waterDrop(vol = 0.04): void { playWaterDrop(vol) },
   /** 游鱼摆尾破水轻响 */
   fishSplash(vol = 0.05): void { playFishSplash(vol) },
+  /** 战国曾侯乙青铜编钟物理双音敲击 (正鼓音 / 侧鼓音) */
+  bronzeBell(freq: number, strikeType: 'sui' | 'gu' = 'sui', velocity = 1): void {
+    playBronzeBell(freq, strikeType, velocity)
+    haptic(strikeType === 'sui' ? 24 : 16)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -752,5 +757,86 @@ function playFishSplash(vol = 0.05): void {
   src.start(t0)
 }
 
+/**
+ * 战国曾侯乙青铜编钟物理双音频谱合成
+ * @param freq 正鼓基频 (Hz)，例如黄钟 261.63Hz
+ * @param strikeType 'sui' (正鼓音，中心击打) | 'gu' (侧鼓音，侧翼45度击打，产生小三度至大三度正交频移)
+ * @param velocity 击打力度 (0.2 ~ 2.0)
+ */
+function playBronzeBell(freq: number, strikeType: 'sui' | 'gu' = 'sui', velocity = 1): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const vel = Math.max(0.2, Math.min(2.0, velocity))
 
+  // 侧鼓音频率比：约 1.20 倍（小三度关系，曾侯乙编钟测量标准模式）
+  const actualFreq = strikeType === 'gu' ? freq * 1.20 : freq
+  // 持续衰减时间：低频甬钟可长达 3.2s，高频钮钟约 1.4s - 2.0s
+  const decay = Math.max(1.3, Math.min(3.4, 580 / Math.sqrt(actualFreq)))
 
+  // 1. 敲击瞬态木槌微冲激 (Impact Click)
+  const clickDur = 0.016
+  const clickLen = Math.floor(c.sampleRate * clickDur)
+  const clickBuf = c.createBuffer(1, clickLen, c.sampleRate)
+  const clickData = clickBuf.getChannelData(0)
+  for (let i = 0; i < clickLen; i++) {
+    clickData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / clickLen, 3)
+  }
+  const clickSrc = c.createBufferSource()
+  clickSrc.buffer = clickBuf
+  const clickFilter = c.createBiquadFilter()
+  clickFilter.type = 'bandpass'
+  clickFilter.frequency.setValueAtTime(strikeType === 'sui' ? 2400 : 3200, t0)
+  clickFilter.Q.value = 3.2
+  const clickGain = c.createGain()
+  clickGain.gain.setValueAtTime(0.09 * vel, t0)
+  clickGain.gain.exponentialRampToValueAtTime(0.0001, t0 + clickDur)
+  clickSrc.connect(clickFilter).connect(clickGain).connect(c.destination)
+  clickSrc.start(t0)
+  clickSrc.stop(t0 + clickDur + 0.01)
+
+  // 2. 青铜非谐波 Bessel 振动模簇 (Bessel Modal Ratios for Ancient Chinese Bells)
+  const modes = [
+    { ratio: 1.0, gain: 1.0, tau: decay },
+    { ratio: strikeType === 'gu' ? 0.833 : 1.25, gain: 0.45, tau: decay * 0.75 },
+    { ratio: 2.0, gain: 0.35, tau: decay * 0.5 },
+    { ratio: 2.76, gain: 0.22, tau: decay * 0.35 },
+    { ratio: 3.25, gain: 0.15, tau: decay * 0.25 },
+    { ratio: 4.4, gain: 0.08, tau: decay * 0.15 },
+  ]
+
+  // 微小拍频 (Warble / Beating) 模拟古代铜锡合金自然不对称性
+  const beatDelta = 1.15
+
+  modes.forEach((m) => {
+    const f = actualFreq * m.ratio
+    if (f > 18000) return
+
+    // 主振荡器
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f, t0)
+
+    const baseVol = 0.065 * vel * m.gain
+    gain.gain.setValueAtTime(baseVol, t0)
+    gain.gain.exponentialRampToValueAtTime(0.00001, t0 + m.tau)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + m.tau + 0.05)
+
+    // 针对基频模式叠加微小双峰拍频
+    if (m.ratio === 1.0) {
+      const oscBeat = c.createOscillator()
+      const gainBeat = c.createGain()
+      oscBeat.type = 'sine'
+      oscBeat.frequency.setValueAtTime(f + beatDelta, t0)
+      gainBeat.gain.setValueAtTime(baseVol * 0.55, t0)
+      gainBeat.gain.exponentialRampToValueAtTime(0.00001, t0 + m.tau)
+      oscBeat.connect(gainBeat).connect(c.destination)
+      oscBeat.start(t0)
+      oscBeat.stop(t0 + m.tau + 0.05)
+    }
+  })
+}

@@ -185,6 +185,19 @@ const TREASURES: Treasure[] = [
     icon: '📐',
     size: 'standard',
   },
+  {
+    id: 'bianzhong',
+    name: '曾侯乙双音青铜编钟',
+    dynasty: '战国 · 曾国',
+    category: 'music',
+    tag: '金声玉振',
+    route: '/bianzhong',
+    quote: '金声以宣之，和乐以节之。一钟出双音，十二律吕通天地。',
+    source: '《国语·周语下》',
+    desc: '合瓦形青铜古钟，正鼓音与侧鼓音双音模式，16口青铜钟鸣响32古音，与天象律历五行深度感应。',
+    icon: '🔔',
+    size: 'large',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -285,6 +298,14 @@ function stampSeal(): void {
   sfx.haptic(30)
 }
 
+// 7. 编钟微敲击
+const miniBellType = ref<'sui' | 'gu' | null>(null)
+function strikeMiniBell(type: 'sui' | 'gu'): void {
+  miniBellType.value = type
+  sfx.bronzeBell(type === 'sui' ? 261.63 : 311.13, type, 1.0)
+  window.setTimeout(() => { miniBellType.value = null }, 350)
+}
+
 onMounted(() => {
   sfx.chime(440, 1.2, 0.05)
 })
@@ -299,7 +320,7 @@ onMounted(() => {
           <span class="dbg-seal" aria-hidden="true">多宝</span>
           <div class="dbg-title-block">
             <h1 class="dbg-title">案头多宝阁</h1>
-            <p class="dbg-subtitle">宋式花梨木博古架 · 十二文房古典器物实操推演总览</p>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十三文房古典器物实操推演总览</p>
           </div>
           <div class="dbg-controls">
             <button
@@ -327,7 +348,7 @@ onMounted(() => {
             class="filter-tag" :class="{ active: currentCategory === 'all' }"
             @click="currentCategory = 'all'; sfx.tick()"
           >
-            全部藏珍 (12)
+            全部藏珍 ({{ TREASURES.length }})
           </button>
           <button
             class="filter-tag" :class="{ active: currentCategory === 'divine' }"
@@ -506,6 +527,21 @@ onMounted(() => {
                 <button class="mwb-action-btn" @click="stampSeal">
                   {{ stamped ? '重钤一次' : '按捺蘸泥 · 宣纸盖印' }}
                 </button>
+              </div>
+
+              <!-- 编钟双音微互动 -->
+              <div v-else-if="activeTreasure.id === 'bianzhong'" class="mwb-bianzhong">
+                <div class="mini-bell-visual" :class="miniBellType">
+                  <span class="mini-bell-title">战国合瓦形编钟 · 案头双音试声</span>
+                  <div class="mini-bell-actions">
+                    <button class="mini-bell-btn sui" @click="strikeMiniBell('sui')">
+                      <b>正鼓音</b> (C4 黄钟基频)
+                    </button>
+                    <button class="mini-bell-btn gu" @click="strikeMiniBell('gu')">
+                      <b>侧鼓音</b> (Eb4 升小三度)
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <!-- 缺省互动：文人手泽把玩 -->
@@ -1126,6 +1162,64 @@ onMounted(() => {
 .mwb-hint {
   font-size: 0.74rem;
   color: var(--dim, #665b4f);
+}
+
+.mwb-bianzhong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-bell-visual {
+  width: 100%;
+  padding: 1rem 0.5rem;
+  background: linear-gradient(135deg, #2c4a3e, #1a2d26);
+  border: 1px solid #4d7a64;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  transition: all 0.2s;
+}
+.mini-bell-visual.sui {
+  box-shadow: 0 0 16px rgba(223, 200, 136, 0.7);
+  border-color: #dfc888;
+}
+.mini-bell-visual.gu {
+  box-shadow: 0 0 16px rgba(184, 59, 38, 0.8);
+  border-color: #b83b26;
+}
+.mini-bell-title {
+  color: #dfc888;
+  font-family: var(--display, serif);
+  font-size: 0.88rem;
+  letter-spacing: 0.05em;
+}
+.mini-bell-actions {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+.mini-bell-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f7f4ed;
+  font-family: var(--display, serif);
+  font-size: 0.8rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mini-bell-btn:hover {
+  background: rgba(223, 200, 136, 0.25);
+  border-color: #dfc888;
+}
+.mini-bell-btn.gu:hover {
+  background: rgba(184, 59, 38, 0.4);
+  border-color: #b83b26;
 }
 
 /* 底部行动按钮 */
