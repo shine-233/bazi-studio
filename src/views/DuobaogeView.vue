@@ -432,6 +432,19 @@ const TREASURES: Treasure[] = [
     icon: '🔗',
     size: 'wide',
   },
+  {
+    id: 'bazhen',
+    name: '诸葛孔明八阵图',
+    dynasty: '三国 · 蜀汉建兴年间 (223)',
+    category: 'divine',
+    tag: '兵机奇门',
+    route: '/bazhen',
+    quote: '功盖三分国，名成八阵图。江流石不转，遗恨失吞吴。',
+    source: '杜甫《八阵图》/《三国志·诸葛亮传》',
+    desc: '万古军阵兵机之巅峰。鱼复江滩六十四堆玄武岩怪石森森，天覆地载八大阵式流转，群集斥候微避障动力学，飞沙走石迷障四起。',
+    icon: '⚔️',
+    size: 'wide',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -860,6 +873,24 @@ function resetMiniRings(): void {
   miniRings.value = [true, true, true]
   miniRingSteps.value = 0
   sfx.potBottomThud(0.6, 0.05)
+}
+
+// 26. 诸葛八阵图微互动 (石阵变幻与飞沙唤起)
+const miniBazhenFmt = ref<'tian' | 'di' | 'feng'>('tian')
+const miniBazhenStorm = ref(false)
+function cycleMiniBazhen(): void {
+  const list: Array<'tian' | 'di' | 'feng'> = ['tian', 'di', 'feng']
+  const nextIdx = (list.indexOf(miniBazhenFmt.value) + 1) % list.length
+  miniBazhenFmt.value = list[nextIdx] ?? 'tian'
+  sfx.warDrums(0.07)
+}
+function blowMiniStorm(): void {
+  miniBazhenStorm.value = true
+  sfx.sandWindWhoosh(0.06)
+  sfx.haptic([16, 24])
+  setTimeout(() => {
+    miniBazhenStorm.value = false
+  }, 1200)
 }
 
 onMounted(() => {
@@ -1582,6 +1613,31 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn primary" @click="toggleMiniRing(0)">
                       翻转第 1 环 (自由步)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 诸葛孔明八阵图微互动 -->
+              <div v-else-if="activeTreasure.id === 'bazhen'" class="mwb-bazhen">
+                <div class="mini-bazhen-box">
+                  <span class="mbz-title">
+                    八阵图 · {{ miniBazhenFmt === 'tian' ? '天覆阵 (圆)' : miniBazhenFmt === 'di' ? '地载阵 (方)' : '风扬阵 (旋)' }} ｜ 鱼复浦石垒
+                  </span>
+                  <div class="mini-bazhen-plate" :class="{ storm: miniBazhenStorm }" @click="cycleMiniBazhen">
+                    <div class="mbz-grid" :class="miniBazhenFmt">
+                      <span v-for="i in 16" :key="i" class="mbz-rock">🪨</span>
+                    </div>
+                    <div v-if="miniBazhenStorm" class="mbz-sand-storm">
+                      <span>🌪️</span>
+                    </div>
+                  </div>
+                  <div class="mini-bazhen-actions">
+                    <button class="mwb-action-btn" @click="cycleMiniBazhen">
+                      流转八大阵式
+                    </button>
+                    <button class="mwb-action-btn primary" @click="blowMiniStorm">
+                      起狂风飞沙走石
                     </button>
                   </div>
                 </div>
@@ -3664,6 +3720,87 @@ onMounted(() => {
   width: 100%;
 }
 .mini-jiulian-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 26. 八阵图微互动 */
+.mwb-bazhen {
+  width: 100%;
+}
+.mini-bazhen-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.mbz-title {
+  font-size: 0.78rem;
+  color: var(--ink-faint, #7a6e5d);
+  font-family: var(--display, serif);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.mini-bazhen-plate {
+  width: 100%;
+  height: 124px;
+  background: rgba(45, 35, 25, 0.06);
+  border: 1px dashed rgba(160, 140, 110, 0.3);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s ease;
+}
+.mini-bazhen-plate.storm {
+  background: rgba(184, 59, 38, 0.12);
+}
+.mbz-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mbz-grid.tian {
+  border-radius: 50%;
+  padding: 4px;
+}
+.mbz-grid.di {
+  gap: 4px;
+}
+.mbz-grid.feng {
+  transform: rotate(45deg);
+}
+.mbz-rock {
+  font-size: 13px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+  transition: transform 0.3s ease;
+}
+.mini-bazhen-plate:hover .mbz-rock {
+  transform: scale(1.15);
+}
+.mbz-sand-storm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  animation: spin-storm 0.8s infinite linear;
+}
+@keyframes spin-storm {
+  0% { transform: rotate(0deg) scale(0.8); opacity: 0.6; }
+  50% { transform: rotate(180deg) scale(1.2); opacity: 0.9; }
+  100% { transform: rotate(360deg) scale(0.8); opacity: 0.6; }
+}
+.mini-bazhen-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-bazhen-actions .mwb-action-btn {
   flex: 1;
 }
 

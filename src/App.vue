@@ -147,6 +147,7 @@ const NAV_GROUPS: Array<{
       { to: '/kelou', label: '燕肃莲花漏', glyph: '漏' },
       { to: '/guche', label: '指南记里车', glyph: '车' },
       { to: '/jiulian', label: '案头九连环', glyph: '环' },
+      { to: '/bazhen', label: '孔明八阵图', glyph: '阵' },
       { to: '/sages', label: '道长图鉴', glyph: '图' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

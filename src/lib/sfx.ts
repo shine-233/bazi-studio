@@ -666,6 +666,29 @@ export const sfx = {
     playPuzzleSolveChime(vol)
     haptic([20, 40, 60])
   },
+  /** 八阵图三通战鼓连击 */
+  warDrums(vol = 0.08): void {
+    playWarDrums(vol)
+    haptic([18, 28, 40])
+  },
+  /** 千军战骑铁蹄踏石微物理马蹄声 */
+  horseHooves(vol = 0.05): void {
+    playHorseHooves(vol)
+  },
+  /** 飞沙走石狂风穿石啸鸣 */
+  sandWindWhoosh(vol = 0.06): void {
+    playSandWindWhoosh(vol)
+  },
+  /** 短兵相接戈矛青铜交击声 */
+  weaponClash(vol = 0.07): void {
+    playWeaponClash(vol)
+    haptic(16)
+  },
+  /** 巨石落地尘土飞扬沉重震击声 */
+  stoneThud(vol = 0.07): void {
+    playStoneThud(vol)
+    haptic(24)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -2520,5 +2543,120 @@ function playPuzzleSolveChime(vol = 0.08): void {
     osc.stop(t0 + dur + 0.02)
   })
 }
+
+/** 八阵图三通战鼓：双棰三连点，低频震波 */
+function playWarDrums(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const beats = [0, 0.09, 0.22]
+  beats.forEach((d, idx) => {
+    const t0 = c.currentTime + d
+    const dur = 0.18
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(110 + idx * 15, t0)
+    osc.frequency.exponentialRampToValueAtTime(45, t0 + dur)
+    gain.gain.setValueAtTime(vol * (0.8 + idx * 0.2), t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.01)
+  })
+}
+
+/** 战马铁蹄双拍节律 (哒哒轻蹄) */
+function playHorseHooves(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const taps = [0, 0.05]
+  taps.forEach((d, i) => {
+    const t0 = c.currentTime + d
+    const dur = 0.035
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(320 - i * 40, t0)
+    osc.frequency.exponentialRampToValueAtTime(90, t0 + dur)
+    gain.gain.setValueAtTime(vol * (1 - i * 0.2), t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.01)
+  })
+}
+
+/** 飞沙走石狂风气流啸鸣 */
+function playSandWindWhoosh(vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.45
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sawtooth'
+  osc.frequency.setValueAtTime(260, t0)
+  osc.frequency.linearRampToValueAtTime(480, t0 + dur * 0.4)
+  osc.frequency.exponentialRampToValueAtTime(160, t0 + dur)
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(380, t0)
+  filter.frequency.linearRampToValueAtTime(750, t0 + dur * 0.4)
+  filter.frequency.linearRampToValueAtTime(280, t0 + dur)
+  filter.Q.setValueAtTime(3, t0)
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.06)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(filter).connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
+/** 戈矛青铜短兵相接高频刮擦脆鸣 */
+function playWeaponClash(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.15
+
+  const freqs = [1600, 2400, 3800]
+  freqs.forEach((f, i) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(f, t0)
+    osc.frequency.exponentialRampToValueAtTime(f * 0.7, t0 + dur)
+    gain.gain.setValueAtTime(vol * (0.8 / (i + 1)), t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.01)
+  })
+}
+
+/** 巨石落地沉稳厚重轰鸣 */
+function playStoneThud(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.16
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(180, t0)
+  osc.frequency.exponentialRampToValueAtTime(38, t0 + dur)
+  gain.gain.setValueAtTime(vol * 1.5, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
 
 
