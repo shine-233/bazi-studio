@@ -14,8 +14,10 @@ import { addRecord } from '../lib/records'
 import { sfx } from '../lib/sfx'
 import SectionCard from '../components/SectionCard.vue'
 import PlumBlossomOracle from '../components/PlumBlossomOracle.vue'
+import MeihuaGlyphOracle from '../components/MeihuaGlyphOracle.vue'
+import type { GlyphAnalysis } from '../lib/meihuaGlyph'
 
-const mode = ref<'time' | 'number' | 'spontaneous' | 'plum'>('plum')
+const mode = ref<'time' | 'number' | 'spontaneous' | 'plum' | 'glyph'>('plum')
 const numA = ref('')
 const numB = ref('')
 
@@ -29,6 +31,21 @@ function onPlumOracle(c: MeihuaChart, details: { n1: number; n2: number; mv: num
     kind: 'meihua',
     title: `观梅占 · ${c.upperName}${c.lowerName} 动${c.movingLine}（落瓣 ${details.n1}/${details.n2}）`,
     detail: c.verdict.level,
+  })
+}
+
+// 邵雍字占起卦状态
+const glyphChart = ref<MeihuaChart | null>(null)
+const glyphMeta = ref<{ formula: string; method: string; glyphA: GlyphAnalysis; glyphB?: GlyphAnalysis } | null>(null)
+function onGlyphOracle(c: MeihuaChart, meta: { glyphA: GlyphAnalysis; glyphB?: GlyphAnalysis; formula: string; method: string }): void {
+  glyphChart.value = c
+  glyphMeta.value = meta
+  movingLineOverride.value = null
+  revealed.value = true
+  addRecord({
+    kind: 'meihua',
+    title: `邵雍字占 · 「${meta.glyphA.char}${meta.glyphB ? meta.glyphB.char : ''}」起 ${c.upperName}${c.lowerName} 动${c.movingLine}`,
+    detail: `${meta.method} · ${c.verdict.level}`,
   })
 }
 
@@ -74,6 +91,9 @@ function onTouchOracle(e: MouseEvent): void {
 }
 
 const baseChart = computed<MeihuaChart | null>(() => {
+  if (mode.value === 'glyph') {
+    return glyphChart.value
+  }
   if (mode.value === 'plum') {
     return plumChart.value
   }
@@ -182,9 +202,12 @@ function reroll(): void {
         <button :class="{ active: mode === 'plum' }" @click="mode = 'plum'; sfx.blip()">
           🌸 观梅数雀 · 摇落花瓣
         </button>
+        <button :class="{ active: mode === 'glyph' }" @click="mode = 'glyph'; sfx.blip()">
+          📜 邵雍测字 · 濡墨触机
+        </button>
+        <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">触机感应起卦</button>
         <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">以当下时辰起卦</button>
         <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">以两数起卦</button>
-        <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">触机感应起卦</button>
       </div>
 
       <PlumBlossomOracle
@@ -192,6 +215,11 @@ function reroll(): void {
         :hour-zhi-num="nowParts.hourZhiNum"
         :hour-zhi-name="'子丑寅卯辰巳午未申酉戌亥'[nowParts.hourZhiNum - 1] ?? '申'"
         @oracle="onPlumOracle"
+      />
+
+      <MeihuaGlyphOracle
+        v-else-if="mode === 'glyph'"
+        @oracle="onGlyphOracle"
       />
 
       <div v-else-if="mode === 'time'" class="time-info">
@@ -231,11 +259,21 @@ function reroll(): void {
         </div>
       </div>
 
-      <button v-if="mode !== 'spontaneous' && mode !== 'plum'" class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
+      <button v-if="mode !== 'spontaneous' && mode !== 'plum' && mode !== 'glyph'" class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
     </SectionCard>
 
     <template v-if="revealed && chart">
       <SectionCard>
+        <!-- 若为测字起卦，展示测字机变专条 -->
+        <div v-if="glyphMeta && mode === 'glyph'" class="glyph-result-banner">
+          <div class="grb-header">
+            <span class="grb-badge">邵康节字占秘鉴</span>
+            <strong class="grb-method">{{ glyphMeta.method }}</strong>
+          </div>
+          <p class="grb-formula"><strong>象数拆解：</strong>{{ glyphMeta.formula }}</p>
+          <p class="grb-omen"><strong>字象辞铭：</strong>{{ glyphMeta.glyphA.omen }}</p>
+        </div>
+
         <div class="trig-row">
           <div class="trig upper">
             <span class="sym">{{ TRIG_SYMBOL[chart.upperName] }}</span>
@@ -540,6 +578,41 @@ function reroll(): void {
 .explain li::before { content: '·'; position: absolute; left: 4px; color: var(--gold); font-weight: 700; }
 
 .related { margin-top: var(--sp-3); display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+.glyph-result-banner {
+  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent);
+  border-left: var(--rule-head) solid var(--gold);
+  padding: 12px 16px;
+  margin-bottom: 20px;
+}
+.glyph-result-banner .grb-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.glyph-result-banner .grb-badge {
+  font-size: 11px;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  padding: 1px 5px;
+  font-family: var(--display);
+}
+.glyph-result-banner .grb-method {
+  font-size: 14px;
+  color: var(--fg);
+}
+.glyph-result-banner p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--fg-sub);
+  line-height: 1.6;
+}
+.glyph-result-banner .grb-omen {
+  color: var(--fg);
+  font-style: italic;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tabs button, .trig, .hex-row { transition: none; }

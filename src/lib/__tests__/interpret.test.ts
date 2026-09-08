@@ -13,6 +13,14 @@ describe('interpret 输出结构', () => {
     }
   })
 
+  it('坤造（女命 gender=0）正常推演大运与解读', () => {
+    const r = runChart(2002, 10, 26, 10, 15, 0)
+    expect(r).toBeDefined()
+    expect(r.dlist.length).toBeGreaterThan(0)
+    const secs = interpret(r)
+    expect(secs.length).toBeGreaterThanOrEqual(6)
+  })
+
   it('身强盘的强弱段落在「身旺」分支', () => {
     let hit = false
     for (const d of [5, 9, 17]) {

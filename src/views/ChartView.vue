@@ -14,6 +14,7 @@ import RichText from '../components/RichText.vue'
 import BranchWheel from '../components/BranchWheel.vue'
 import ChengguScale from '../components/ChengguScale.vue'
 import BaziRelationRibbons from '../components/BaziRelationRibbons.vue'
+import BaziFluxNetwork from '../components/BaziFluxNetwork.vue'
 import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
@@ -78,12 +79,11 @@ function calc(): void {
   const tmp = tm.value.split(':').map(Number)
   if (dtp.length < 3 || tmp.length < 2) return toast('日期和时间都填一下再排')
   if (tmp[0] === 23) return toast('晚子时（23 点后）涉及换日流派之争，暂不支持，见谅')
-  if (gender.value === 0) return toast('女命百分位池还在攒样本，目前只能算男命盘')
   sfx.gong()
   result.value = runChart(dtp[0]!, dtp[1]!, dtp[2]!, tmp[0]!, tmp[1]!, gender.value)
   openBlock.value = 0
   voyageSel.value = null
-  toast(`盘面出来了。日主${result.value.dmg}，先看七维雷达，再往下逐格读。`, 4200)
+  toast(`已定${gender.value === 1 ? '乾造（男命）' : '坤造（女命）'}。日主${result.value.dmg}，先看七维雷达，再往下逐格细参。`, 4200)
 
   const p = percentile(result.value.tot)
   saveHistory({
@@ -97,10 +97,10 @@ function calc(): void {
   historyList.value = loadHistory()
 }
 
-function preset(d: string, t: string): void {
+function preset(d: string, t: string, g = 1): void {
   dt.value = d
   tm.value = t
-  gender.value = 1
+  gender.value = g
   sfx.toggle()
   calc()
 }
@@ -114,9 +114,9 @@ function randomPreset(): void {
   const min = Math.floor(Math.random() * 60)
   dt.value = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
   tm.value = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
-  gender.value = 1
+  gender.value = Math.random() > 0.5 ? 1 : 0
   calc()
-  toast(`随手抽得生辰：${dt.value} ${tm.value}，已起盘排定`)
+  toast(`随手抽得${gender.value === 1 ? '乾造' : '坤造'}：${dt.value} ${tm.value}，已起盘排定`)
 }
 
 async function selftest(): Promise<void> {
@@ -247,19 +247,19 @@ function lunarInfo(): string | null {
       <div class="form-row">
         <div><label>公历出生日期</label><input v-model="dt" type="date" /></div>
         <div><label>出生时间(24小时制)</label><input v-model="tm" type="time" /></div>
-        <div><label>性别</label><select v-model="gender"><option :value="1">男</option><option :value="0">女</option></select></div>
+        <div><label>命造性别</label><select v-model="gender"><option :value="1">乾造（男）</option><option :value="0">坤造（女）</option></select></div>
         <div class="btn-cell"><button @click="calc()">开始评分</button><button class="ghost" @click="selftest()">引擎自检</button></div>
       </div>
       <div class="presets">
         预设：
-        <span class="tag teal pointer" @click="preset('2002-10-26', '10:30')">A·2002巳时盘</span>
-        <span class="tag teal pointer" @click="preset('1997-10-22', '03:30')">B·1997寅时盘</span>
-        <span class="tag teal pointer" @click="preset('1997-10-22', '11:30')">C·1997午时盘</span>
-        <span class="tag gold pointer" @click="preset('1984-02-04', '09:30')">典·甲子春盘</span>
+        <span class="tag teal pointer" @click="preset('2002-10-26', '10:30', 1)">A·2002巳时乾造</span>
+        <span class="tag teal pointer" @click="preset('1997-10-22', '03:30', 0)">B·1997寅时坤造</span>
+        <span class="tag teal pointer" @click="preset('1997-10-22', '11:30', 1)">C·1997午时乾造</span>
+        <span class="tag gold pointer" @click="preset('1984-02-04', '09:30', 0)">典·甲子春坤造</span>
         <span class="tag pointer" title="随手随机抽取一例生辰" @click="randomPreset()">🎲 随手抽盘</span>
         <span class="tag">{{ lunarInfo() ?? '农历 · 填好日期再看' }}</span>
       </div>
-      <div class="note caveat">晚子时暂不支持｜女命百分位池建设中｜真太阳时未自动校正｜仅供传统文化研究与娱乐参考。</div>
+      <div class="note caveat">晚子时暂不支持｜百分位常模池对标推算｜真太阳时未自动校正｜恪守正统典籍义理。</div>
 
       <transition name="pop">
         <pre v-if="selftestOut" class="selftest">{{ selftestOut }}</pre>
@@ -277,6 +277,9 @@ function lunarInfo(): string | null {
 
         <!-- 八字刑冲合会动态引力连线与权威断语 -->
         <BaziRelationRibbons :pillars="result.ps" />
+
+        <!-- 原局通根透干与五行气机环流沙盘 -->
+        <BaziFluxNetwork :pillars="result.ps" />
 
         <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，

@@ -318,9 +318,61 @@ function playJade(freq = 1046, vol = 0.035): void {
   osc.stop(t0 + 0.18)
 }
 
+/** 古琴五音（宫商角徵羽）物理建模：基频 + 泛音簇 + 丝弦轻微滑指衰减 */
+function playPentatonic(tone: '宫' | '商' | '角' | '徵' | '羽' | string, vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+
+  // 对应正统五音声律 (C4, D4, E4, G4, A4)
+  const freqs: Record<string, number> = {
+    宫: 261.63, // 土
+    商: 293.66, // 金
+    角: 329.63, // 木
+    徵: 392.00, // 火
+    羽: 440.00, // 水
+    gong: 261.63,
+    shang: 293.66,
+    jue: 329.63,
+    zhi: 392.00,
+    yu: 440.00,
+    土: 261.63,
+    金: 293.66,
+    木: 329.63,
+    火: 392.00,
+    水: 440.00,
+  }
+
+  const base = freqs[tone] || 329.63
+  const t0 = c.currentTime
+
+  // 基频 + 2次泛音 + 3次泛音
+  const harmonics = [
+    { mult: 1, v: 1.0, decay: 1.3 },
+    { mult: 2.002, v: 0.4, decay: 0.95 },
+    { mult: 3.006, v: 0.16, decay: 0.65 },
+    { mult: 4.01, v: 0.05, decay: 0.4 },
+  ]
+
+  harmonics.forEach(({ mult, v, decay }) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = mult === 1 ? 'sine' : 'triangle'
+    osc.frequency.setValueAtTime(base * mult, t0)
+    osc.frequency.exponentialRampToValueAtTime(base * mult * 0.998, t0 + decay)
+
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.linearRampToValueAtTime(vol * v, t0 + 0.016)
+    gain.gain.exponentialRampToValueAtTime(0.00001, t0 + decay)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + decay + 0.02)
+  })
+}
+
 /**
  * 完整物性音效表：
- * 既提供专门的物理动作（coinClash、bambooRattle、woodClack、chime、sealStamp），
+ * 既提供专门的物理动作（coinClash、bambooRattle、woodClack、chime、sealStamp、pentatonic），
  * 又全面无损升级旧式 UI 触发接口（flip、ding、blip、pop、toggle、gong、tick、knock），
  * 确保全站每一个交互细节都沉浸在古典物性氛围中。
  */
@@ -413,16 +465,10 @@ export const sfx = {
   /** 轻叩木门 / 筊木轻碰 */
   knock(): void { playWoodClack(0.06) },
 
-  /** 中国古乐五声音阶（宫、商、角、徵、羽）共鸣 */
-  pentatonic(note: 'gong' | 'shang' | 'jiao' | 'zhi' | 'yu', vol = 0.05): void {
-    const freqs: Record<'gong' | 'shang' | 'jiao' | 'zhi' | 'yu', number> = {
-      gong: 261.63, // 宫 · 土
-      shang: 293.66, // 商 · 金
-      jiao: 329.63, // 角 · 木
-      zhi: 392.00, // 徵 · 火
-      yu: 440.00, // 羽 · 水
-    }
-    playChime(freqs[note] ?? 261.63, 1.3, vol)
+  /** 中国古乐五声音阶（宫、商、角、徵、羽，对应土金木火水五行本命音） */
+  pentatonic(note: 'gong' | 'shang' | 'jiao' | 'jue' | 'zhi' | 'yu' | '宫' | '商' | '角' | '徵' | '羽' | '土' | '金' | '木' | '火' | '水' | string, vol = 0.06): void {
+    playPentatonic(note, vol)
+    haptic(8)
   },
 
   /** 案头提笔运笔 / 宣纸摩擦声 */
