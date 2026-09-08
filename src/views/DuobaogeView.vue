@@ -211,6 +211,19 @@ const TREASURES: Treasure[] = [
     icon: '🪵',
     size: 'standard',
   },
+  {
+    id: 'piying',
+    name: '华县牛皮透雕皮影',
+    dynasty: '汉唐 · 陕西华州',
+    category: 'music',
+    tag: '影戏演习',
+    route: '/piying',
+    quote: '三尺生绢做戏台，全凭十指逞诙谐。一口道尽千古事，双手对舞百万兵。',
+    source: '《影戏志》',
+    desc: '选用上等秦川牛皮镂雕发汗敷彩，双骨骼 IK 联动解算，三竹签操弄美猴王、关羽威武腾翻。',
+    icon: '🎭',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -327,6 +340,15 @@ function slideMiniLuban(val: number): void {
   else sfx.woodSlide(0.03)
 }
 
+// 9. 皮影微击乐
+const miniPiyingPerc = ref<string | null>(null)
+function strikeMiniPiying(type: 'drum' | 'gong'): void {
+  miniPiyingPerc.value = type
+  if (type === 'drum') sfx.tanggu(0.08)
+  else sfx.daluo(0.09)
+  window.setTimeout(() => { miniPiyingPerc.value = null }, 350)
+}
+
 onMounted(() => {
   sfx.chime(440, 1.2, 0.05)
 })
@@ -341,7 +363,7 @@ onMounted(() => {
           <span class="dbg-seal" aria-hidden="true">多宝</span>
           <div class="dbg-title-block">
             <h1 class="dbg-title">案头多宝阁</h1>
-            <p class="dbg-subtitle">宋式花梨木博古架 · 十四文房古典重器实操推演总览</p>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十五文房古典重器实操推演总览</p>
           </div>
           <div class="dbg-controls">
             <button
@@ -579,6 +601,21 @@ onMounted(() => {
                   />
                   <div class="ml-status">
                     <span>{{ miniLubanExplode === 0 ? '密合自锁 (严丝合缝)' : '各柱外展悬脱' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 华县皮影微击乐互动 -->
+              <div v-else-if="activeTreasure.id === 'piying'" class="mwb-piying">
+                <div class="mini-piying-box" :class="miniPiyingPerc">
+                  <span class="mp-title">华县皮影 · 堂鼓大锣试奏急急风</span>
+                  <div class="mini-piying-actions">
+                    <button class="mini-piying-btn drum" @click="strikeMiniPiying('drum')">
+                      <b>堂鼓点</b> (点将催战)
+                    </button>
+                    <button class="mini-piying-btn gong" @click="strikeMiniPiying('gong')">
+                      <b>大锣鸣</b> (亮相回响)
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1290,6 +1327,62 @@ onMounted(() => {
 .ml-status {
   font-size: 0.75rem;
   color: #c4b5a2;
+}
+
+.mwb-piying {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-piying-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #2a221b, #191410);
+  border: 1px solid rgba(184, 59, 38, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+.mini-piying-box.drum {
+  border-color: #dfc888;
+  box-shadow: 0 0 12px rgba(223, 200, 136, 0.2);
+}
+.mini-piying-box.gong {
+  border-color: #b83b26;
+  box-shadow: 0 0 12px rgba(184, 59, 38, 0.25);
+}
+.mp-title {
+  color: #dfc888;
+  font-family: var(--display, serif);
+  font-size: 0.85rem;
+}
+.mini-piying-actions {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+.mini-piying-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f7f4ed;
+  font-family: var(--display, serif);
+  font-size: 0.8rem;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.mini-piying-btn:hover {
+  background: rgba(223, 200, 136, 0.25);
+  border-color: #dfc888;
+}
+.mini-piying-btn.gong:hover {
+  background: rgba(184, 59, 38, 0.4);
+  border-color: #b83b26;
 }
 
 /* 底部行动按钮 */

@@ -41,6 +41,7 @@ const PAGES: Item[] = [
   { kind: '页面', key: '案头洗砚池', sub: '龙泉石池 · 碧波红鲤与松烟晕染', go: '/pond' },
   { kind: '页面', key: '青铜编钟', sub: '曾侯乙双音编钟 · 十二律吕 · 工尺谱工坊', go: '/bianzhong' },
   { kind: '页面', key: '榫卯营造', sub: '六子联方孔明锁 · 3D 爆破拆解 · 营造法式图牒', go: '/sunmao' },
+  { kind: '页面', key: '华县皮影', sub: '牛皮透雕影人 · 双骨骼 IK 逆向解算 · 戏曲锣鼓戏台', go: '/piying' },
   { kind: '页面', key: '设置', sub: '皮肤 · 音效 · 手账管理', go: '/settings' },
 ]
 

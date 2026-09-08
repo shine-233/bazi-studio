@@ -110,8 +110,9 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/PondView.vue'),
       import('../views/BianzhongView.vue'),
       import('../views/SunmaoView.vue'),
+      import('../views/PiyingView.vue'),
     ])
-    expect(mods).toHaveLength(16)
+    expect(mods).toHaveLength(17)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
@@ -149,7 +150,7 @@ describe('smoke: app mounts on every lightweight route', () => {
     root.remove()
   })
 
-  it('mounts DeskCheatSheet and verifies sfx fireCrackle, incantation, waterPour, teaSip, waterDrop, fishSplash, bronzeBell, woodSlide, woodSnap', async () => {
+  it('mounts DeskCheatSheet and verifies sfx fireCrackle, incantation, waterPour, teaSip, waterDrop, fishSplash, bronzeBell, woodSlide, woodSnap, opera percussion', async () => {
     const DeskCheatSheet = (await import('../components/DeskCheatSheet.vue')).default
     const { sfx } = await import('../lib/sfx')
     expect(typeof sfx.fireCrackle).toBe('function')
@@ -161,6 +162,11 @@ describe('smoke: app mounts on every lightweight route', () => {
     expect(typeof sfx.bronzeBell).toBe('function')
     expect(typeof sfx.woodSlide).toBe('function')
     expect(typeof sfx.woodSnap).toBe('function')
+    expect(typeof sfx.tanggu).toBe('function')
+    expect(typeof sfx.daluo).toBe('function')
+    expect(typeof sfx.xiaoluo).toBe('function')
+    expect(typeof sfx.bangzi).toBe('function')
+    expect(typeof sfx.cymbals).toBe('function')
     sfx.fireCrackle(0.01)
     sfx.incantation(0.01)
     sfx.waterPour(0.01)
@@ -171,6 +177,11 @@ describe('smoke: app mounts on every lightweight route', () => {
     sfx.bronzeBell(311.13, 'gu', 0.5)
     sfx.woodSlide(0.01)
     sfx.woodSnap(0.01)
+    sfx.tanggu(0.01)
+    sfx.daluo(0.01)
+    sfx.xiaoluo(0.01)
+    sfx.bangzi(0.01)
+    sfx.cymbals(0.01)
 
     const router = makeRouter()
     const app = createApp(DeskCheatSheet)

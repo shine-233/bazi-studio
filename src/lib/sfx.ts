@@ -453,6 +453,31 @@ export const sfx = {
     playWoodSnap(vol)
     haptic(20)
   },
+  /** 戏曲堂鼓（咚） */
+  tanggu(vol = 0.08): void {
+    playTanggu(vol)
+    haptic(28)
+  },
+  /** 戏曲大锣（仓） */
+  daluo(vol = 0.09): void {
+    playDaluo(vol)
+    haptic(24)
+  },
+  /** 戏曲小锣（台） */
+  xiaoluo(vol = 0.06): void {
+    playXiaoluo(vol)
+    haptic(14)
+  },
+  /** 戏曲硬木梆子（笃） */
+  bangzi(vol = 0.07): void {
+    playBangzi(vol)
+    haptic(12)
+  },
+  /** 戏曲小钹齐击（齐） */
+  cymbals(vol = 0.07): void {
+    playCymbals(vol)
+    haptic(16)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -913,4 +938,155 @@ function playWoodSnap(vol = 0.08): void {
   oscClick.connect(gainClick).connect(c.destination)
   oscClick.start(t0 + 0.006)
   oscClick.stop(t0 + 0.03)
+}
+
+/** 戏曲堂鼓：深沉牛皮鼓面撞击 + 腔体低频下潜与松弛共振 */
+function playTanggu(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.32
+
+  // 1. 鼓皮基频下潜 (155Hz -> 45Hz)
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(155, t0)
+  osc.frequency.exponentialRampToValueAtTime(62, t0 + 0.08)
+  osc.frequency.exponentialRampToValueAtTime(45, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.5, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+
+  // 2. 鼓槌触击瞬态
+  const oscClick = c.createOscillator()
+  const gainClick = c.createGain()
+  oscClick.type = 'triangle'
+  oscClick.frequency.setValueAtTime(480, t0)
+  oscClick.frequency.exponentialRampToValueAtTime(80, t0 + 0.02)
+  gainClick.gain.setValueAtTime(vol * 0.8, t0)
+  gainClick.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.02)
+  oscClick.connect(gainClick).connect(c.destination)
+  oscClick.start(t0)
+  oscClick.stop(t0 + 0.025)
+}
+
+/** 戏曲大锣：高能青铜撞击 + 显著滑音特征（敲后音调迅速上扬回落）+ 丰富高频泛音 */
+function playDaluo(vol = 0.09): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.85
+
+  // 大锣特有的音高滑移
+  const freqs = [320, 485, 780, 1180]
+  freqs.forEach((f, idx) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f, t0)
+    osc.frequency.exponentialRampToValueAtTime(f * 0.78, t0 + 0.12)
+    osc.frequency.exponentialRampToValueAtTime(f * 0.74, t0 + dur)
+
+    const subVol = vol * (0.8 / (idx + 1))
+    gain.gain.setValueAtTime(subVol, t0)
+    gain.gain.exponentialRampToValueAtTime(0.00001, t0 + dur * (1 - idx * 0.15))
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.02)
+  })
+
+  // 擦挂高频金属噪
+  const noiseDur = 0.03
+  const len = Math.floor(c.sampleRate * noiseDur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len)
+  const src = c.createBufferSource()
+  src.buffer = buf
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(3600, t0)
+  filter.Q.value = 2.5
+  const nGain = c.createGain()
+  nGain.gain.setValueAtTime(vol * 0.6, t0)
+  nGain.gain.exponentialRampToValueAtTime(0.0001, t0 + noiseDur)
+  src.connect(filter).connect(nGain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 戏曲小锣：高亢清亮上扬音（“台”~ 740Hz -> 920Hz） */
+function playXiaoluo(vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.45
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(740, t0)
+  osc.frequency.exponentialRampToValueAtTime(920, t0 + 0.08)
+  osc.frequency.exponentialRampToValueAtTime(890, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.2, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
+/** 戏曲硬木梆子：极度脆硬短促单点木击（“笃”） */
+function playBangzi(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.028
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(1450, t0)
+  osc.frequency.exponentialRampToValueAtTime(650, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.4, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.005)
+}
+
+/** 戏曲小钹齐击：两枚铜钹相互击擦爆发出清脆金石泛音（“齐”） */
+function playCymbals(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.35
+
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8)
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'highpass'
+  filter.frequency.setValueAtTime(4500, t0)
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 1.1, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
 }
