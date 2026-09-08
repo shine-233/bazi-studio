@@ -42,6 +42,7 @@ const ROUTES = [
   { path: '/longxi', component: () => import('../views/LongxiView.vue') },
   { path: '/touhu', component: () => import('../views/TouhuView.vue') },
   { path: '/kelou', component: () => import('../views/KelouView.vue') },
+  { path: '/guche', component: () => import('../views/GucheView.vue') },
 ]
 
 const SAFE_ROUTES: Array<[string, string]> = [
@@ -136,8 +137,9 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/LongxiView.vue'),
       import('../views/TouhuView.vue'),
       import('../views/KelouView.vue'),
+      import('../views/GucheView.vue'),
     ])
-    expect(mods).toHaveLength(31)
+    expect(mods).toHaveLength(32)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 

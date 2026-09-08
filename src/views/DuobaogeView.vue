@@ -406,6 +406,19 @@ const TREASURES: Treasure[] = [
     icon: '⏳',
     size: 'tall',
   },
+  {
+    id: 'guche',
+    name: '大宋指南车与记里鼓车',
+    dynasty: '北宋 · 天圣五年 (1027)',
+    category: 'divine',
+    tag: '齿轮差速',
+    route: '/guche',
+    quote: '车行一里，木人击鼓；十里，木人击镯。刻木为仙人，车行所向无常，手常指南。',
+    source: '《宋史·舆服志》卢道隆、燕肃奏疏',
+    desc: '人类机械文明之巅峰重器。卢道隆双层减速轮系将车轮转数变为里数自动击鼓鸣镯；燕肃机械差速齿轮箱实现空间角位移不变性负反馈。',
+    icon: '🛒',
+    size: 'wide',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -787,6 +800,25 @@ function dropMiniKelou(): void {
 function primeMiniKelou(): void {
   sfx.clepsydraSiphonGurgle(0.06)
   sfx.haptic(12)
+}
+
+// 24. 指南车与记里鼓车微互动
+const miniGucheMode = ref<'guche' | 'zhinan'>('guche')
+const miniGucheDist = ref(285)
+const miniGucheWheelAngle = ref(0)
+const miniZhinanAngle = ref(0)
+function pushMiniGuche(): void {
+  miniGucheDist.value += 15
+  miniGucheWheelAngle.value += 45
+  sfx.gearClick(1.0, 0.04)
+  if (miniGucheDist.value % 300 === 0) {
+    sfx.cartDrumBeat(0.08)
+  }
+}
+function turnMiniZhinan(): void {
+  miniZhinanAngle.value = (miniZhinanAngle.value + 45) % 360
+  sfx.differentialGearSpin(1.2, 0.04)
+  sfx.haptic(14)
 }
 
 onMounted(() => {
@@ -1416,6 +1448,64 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="primeMiniKelou">
                       疏通铜管引虹吸
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋指南车与记里鼓车微互动 -->
+              <div v-else-if="activeTreasure.id === 'guche'" class="mwb-guche">
+                <div class="mini-guche-box">
+                  <span class="mgc-title">
+                    {{ miniGucheMode === 'guche' ? `记里鼓车 · 已行 ${miniGucheDist} 步 (距一里击鼓剩 ${300 - (miniGucheDist % 300)} 步)` : `燕肃指南车 · 车身偏角 ${miniZhinanAngle}° ｜ 仙人恒指南` }}
+                  </span>
+                  <div class="mini-guche-plate" @click="miniGucheMode === 'guche' ? pushMiniGuche() : turnMiniZhinan()">
+                    <div class="mgc-toggles">
+                      <button
+                        class="mgc-mode-pill"
+                        :class="{ active: miniGucheMode === 'guche' }"
+                        @click.stop="miniGucheMode = 'guche'; sfx.toggle()"
+                      >
+                        记里轮系
+                      </button>
+                      <button
+                        class="mgc-mode-pill"
+                        :class="{ active: miniGucheMode === 'zhinan' }"
+                        @click.stop="miniGucheMode = 'zhinan'; sfx.toggle()"
+                      >
+                        燕肃差速
+                      </button>
+                    </div>
+
+                    <div v-if="miniGucheMode === 'guche'" class="mini-cart-scene">
+                      <div class="mini-chariot-body">
+                        <div class="mc-box-upper">
+                          <span class="mc-man">🪆</span>
+                          <span class="mc-bell">🔔</span>
+                        </div>
+                        <div class="mc-box-lower">
+                          <span class="mc-man" :class="{ strike: miniGucheDist % 300 === 0 }">🪆</span>
+                          <span class="mc-drum" :class="{ pulse: miniGucheDist % 300 === 0 }">🥁</span>
+                        </div>
+                        <div class="mc-wheel" :style="{ transform: `rotate(${miniGucheWheelAngle}deg)` }"></div>
+                      </div>
+                    </div>
+
+                    <div v-else class="mini-zhinan-scene">
+                      <div class="mini-zn-chariot" :style="{ transform: `rotate(${miniZhinanAngle}deg)` }">
+                        <span class="zn-car-icon">🛒</span>
+                        <div class="zn-pointer-wrap" :style="{ transform: `rotate(${-miniZhinanAngle}deg)` }">
+                          <span class="zn-pointer-immortal">👉</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-guche-actions">
+                    <button v-if="miniGucheMode === 'guche'" class="mwb-action-btn primary" @click="pushMiniGuche">
+                      推车十五步 (拨齿轮系)
+                    </button>
+                    <button v-else class="mwb-action-btn primary" @click="turnMiniZhinan">
+                      转动车辕四十五度 (验差动不变)
                     </button>
                   </div>
                 </div>
@@ -3270,6 +3360,135 @@ onMounted(() => {
   width: 100%;
 }
 .mini-kelou-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 24. 指南车与记里鼓车微互动 */
+.mwb-guche {
+  width: 100%;
+}
+.mini-guche-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.mgc-title {
+  font-size: 0.78rem;
+  color: var(--ink-faint, #7a6e5d);
+  font-family: var(--display, serif);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.mini-guche-plate {
+  width: 100%;
+  height: 124px;
+  background: rgba(30, 24, 18, 0.04);
+  border: 1px dashed rgba(160, 140, 110, 0.3);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.mgc-toggles {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.mgc-mode-pill {
+  background: #ede6da;
+  border: 1px solid #c8beaf;
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.mgc-mode-pill.active {
+  background: #b83b26;
+  color: #fff;
+  border-color: #962817;
+}
+.mini-cart-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-chariot-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+.mc-box-upper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #4a3424;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 11px;
+}
+.mc-box-lower {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #362519;
+  padding: 3px 8px;
+  border-radius: 2px;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.mc-drum.pulse {
+  animation: pulse-drum-mini 0.3s ease-out;
+}
+@keyframes pulse-drum-mini {
+  0% { transform: scale(1.3); filter: drop-shadow(0 0 6px #b83b26); }
+  100% { transform: scale(1); filter: none; }
+}
+.mc-wheel {
+  width: 26px;
+  height: 26px;
+  border: 2px solid #22160f;
+  border-radius: 50%;
+  position: relative;
+  background: radial-gradient(circle, #c29b38 30%, transparent 31%);
+  margin-top: -4px;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mini-zhinan-scene {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+}
+.mini-zn-chariot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.zn-pointer-wrap {
+  position: absolute;
+  top: -12px;
+  left: 6px;
+  font-size: 18px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mini-guche-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-guche-actions .mwb-action-btn {
   flex: 1;
 }
 

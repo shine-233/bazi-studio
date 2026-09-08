@@ -623,6 +623,30 @@ export const sfx = {
     playClepsydraHourBell(vol)
     haptic([18, 30])
   },
+  /** 古代青铜与硬木齿轮齿牙咬合清脆咔嗒声 */
+  gearClick(pitchMult = 1, vol = 0.05): void {
+    playGearClick(pitchMult, vol)
+    haptic(6)
+  },
+  /** 记里鼓车一里木人击鼓：厚重牛皮战鼓沉闷打击 */
+  cartDrumBeat(vol = 0.08): void {
+    playCartDrumBeat(vol)
+    haptic(22)
+  },
+  /** 记里鼓车十里木人击镯：上层青铜金镯清越长鸣 */
+  cartBellChime(vol = 0.07): void {
+    playCartBellChime(vol)
+    haptic([16, 24])
+  },
+  /** 双轮古车在石板路面行进的木轴辘辘声 */
+  woodenWheelRoll(vol = 0.04): void {
+    playWoodenWheelRoll(vol)
+  },
+  /** 指南车差动齿轮箱高速差速旋转声 */
+  differentialGearSpin(speed = 1, vol = 0.04): void {
+    playDifferentialGearSpin(speed, vol)
+    haptic(8)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -2244,3 +2268,148 @@ function playClepsydraHourBell(vol = 0.08): void {
     osc.stop(t0 + dur + 0.05)
   })
 }
+
+/** 古代青铜与硬木齿轮齿牙咬合清脆咔嗒声 */
+function playGearClick(pitchMult = 1, vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.035
+
+  // 1. 齿尖撞击高频瞬态 (1800Hz -> 500Hz)
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime((1800 + Math.random() * 200) * pitchMult, t0)
+  osc.frequency.exponentialRampToValueAtTime(500 * pitchMult, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.2, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+
+  // 2. 轮齿木质空腔卡入
+  const oscWood = c.createOscillator()
+  const gainWood = c.createGain()
+  oscWood.type = 'sine'
+  oscWood.frequency.setValueAtTime(320 * pitchMult, t0)
+  gainWood.gain.setValueAtTime(vol * 0.4, t0)
+  gainWood.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.045)
+  oscWood.connect(gainWood).connect(c.destination)
+  oscWood.start(t0)
+  oscWood.stop(t0 + 0.05)
+}
+
+/** 记里鼓车一里木人击鼓：厚重牛皮战鼓沉闷打击 */
+function playCartDrumBeat(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.28
+
+  // 鼓皮基频下潜 (140Hz -> 48Hz)
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(140, t0)
+  osc.frequency.exponentialRampToValueAtTime(70, t0 + 0.06)
+  osc.frequency.exponentialRampToValueAtTime(48, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.6, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+
+  // 鼓槌击打短瞬态
+  const oscStick = c.createOscillator()
+  const gainStick = c.createGain()
+  oscStick.type = 'triangle'
+  oscStick.frequency.setValueAtTime(520, t0)
+  oscStick.frequency.exponentialRampToValueAtTime(90, t0 + 0.02)
+  gainStick.gain.setValueAtTime(vol * 0.9, t0)
+  gainStick.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.02)
+  oscStick.connect(gainStick).connect(c.destination)
+  oscStick.start(t0)
+  oscStick.stop(t0 + 0.025)
+}
+
+/** 记里鼓车十里木人击镯：上层青铜金镯清越长鸣 */
+function playCartBellChime(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.95
+
+  const partials = [
+    { f: 1200, w: 0.6 },
+    { f: 1780, w: 0.35 },
+    { f: 2640, w: 0.2 },
+    { f: 3820, w: 0.1 },
+  ]
+  partials.forEach((p) => {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(p.f, t0)
+    osc.frequency.exponentialRampToValueAtTime(p.f * 1.003, t0 + dur)
+
+    gain.gain.setValueAtTime(vol * p.w, t0)
+    gain.gain.exponentialRampToValueAtTime(0.00005, t0 + dur)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.02)
+  })
+}
+
+/** 双轮古车在石板路面行进的木轴辘辘声 */
+function playWoodenWheelRoll(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.18
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(65 + Math.random() * 20, t0)
+  osc.frequency.linearRampToValueAtTime(80, t0 + dur * 0.5)
+  osc.frequency.linearRampToValueAtTime(55, t0 + dur)
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.03)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
+/** 指南车差动齿轮箱高速差速旋转声 */
+function playDifferentialGearSpin(speed = 1, vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.12
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sawtooth'
+  osc.frequency.setValueAtTime((180 + Math.random() * 30) * speed, t0)
+  osc.frequency.linearRampToValueAtTime((240 + Math.random() * 40) * speed, t0 + dur)
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(600 * speed, t0)
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.02)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(filter).connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
