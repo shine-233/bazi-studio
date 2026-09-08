@@ -429,6 +429,10 @@ export const sfx = {
   brush(vol = 0.035): void { playBrushStroke(vol) },
   /** 围棋云子落榧木盘清脆击木声 */
   stoneClack(vol = 0.08): void { playStoneClack(vol) },
+  /** 焚香化符 / 纸灰炭火细碎爆裂声 */
+  fireCrackle(vol = 0.05): void { playFireCrackle(vol) },
+  /** 道门敕符金石玄音大磬 / 铜钵双音长鸣 */
+  incantation(vol = 0.08): void { playIncantation(vol) },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -496,5 +500,83 @@ function playBrushStroke(vol = 0.035): void {
 
   src.connect(filter).connect(gain).connect(c.destination)
   src.start(t0)
+}
+
+/** 纸灰化符炭火微碎爆裂声：多段细微高频白噪脉冲 + 极轻微空气低频抽吸 */
+function playFireCrackle(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const crackleCount = 4 + Math.floor(Math.random() * 3)
+  for (let i = 0; i < crackleCount; i++) {
+    const delay = i * (0.04 + Math.random() * 0.06)
+    const t0 = c.currentTime + delay
+    const dur = 0.012 + Math.random() * 0.018
+    const len = Math.floor(c.sampleRate * dur)
+    const buf = c.createBuffer(1, len, c.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let j = 0; j < len; j++) {
+      data[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 2)
+    }
+    const src = c.createBufferSource()
+    src.buffer = buf
+
+    const filter = c.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(2400 + Math.random() * 2600, t0)
+    filter.Q.value = 3.5
+
+    const gain = c.createGain()
+    const subVol = vol * (0.4 + Math.random() * 0.6)
+    gain.gain.setValueAtTime(subVol, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    src.connect(filter).connect(gain).connect(c.destination)
+    src.start(t0)
+  }
+}
+
+/** 道门金石大磬 / 铜钵双音长鸣：低频基频与金石和声长达 2.2 秒谐和悠远衰减 */
+function playIncantation(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 2.2
+
+  // 1. 基音（道家金石 174.61Hz F3）
+  const osc1 = c.createOscillator()
+  const gain1 = c.createGain()
+  osc1.type = 'sine'
+  osc1.frequency.setValueAtTime(174.61, t0)
+  // 微小 LFO 颤音
+  osc1.frequency.exponentialRampToValueAtTime(174.0, t0 + dur)
+  gain1.gain.setValueAtTime(vol * 0.9, t0)
+  gain1.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  // 2. 五度谐和泛音（523.83Hz C5）
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'sine'
+  osc2.frequency.setValueAtTime(523.83, t0)
+  gain2.gain.setValueAtTime(vol * 0.5, t0)
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.75)
+
+  // 3. 敲击金属瞬态
+  const oscTap = c.createOscillator()
+  const gainTap = c.createGain()
+  oscTap.type = 'triangle'
+  oscTap.frequency.setValueAtTime(1200, t0)
+  gainTap.gain.setValueAtTime(vol * 0.4, t0)
+  gainTap.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.02)
+
+  osc1.connect(gain1).connect(c.destination)
+  osc2.connect(gain2).connect(c.destination)
+  oscTap.connect(gainTap).connect(c.destination)
+
+  osc1.start(t0)
+  osc1.stop(t0 + dur)
+  osc2.start(t0)
+  osc2.stop(t0 + dur)
+  oscTap.start(t0)
+  oscTap.stop(t0 + 0.03)
 }
 

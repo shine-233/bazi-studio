@@ -22,6 +22,7 @@ import CompanionSage from './components/CompanionSage.vue'
 import TalismanEgg from './components/TalismanEgg.vue'
 import InkCursorTrail from './components/InkCursorTrail.vue'
 import SoundDesk from './components/SoundDesk.vue'
+import DeskCheatSheet from './components/DeskCheatSheet.vue'
 import { isSoundOn, sfx, toggleSound } from './lib/sfx'
 import { THEMES, applyTheme, initTheme, themeId } from './data/themes'
 
@@ -29,6 +30,7 @@ const route = useRoute()
 const soundOn = ref(isSoundOn())
 const showSealWorkbench = ref(false)
 const showSoundDesk = ref(false)
+const showCheatSheet = ref(false)
 function onToggleSound(): void {
   soundOn.value = toggleSound()
 }
@@ -118,6 +120,8 @@ const NAV_GROUPS: Array<{
       { to: '/map', label: '道观地图', glyph: '观' },
       { to: '/shanshui', label: '千里江山', glyph: '峦' },
       { to: '/weiqi', label: '手谈对弈', glyph: '棋' },
+      { to: '/duobaoge', label: '案头多宝阁', glyph: '阁' },
+      { to: '/talisman', label: '灵符工坊', glyph: '符' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],
@@ -177,10 +181,18 @@ function onKeydown(e: KeyboardEvent): void {
     showThemes.value = false
     showSealWorkbench.value = false
     showSoundDesk.value = false
+    showCheatSheet.value = false
     return
   }
   const target = e.target as HTMLElement | null
   if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return
+  if (e.key === '?' || (e.key === '/' && e.shiftKey)) {
+    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      showCheatSheet.value = !showCheatSheet.value
+      sfx.toggle()
+    }
+  }
   if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault()
     showSealWorkbench.value = !showSealWorkbench.value
@@ -286,6 +298,9 @@ onBeforeUnmount(() => {
         <button class="tool seal-trigger" title="案头金石治印 (快捷键 S)" @click="showSealWorkbench = true; sfx.toggle()">
           治印
         </button>
+        <button class="tool cheat-trigger" title="案头秘笈 · 快捷键与神机图录 (快捷键 ?)" @click="showCheatSheet = true; sfx.toggle()">
+          秘笈
+        </button>
         <RouterLink to="/settings" class="tool" title="设置与记录" @click="sfx.blip()">设置</RouterLink>
         <button
           class="tool index-btn" :aria-expanded="mobileOpen"
@@ -331,6 +346,7 @@ onBeforeUnmount(() => {
   <VermilionBrush />
   <SealWorkbench v-model:open="showSealWorkbench" />
   <SoundDesk v-model:open="showSoundDesk" />
+  <DeskCheatSheet v-if="showCheatSheet" @close="showCheatSheet = false" />
   <CompanionSage />
   <TalismanEgg />
   <InkCursorTrail />

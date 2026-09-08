@@ -102,8 +102,12 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/WuxingView.vue'),
       import('../views/SageGallery.vue'),
       import('../views/StoryView.vue'),
+      import('../views/ShanShuiView.vue'),
+      import('../views/WeiqiView.vue'),
+      import('../views/DuobaogeView.vue'),
+      import('../views/TalismanView.vue'),
     ])
-    expect(mods).toHaveLength(8)
+    expect(mods).toHaveLength(12)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
@@ -134,6 +138,26 @@ describe('smoke: app mounts on every lightweight route', () => {
     await nextTick()
     expect(root.innerHTML).toContain('ink-fluid')
     expect(root.innerHTML).toContain('vermilion-brush')
+    app.unmount()
+    root.remove()
+  })
+
+  it('mounts DeskCheatSheet and verifies sfx fireCrackle and incantation', async () => {
+    const DeskCheatSheet = (await import('../components/DeskCheatSheet.vue')).default
+    const { sfx } = await import('../lib/sfx')
+    expect(typeof sfx.fireCrackle).toBe('function')
+    expect(typeof sfx.incantation).toBe('function')
+    sfx.fireCrackle(0.01)
+    sfx.incantation(0.01)
+
+    const router = makeRouter()
+    const app = createApp(DeskCheatSheet)
+    app.use(router)
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    app.mount(root)
+    await nextTick()
+    expect(root.innerHTML).toContain('天 机 案 头 秘 笈')
     app.unmount()
     root.remove()
   })

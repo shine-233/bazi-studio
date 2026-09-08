@@ -1,0 +1,1153 @@
+<script setup lang="ts">
+/**
+ * 案头多宝阁 · 文房古典神机总览
+ * ==============================
+ * 仿宋代花梨木错落多宝格（博古架）。
+ * 集中供奉与交互展现天机阁 12 大古典物理微推演重器。
+ * 支持 3D 悬停透视、请宝入案实时把玩、声学物性联动与一键直达深层工坊。
+ */
+import { computed, ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { sfx } from '../lib/sfx'
+
+const router = useRouter()
+
+type Category = 'all' | 'divine' | 'ink' | 'music'
+
+interface Treasure {
+  id: string
+  name: string
+  dynasty: string
+  category: 'divine' | 'ink' | 'music'
+  tag: string
+  route: string
+  quote: string
+  source: string
+  desc: string
+  icon: string
+  size: 'large' | 'tall' | 'wide' | 'standard'
+}
+
+const TREASURES: Treasure[] = [
+  {
+    id: 'sphere',
+    name: '大宋浑天黄道仪',
+    dynasty: '宋 · 元丰年间',
+    category: 'divine',
+    tag: '天象神机',
+    route: '/',
+    quote: '浑天如鸡子，天体圆如弹丸，地如中黄。',
+    source: '张衡《浑天仪图注》',
+    desc: '三辰仪、六合仪、四游仪三重铜环同心嵌套，测定二十八宿度数与二十四节气黄道运行。',
+    icon: '🪐',
+    size: 'large',
+  },
+  {
+    id: 'abacus',
+    name: '古法红木算盘',
+    dynasty: '明 · 柯尚迁《数学通轨》',
+    category: 'divine',
+    tag: '数术算法',
+    route: '/shuzi',
+    quote: '运筹帷幄之中，决胜千里之外。珠动则机发，算穷则理明。',
+    source: '《算法统宗》',
+    desc: '传统二五档红木算盘，上二珠下五珠，纯正滑动碰撞木声，与梅花易数变卦双向贯通。',
+    icon: '🧮',
+    size: 'wide',
+  },
+  {
+    id: 'scale',
+    name: '象牙刻度称骨戥秤',
+    dynasty: '唐 · 袁天罡',
+    category: 'divine',
+    tag: '命量衡器',
+    route: '/chart',
+    quote: '平生福禄是前定，骨重千斤知命数。力矩守恒，秤毫克析。',
+    source: '《袁天罡称骨歌》',
+    desc: '精准复刻古代司南戥秤力矩平衡物理，象牙细杆、黄铜砣盘与十六两制分星刻度。',
+    icon: '⚖️',
+    size: 'tall',
+  },
+  {
+    id: 'coins',
+    name: '开元通宝三钱',
+    dynasty: '唐 · 贞观武德',
+    category: 'divine',
+    tag: '六爻抛掷',
+    route: '/liuyao',
+    quote: '易有太极，是生两仪，两仪生四象，四象生八卦。',
+    source: '《周易·系辞上》',
+    desc: '三枚青铜通宝真 3D 抛掷台，抛起力学、空间翻滚与碰撞反弹，清脆金属撞击声。',
+    icon: '🪙',
+    size: 'standard',
+  },
+  {
+    id: 'yarrow',
+    name: '大衍蓍草四十九策',
+    dynasty: '先秦 · 伏羲文王',
+    category: 'divine',
+    tag: '周易筮法',
+    route: '/liuyao',
+    quote: '大衍之数五十，其用四十有九。分而为二以象两，挂一以象三。',
+    source: '《易经·系辞》',
+    desc: '严格还原先秦古法大衍筮法四十九策，揲四归奇，三变而成一爻，十有八变而成卦。',
+    icon: '🌿',
+    size: 'tall',
+  },
+  {
+    id: 'seal',
+    name: '寿山芙蓉金石印章',
+    dynasty: '明 · 文彭雪渔',
+    category: 'ink',
+    tag: '金石篆刻',
+    route: '/seal',
+    quote: '心印相契，石开见性。金石虽坚，不敌指掌虚灵之气。',
+    source: '《印学心法》',
+    desc: '寿山石、青田石等四大名石治印印床，钨钢刻刀物理刻痕、碎石飞溅与宣纸试钤。',
+    icon: '🈴',
+    size: 'standard',
+  },
+  {
+    id: 'rubbing',
+    name: '梨木经板宣纸拓印',
+    dynasty: '宋 · 汴京官刻',
+    category: 'ink',
+    tag: '木刻拓墨',
+    route: '/daily',
+    quote: '梨枣刻就千载卷，朱砂拓出吉凶语。墨香浮纸，字骨如铁。',
+    source: '《版刻考》',
+    desc: '文人案头手工拓印台，丝绸拓包蘸朱砂涂擦，刮擦刮显蒙版与揭纸装裱翻转。',
+    icon: '📜',
+    size: 'wide',
+  },
+  {
+    id: 'inkstone',
+    name: '端溪老坑太史古砚',
+    dynasty: '唐 · 李贺《杨生青花紫石砚歌》',
+    category: 'ink',
+    tag: '文房墨宝',
+    route: '/settings',
+    quote: '端州石工巧如神，踏天磨刀割紫云。滴水研朱，毫端生烟。',
+    source: '宋 · 蔡襄《砚记》',
+    desc: '水滴调润砚堂，徽州松烟墨锭圆转研磨，清析淡墨、浓墨、焦墨浓度与运笔试墨。',
+    icon: '🪨',
+    size: 'standard',
+  },
+  {
+    id: 'slips',
+    name: '先秦韦编竹简',
+    dynasty: '战国 · 楚简',
+    category: 'ink',
+    tag: '简牍绳编',
+    route: '/rules',
+    quote: '读易韦编三绝。简策重叠，字字考据。',
+    source: '《史记·孔子世家》',
+    desc: '青竹编联丝绳简牍，可横向卷轴拖拽滑动，支持单根抽简审阅微物理。',
+    icon: '🎋',
+    size: 'large',
+  },
+  {
+    id: 'weiqi',
+    name: '榧木云子围棋台',
+    dynasty: '宋 · 李昉《太平御览》',
+    category: 'music',
+    tag: '手谈对弈',
+    route: '/weiqi',
+    quote: '有客叩门都不应，满堂风雨坐看棋。略无一语相诘问，落子声如空谷磬。',
+    source: '宋 · 黄庭坚',
+    desc: '日向榧木古盘与云南白子黑玉云子，真落子气数与死活吃子算法，清脆金石落木音。',
+    icon: '⚪',
+    size: 'wide',
+  },
+  {
+    id: 'guqin',
+    name: '仲尼式五弦古琴',
+    dynasty: '先秦 · 伯牙子期',
+    category: 'music',
+    tag: '五音治性',
+    route: '/wuxing',
+    quote: '大音希声，大象无形。抚宫商角徵羽，以通造化之节律。',
+    source: '《乐记》',
+    desc: '琴面五弦正音物理阻尼振动，拨动琴弦触发纯正古琴单音正弦波与余韵长鸣。',
+    icon: '🎵',
+    size: 'tall',
+  },
+  {
+    id: 'gnomon',
+    name: '青铜八尺圭表测影器',
+    dynasty: '先秦 · 周髀算经',
+    category: 'divine',
+    tag: '天时历算',
+    route: '/almanac',
+    quote: '夏至日景长尺有五寸，冬至日景长丈三尺。昼夜之测，始于圭表。',
+    source: '《周髀算经》',
+    desc: '八尺铜表与十四尺玉圭，真太阳视运动日光投影投影角计算，二十四节气正午影长。',
+    icon: '📐',
+    size: 'standard',
+  },
+]
+
+const currentCategory = ref<Category>('all')
+const activeTreasureId = ref<string>('sphere')
+const ambientLight = ref<'morning' | 'candle'>('morning')
+
+const filteredTreasures = computed(() => {
+  if (currentCategory.value === 'all') return TREASURES
+  return TREASURES.filter((t) => t.category === currentCategory.value)
+})
+
+const activeTreasure = computed(() => {
+  return TREASURES.find((t) => t.id === activeTreasureId.value) ?? TREASURES[0]!
+})
+
+function selectTreasure(t: Treasure): void {
+  activeTreasureId.value = t.id
+  sfx.woodClack(0.08)
+  sfx.haptic(16)
+}
+
+function enterWorkshop(t: Treasure): void {
+  sfx.ding()
+  void router.push(t.route)
+}
+
+// 案头微互动状态
+// 1. 算盘微互动：5 档微型算珠状态
+const abacusBeads = ref([
+  { upper: 0, lower: 3 },
+  { upper: 1, lower: 2 },
+  { upper: 0, lower: 4 },
+  { upper: 1, lower: 1 },
+  { upper: 0, lower: 5 },
+])
+function toggleAbacusBead(rod: number, type: 'upper' | 'lower'): void {
+  const b = abacusBeads.value[rod]
+  if (!b) return
+  if (type === 'upper') {
+    b.upper = b.upper === 0 ? 1 : 0
+  } else {
+    b.lower = (b.lower + 1) % 6
+  }
+  sfx.woodClack(0.06)
+}
+
+// 2. 铜钱微互动
+const coinRot = ref([0, 0, 0])
+const coinFaces = ref<Array<'head' | 'tail'>>(['head', 'tail', 'head'])
+function tossCoins(): void {
+  sfx.coinClash(0.09)
+  sfx.haptic([12, 30, 15])
+  for (let i = 0; i < 3; i++) {
+    coinRot.value[i] = (coinRot.value[i] ?? 0) + 720 + Math.floor(Math.random() * 360)
+    coinFaces.value[i] = Math.random() > 0.5 ? 'head' : 'tail'
+  }
+}
+
+// 3. 古琴弦微互动
+const activeString = ref<number | null>(null)
+const notes: Array<'gong' | 'shang' | 'jiao' | 'zhi' | 'yu'> = ['gong', 'shang', 'jiao', 'zhi', 'yu']
+function pluckString(i: number): void {
+  activeString.value = i
+  sfx.pentatonic(notes[i] ?? 'gong', 0.08)
+  sfx.haptic(20)
+  setTimeout(() => {
+    if (activeString.value === i) activeString.value = null
+  }, 400)
+}
+
+// 4. 围棋微盘互动
+const goGrid = ref<Array<'empty' | 'black' | 'white'>>(Array(16).fill('empty'))
+const currentTurn = ref<'black' | 'white'>('black')
+function placeStone(i: number): void {
+  if (goGrid.value[i] !== 'empty') return
+  goGrid.value[i] = currentTurn.value
+  sfx.stoneClack(0.09)
+  sfx.haptic(15)
+  currentTurn.value = currentTurn.value === 'black' ? 'white' : 'black'
+}
+function clearGoGrid(): void {
+  goGrid.value = Array(16).fill('empty')
+  sfx.woodClack(0.06)
+}
+
+// 5. 浑天仪自旋角度
+const sphereAngle = ref(0)
+function spinSphere(): void {
+  sphereAngle.value += 45
+  sfx.tick()
+}
+
+// 6. 印章试印
+const stamped = ref(false)
+function stampSeal(): void {
+  stamped.value = true
+  sfx.sealStamp(0.12)
+  sfx.haptic(30)
+}
+
+onMounted(() => {
+  sfx.chime(440, 1.2, 0.05)
+})
+</script>
+
+<template>
+  <div class="duobaoge-page" :class="ambientLight">
+    <div class="dbg-container safe-x">
+      <!-- 阁首版头 -->
+      <header class="dbg-header">
+        <div class="dbg-title-row">
+          <span class="dbg-seal" aria-hidden="true">多宝</span>
+          <div class="dbg-title-block">
+            <h1 class="dbg-title">案头多宝阁</h1>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十二文房古典器物实操推演总览</p>
+          </div>
+          <div class="dbg-controls">
+            <button
+              class="dbg-mode-btn"
+              :class="{ active: ambientLight === 'morning' }"
+              title="切换为明窗晨曦自然光"
+              @click="ambientLight = 'morning'; sfx.tick()"
+            >
+              明窗晨曦
+            </button>
+            <button
+              class="dbg-mode-btn"
+              :class="{ active: ambientLight === 'candle' }"
+              title="切换为红烛夜读暖光"
+              @click="ambientLight = 'candle'; sfx.tick()"
+            >
+              红烛夜读
+            </button>
+          </div>
+        </div>
+
+        <!-- 分类滤签 -->
+        <nav class="dbg-nav-filters">
+          <button
+            class="filter-tag" :class="{ active: currentCategory === 'all' }"
+            @click="currentCategory = 'all'; sfx.tick()"
+          >
+            全部藏珍 (12)
+          </button>
+          <button
+            class="filter-tag" :class="{ active: currentCategory === 'divine' }"
+            @click="currentCategory = 'divine'; sfx.tick()"
+          >
+            推演神机 (5)
+          </button>
+          <button
+            class="filter-tag" :class="{ active: currentCategory === 'ink' }"
+            @click="currentCategory = 'ink'; sfx.tick()"
+          >
+            金石翰墨 (4)
+          </button>
+          <button
+            class="filter-tag" :class="{ active: currentCategory === 'music' }"
+            @click="currentCategory = 'music'; sfx.tick()"
+          >
+            雅乐清赏 (3)
+          </button>
+        </nav>
+      </header>
+
+      <!-- 双栏主区：左侧错落多宝阁展架，右侧案头特写工坊 -->
+      <div class="dbg-workspace">
+        <!-- 左侧：古典花梨木错落多宝架 -->
+        <div class="dbg-shelf card">
+          <div class="shelf-header">
+            <span class="shelf-title">花梨木错落博古架</span>
+            <small class="shelf-tip">点击任意格位 · 请宝入案把玩</small>
+          </div>
+
+          <div class="shelf-grid">
+            <div
+              v-for="item in filteredTreasures"
+              :key="item.id"
+              class="shelf-cell"
+              :class="[item.size, { active: activeTreasureId === item.id }]"
+              @click="selectTreasure(item)"
+            >
+              <div class="cell-inner">
+                <div class="cell-tag">{{ item.tag }}</div>
+                <div class="cell-icon-wrap" :style="{ transform: item.id === 'sphere' ? `rotate(${sphereAngle}deg)` : undefined }">
+                  <span class="cell-icon">{{ item.icon }}</span>
+                </div>
+                <div class="cell-meta">
+                  <b class="cell-name">{{ item.name }}</b>
+                  <span class="cell-dynasty">{{ item.dynasty }}</span>
+                </div>
+                <div v-if="activeTreasureId === item.id" class="active-bead" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：请宝入案 · 案头手泽台 -->
+        <aside class="dbg-bench card">
+          <div class="bench-head">
+            <span class="bench-cap">案头特写 · 请宝入案</span>
+            <span class="bench-badge">{{ activeTreasure.tag }}</span>
+          </div>
+
+          <div class="bench-body">
+            <div class="bench-title-block">
+              <h2 class="bench-item-name">{{ activeTreasure.name }}</h2>
+              <span class="bench-item-dynasty">〔{{ activeTreasure.dynasty }}〕</span>
+            </div>
+
+            <blockquote class="bench-quote">
+              <p class="bq-text">「{{ activeTreasure.quote }}」</p>
+              <cite class="bq-src">—— {{ activeTreasure.source }}</cite>
+            </blockquote>
+
+            <p class="bench-desc">{{ activeTreasure.desc }}</p>
+
+            <!-- 案头交互实操试验场 (根据选中的宝物呈现不同微应用) -->
+            <div class="mini-workbench">
+              <div class="mwb-title">
+                <span>手泽试验台</span>
+                <small>触控与声学响应</small>
+              </div>
+
+              <!-- 浑天仪互动 -->
+              <div v-if="activeTreasure.id === 'sphere'" class="mwb-sphere">
+                <div class="sphere-rings" :style="{ transform: `rotate(${sphereAngle}deg)` }">
+                  <div class="ring r-outer"></div>
+                  <div class="ring r-mid"></div>
+                  <div class="ring r-inner"></div>
+                  <span class="sphere-core">北极星</span>
+                </div>
+                <button class="mwb-action-btn" @click="spinSphere">
+                  拨动黄道环 (自旋 45°)
+                </button>
+              </div>
+
+              <!-- 算盘互动 -->
+              <div v-else-if="activeTreasure.id === 'abacus'" class="mwb-abacus">
+                <div class="mini-abacus-frame">
+                  <div v-for="(rod, ri) in abacusBeads" :key="ri" class="mini-rod">
+                    <div
+                      class="mini-bead upper"
+                      :class="{ down: rod.upper === 1 }"
+                      @click="toggleAbacusBead(ri, 'upper')"
+                    ></div>
+                    <div class="mini-beam"></div>
+                    <div
+                      class="mini-bead lower"
+                      :style="{ transform: `translateY(${(5 - rod.lower) * 3}px)` }"
+                      @click="toggleAbacusBead(ri, 'lower')"
+                    ></div>
+                  </div>
+                </div>
+                <span class="mwb-hint">点击珠粒拨动 · 听清脆木核碰撞</span>
+              </div>
+
+              <!-- 铜钱互动 -->
+              <div v-else-if="activeTreasure.id === 'coins'" class="mwb-coins">
+                <div class="coins-toss-box">
+                  <div
+                    v-for="(face, ci) in coinFaces" :key="ci"
+                    class="mini-coin"
+                    :class="face"
+                    :style="{ transform: `rotateY(${coinRot[ci]}deg)` }"
+                  >
+                    <span>{{ face === 'head' ? '開元' : '背文' }}</span>
+                  </div>
+                </div>
+                <button class="mwb-action-btn" @click="tossCoins">
+                  起手掷钱 (真实碰撞力学)
+                </button>
+              </div>
+
+              <!-- 古琴互动 -->
+              <div v-else-if="activeTreasure.id === 'guqin'" class="mwb-guqin">
+                <div class="strings-box">
+                  <button
+                    v-for="(note, si) in notes" :key="note"
+                    class="mini-string"
+                    :class="{ vibrating: activeString === si }"
+                    @click="pluckString(si)"
+                  >
+                    <span class="str-line"></span>
+                    <span class="str-label">{{ ['一·宫', '二·商', '三·角', '四·徵', '五·羽'][si] }}</span>
+                  </button>
+                </div>
+                <span class="mwb-hint">点击琴弦抚弄 · Web Audio 正弦共鸣长音</span>
+              </div>
+
+              <!-- 围棋互动 -->
+              <div v-else-if="activeTreasure.id === 'weiqi'" class="mwb-weiqi">
+                <div class="mini-go-grid">
+                  <button
+                    v-for="(cell, gi) in goGrid" :key="gi"
+                    class="go-cell"
+                    @click="placeStone(gi)"
+                  >
+                    <span v-if="cell !== 'empty'" class="go-stone" :class="cell"></span>
+                  </button>
+                </div>
+                <div class="mwb-btns-row">
+                  <span class="go-turn">当前手：{{ currentTurn === 'black' ? '黑子 (先手)' : '白子 (后手)' }}</span>
+                  <button class="mwb-reset-btn" @click="clearGoGrid">清盘</button>
+                </div>
+              </div>
+
+              <!-- 治印互动 -->
+              <div v-else-if="activeTreasure.id === 'seal'" class="mwb-seal">
+                <div class="seal-stamp-paper">
+                  <div v-if="stamped" class="stamped-mark">
+                    <span>天機</span>
+                    <span>通玄</span>
+                  </div>
+                  <div v-else class="seal-placeholder">
+                    生宣试钤台
+                  </div>
+                </div>
+                <button class="mwb-action-btn" @click="stampSeal">
+                  {{ stamped ? '重钤一次' : '按捺蘸泥 · 宣纸盖印' }}
+                </button>
+              </div>
+
+              <!-- 缺省互动：文人手泽把玩 -->
+              <div v-else class="mwb-default">
+                <span class="mwb-big-icon">{{ activeTreasure.icon }}</span>
+                <p class="mwb-play-text">深层微物理模型已在专属工坊就绪</p>
+                <button class="mwb-action-btn" @click="sfx.knock(); sfx.haptic(16)">
+                  案头手泽鉴赏 (轻叩器物)
+                </button>
+              </div>
+            </div>
+
+            <!-- 进入工坊行动栏 -->
+            <div class="bench-actions">
+              <button class="enter-btn primary" @click="enterWorkshop(activeTreasure)">
+                步入「{{ activeTreasure.name }}」专属工坊 →
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.duobaoge-page {
+  min-height: 100vh;
+  padding: var(--sp-4) 0 var(--sp-8);
+  color: var(--fg, #221c16);
+  background: var(--bg, #f4eee2);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* 晨曦与夜读氛围光 */
+.duobaoge-page.morning {
+  --shelf-bg: #2a1f18;
+  --shelf-cell-bg: #35261d;
+  --shelf-cell-hover: #463327;
+  --shelf-border: #523b2e;
+}
+.duobaoge-page.candle {
+  --shelf-bg: #221510;
+  --shelf-cell-bg: #2d1c15;
+  --shelf-cell-hover: #3d261d;
+  --shelf-border: #6d3a24;
+  filter: sepia(0.08);
+}
+
+.dbg-container {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+/* 头部 */
+.dbg-header {
+  margin-bottom: var(--sp-4);
+  border-bottom: var(--rule-hair, 1px) solid var(--line, rgba(0,0,0,0.15));
+  padding-bottom: var(--sp-3);
+}
+.dbg-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  flex-wrap: wrap;
+}
+.dbg-seal {
+  font-family: var(--display, serif);
+  background: var(--gold, #b83b26);
+  color: #fff;
+  font-size: 1.1rem;
+  padding: 4px 8px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 4px rgba(0,0,0,0.3);
+}
+.dbg-title-block {
+  flex: 1;
+}
+.dbg-title {
+  margin: 0;
+  font-family: var(--display, serif);
+  font-size: var(--fs-display, 1.8rem);
+  letter-spacing: 0.08em;
+  color: var(--fg, #221c16);
+}
+.dbg-subtitle {
+  margin: 2px 0 0;
+  font-size: var(--fs-note, 0.85rem);
+  color: var(--dim, #665b4f);
+}
+.dbg-controls {
+  display: flex;
+  gap: var(--sp-2);
+}
+.dbg-mode-btn {
+  background: var(--panel, #fff);
+  border: 1px solid var(--line, rgba(0,0,0,0.15));
+  color: var(--dim, #665b4f);
+  font-family: var(--display, serif);
+  font-size: 0.82rem;
+  padding: 4px 12px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+.dbg-mode-btn:hover {
+  border-color: var(--gold, #b83b26);
+  color: var(--fg, #221c16);
+}
+.dbg-mode-btn.active {
+  background: var(--gold, #b83b26);
+  color: #fff;
+  border-color: var(--gold, #b83b26);
+}
+
+/* 过滤标签 */
+.dbg-nav-filters {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.filter-tag {
+  background: transparent;
+  border: 1px solid var(--line, rgba(0,0,0,0.15));
+  color: var(--dim, #665b4f);
+  padding: 3px 12px;
+  font-size: 0.84rem;
+  font-family: var(--display, serif);
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+.filter-tag:hover {
+  border-color: var(--gold, #b83b26);
+  color: var(--fg, #221c16);
+}
+.filter-tag.active {
+  background: var(--panel-3, rgba(0,0,0,0.06));
+  color: var(--gold, #b83b26);
+  border-color: var(--gold, #b83b26);
+  font-weight: 700;
+}
+
+/* 主工作台双栏 */
+.dbg-workspace {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--sp-4);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .dbg-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 左侧花梨木博古架 */
+.dbg-shelf {
+  background: var(--shelf-bg);
+  border: 4px solid var(--shelf-border);
+  box-shadow: 0 16px 36px rgba(0,0,0,0.25), inset 0 0 20px rgba(0,0,0,0.6);
+  padding: var(--sp-3);
+  border-radius: 4px;
+}
+.shelf-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid var(--shelf-border);
+  padding-bottom: 8px;
+  margin-bottom: var(--sp-3);
+  color: #dfc8b3;
+}
+.shelf-title {
+  font-family: var(--display, serif);
+  font-size: 1.05rem;
+  letter-spacing: 0.1em;
+}
+.shelf-tip {
+  font-size: 0.78rem;
+  color: #a89481;
+}
+
+.shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .shelf-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.shelf-cell {
+  background: var(--shelf-cell-bg);
+  border: 2px solid var(--shelf-border);
+  box-shadow: inset 0 0 12px rgba(0,0,0,0.4);
+  border-radius: 3px;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  min-height: 120px;
+}
+.shelf-cell:hover {
+  background: var(--shelf-cell-hover);
+  border-color: var(--gold, #b83b26);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.3);
+}
+.shelf-cell.active {
+  border-color: var(--gold, #b83b26);
+  box-shadow: 0 0 0 2px var(--gold, #b83b26), inset 0 0 15px rgba(184, 59, 38, 0.3);
+}
+
+.shelf-cell.large {
+  grid-column: span 2;
+}
+.shelf-cell.tall {
+  grid-row: span 2;
+  min-height: 250px;
+}
+.shelf-cell.wide {
+  grid-column: span 2;
+}
+
+.cell-inner {
+  padding: 10px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+.cell-tag {
+  font-size: 0.72rem;
+  color: #bfa38a;
+  border-left: 2px solid var(--gold, #b83b26);
+  padding-left: 4px;
+  line-height: 1;
+}
+.cell-icon-wrap {
+  align-self: center;
+  margin: 10px 0;
+  transition: transform 0.3s ease;
+}
+.cell-icon {
+  font-size: 2.2rem;
+  display: block;
+}
+.cell-meta {
+  border-top: 1px dashed rgba(255,255,255,0.08);
+  padding-top: 6px;
+}
+.cell-name {
+  display: block;
+  font-family: var(--display, serif);
+  font-size: 0.92rem;
+  color: #f0e2d4;
+  letter-spacing: 0.05em;
+}
+.cell-dynasty {
+  font-size: 0.74rem;
+  color: #9f8772;
+}
+.active-bead {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  background: var(--gold, #b83b26);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--gold, #b83b26);
+}
+
+/* 右侧手泽台 */
+.dbg-bench {
+  padding: var(--sp-4);
+  background: var(--panel, #fff);
+  border: var(--rule-hair, 1px) solid var(--line, rgba(0,0,0,0.15));
+}
+.bench-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: var(--rule-hair, 1px) dashed var(--line, rgba(0,0,0,0.15));
+  padding-bottom: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.bench-cap {
+  font-family: var(--display, serif);
+  font-size: 0.86rem;
+  color: var(--dim, #665b4f);
+}
+.bench-badge {
+  font-size: 0.74rem;
+  color: var(--gold, #b83b26);
+  border: 1px solid var(--gold, #b83b26);
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+
+.bench-title-block {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.bench-item-name {
+  margin: 0;
+  font-family: var(--display, serif);
+  font-size: 1.4rem;
+  color: var(--fg, #221c16);
+}
+.bench-item-dynasty {
+  font-size: 0.85rem;
+  color: var(--dim, #665b4f);
+}
+
+.bench-quote {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel-2, rgba(0,0,0,0.03));
+  border-left: var(--rule-head, 3px) solid var(--gold, #b83b26);
+}
+.bq-text {
+  margin: 0 0 4px;
+  font-family: var(--display, serif);
+  font-size: 0.95rem;
+  color: var(--fg, #221c16);
+  line-height: 1.5;
+}
+.bq-src {
+  font-size: 0.76rem;
+  color: var(--dim, #665b4f);
+  font-style: normal;
+}
+.bench-desc {
+  font-size: 0.88rem;
+  color: var(--dim, #665b4f);
+  line-height: 1.6;
+  margin-bottom: var(--sp-4);
+}
+
+/* 微互动试验场 */
+.mini-workbench {
+  background: var(--panel-3, rgba(0,0,0,0.04));
+  border: var(--rule-hair, 1px) solid var(--line, rgba(0,0,0,0.12));
+  padding: var(--sp-3);
+  border-radius: 3px;
+  margin-bottom: var(--sp-4);
+  text-align: center;
+}
+.mwb-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--display, serif);
+  font-size: 0.84rem;
+  color: var(--fg, #221c16);
+  margin-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--line, rgba(0,0,0,0.1));
+  padding-bottom: 4px;
+}
+.mwb-title small {
+  color: var(--dim, #665b4f);
+}
+
+/* 浑天仪环 */
+.mwb-sphere {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.sphere-rings {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: transform 0.4s var(--ease-out, ease);
+}
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid var(--gold, #b83b26);
+}
+.r-outer { width: 130px; height: 130px; border-style: solid; }
+.r-mid { width: 95px; height: 95px; border-style: dashed; transform: rotate(45deg); }
+.r-inner { width: 60px; height: 60px; border-style: dotted; }
+.sphere-core {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--gold, #b83b26);
+}
+
+/* 算盘微型 */
+.mwb-abacus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.mini-abacus-frame {
+  display: flex;
+  gap: 12px;
+  background: #382417;
+  border: 3px solid #20130a;
+  padding: 8px 14px;
+  border-radius: 4px;
+}
+.mini-rod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  position: relative;
+}
+.mini-rod::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background: #88654b;
+  z-index: 0;
+}
+.mini-bead {
+  width: 18px;
+  height: 10px;
+  background: #c28859;
+  border: 1px solid #66391d;
+  border-radius: 3px;
+  z-index: 1;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.mini-bead.upper.down {
+  transform: translateY(12px);
+}
+.mini-beam {
+  width: 24px;
+  height: 4px;
+  background: #20130a;
+  margin: 4px 0;
+  z-index: 1;
+}
+
+/* 铜钱微型 */
+.coins-toss-box {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: var(--sp-3);
+}
+.mini-coin {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8a734e, #534327);
+  border: 2px solid #bba373;
+  display: grid;
+  place-items: center;
+  color: #e5d7b5;
+  font-family: var(--display, serif);
+  font-size: 0.76rem;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* 古琴弦微型 */
+.strings-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--sp-2);
+}
+.mini-string {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+}
+.str-line {
+  flex: 1;
+  height: 2px;
+  background: #a98f78;
+  transition: transform 0.1s ease;
+}
+.mini-string.vibrating .str-line {
+  animation: stringVibe 0.25s ease-in-out infinite alternate;
+  background: var(--gold, #b83b26);
+}
+@keyframes stringVibe {
+  from { transform: translateY(-2px); }
+  to { transform: translateY(2px); }
+}
+.str-label {
+  font-size: 0.78rem;
+  font-family: var(--display, serif);
+  color: var(--fg, #221c16);
+  min-width: 48px;
+  text-align: left;
+}
+
+/* 围棋微型 */
+.mini-go-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 32px);
+  grid-template-rows: repeat(4, 32px);
+  gap: 2px;
+  background: #d8a05c;
+  border: 2px solid #6b4317;
+  padding: 8px;
+  justify-content: center;
+  margin-bottom: var(--sp-2);
+}
+.go-cell {
+  background: transparent;
+  border: 1px solid rgba(0,0,0,0.15);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.go-stone {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+.go-stone.black {
+  background: #1a1a1a;
+}
+.go-stone.white {
+  background: #faf8f5;
+  border: 1px solid #d4cebe;
+}
+.mwb-btns-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+}
+.mwb-reset-btn {
+  background: transparent;
+  border: 1px solid var(--line, rgba(0,0,0,0.2));
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+/* 印章微型 */
+.seal-stamp-paper {
+  width: 120px;
+  height: 120px;
+  background: #fbf8f0;
+  border: 1px solid #e0d8c8;
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.05);
+  margin: 0 auto var(--sp-3);
+  display: grid;
+  place-items: center;
+}
+.seal-placeholder {
+  font-size: 0.78rem;
+  color: #bbb;
+}
+.stamped-mark {
+  border: 2px solid var(--gold, #b83b26);
+  padding: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--gold, #b83b26);
+  font-family: var(--display, serif);
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  animation: stampPop 0.2s var(--ease-out, ease);
+}
+@keyframes stampPop {
+  0% { transform: scale(1.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 缺省 */
+.mwb-big-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 6px;
+}
+.mwb-play-text {
+  font-size: 0.82rem;
+  color: var(--dim, #665b4f);
+  margin-bottom: var(--sp-2);
+}
+
+.mwb-action-btn {
+  background: var(--panel, #fff);
+  border: 1px solid var(--gold, #b83b26);
+  color: var(--gold, #b83b26);
+  font-family: var(--display, serif);
+  font-size: 0.85rem;
+  padding: 6px 16px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+.mwb-action-btn:hover {
+  background: var(--gold, #b83b26);
+  color: #fff;
+}
+.mwb-hint {
+  font-size: 0.74rem;
+  color: var(--dim, #665b4f);
+}
+
+/* 底部行动按钮 */
+.bench-actions {
+  display: flex;
+  gap: var(--sp-2);
+}
+.enter-btn.primary {
+  flex: 1;
+  background: var(--gold, #b83b26);
+  color: #fff;
+  border: none;
+  font-family: var(--display, serif);
+  font-size: 1rem;
+  padding: 10px;
+  cursor: pointer;
+  letter-spacing: 0.08em;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+.enter-btn.primary:hover {
+  background: #a02f1c;
+  box-shadow: 0 4px 12px rgba(184, 59, 38, 0.3);
+}
+</style>\n
