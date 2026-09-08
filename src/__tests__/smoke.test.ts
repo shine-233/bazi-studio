@@ -45,6 +45,8 @@ const ROUTES = [
   { path: '/guche', component: () => import('../views/GucheView.vue') },
   { path: '/jiulian', component: () => import('../views/JiulianView.vue') },
   { path: '/bazhen', component: () => import('../views/BazhenView.vue') },
+  { path: '/huarong', component: () => import('../views/HuarongView.vue') },
+  { path: '/geyuan', component: () => import('../views/GeyuanView.vue') },
 ]
 
 const SAFE_ROUTES: Array<[string, string]> = [

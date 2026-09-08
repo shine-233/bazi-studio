@@ -445,6 +445,32 @@ const TREASURES: Treasure[] = [
     icon: '⚔️',
     size: 'wide',
   },
+  {
+    id: 'huarong',
+    name: '大宋木版华容道',
+    dynasty: '宋代 · 司马光《资治通鉴》',
+    category: 'music',
+    tag: '拓扑滑块',
+    route: '/huarong',
+    quote: '操从华容道步走，泥泞羸绝，兵不能行。关羽勒马而立，义释孟德。',
+    source: '《三国志·魏书》/ 司马光《资治通鉴》',
+    desc: '中国古代三大不可思议之益智神机。紫檀实木方块，榫卯滑槽阻尼，四卒五将护曹瞒，图论BFS寻求解题最短步数。',
+    icon: '🟫',
+    size: 'standard',
+  },
+  {
+    id: 'geyuan',
+    name: '魏晋刘徽割圆术',
+    dynasty: '魏晋 · 景元四年 (263)',
+    category: 'divine',
+    tag: '极限勾股',
+    route: '/geyuan',
+    quote: '割之弥细，所失弥少，割之又割，以至于不可割，则与圆周合体而无所失矣。',
+    source: '刘徽《九章算术注》/ 祖冲之《缀术》',
+    desc: '世界数学极限思想与微积分先声。自正六边形连环割倍至正三千七十二边形，割圆化方展开，祖冲之密率355/113精密天平平衡。',
+    icon: '⭕',
+    size: 'standard',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -891,6 +917,34 @@ function blowMiniStorm(): void {
   setTimeout(() => {
     miniBazhenStorm.value = false
   }, 1200)
+}
+
+// 27. 华容道微互动 (曹操与关羽微滑移)
+const miniHuarongCaoY = ref(0)
+const miniHuarongSteps = ref(0)
+function slideMiniHuarongCao(): void {
+  miniHuarongCaoY.value = (miniHuarongCaoY.value + 1) % 4
+  miniHuarongSteps.value++
+  sfx.woodBlockSlide(0.04)
+  sfx.woodBlockThud(0.06)
+  if (miniHuarongCaoY.value === 3) {
+    sfx.puzzleVictoryChime(0.08)
+  }
+}
+function resetMiniHuarong(): void {
+  miniHuarongCaoY.value = 0
+  miniHuarongSteps.value = 0
+  sfx.woodClack(0.05)
+}
+
+// 28. 割圆术微互动 (6->12->24->48 割倍与弦切)
+const miniGeyuanSides = ref(6)
+function doubleMiniGeyuan(): void {
+  miniGeyuanSides.value = miniGeyuanSides.value >= 96 ? 6 : miniGeyuanSides.value * 2
+  sfx.chordSliceSound(Math.log2(miniGeyuanSides.value / 3), 0.06)
+}
+function pingMiniGeyuanBalance(): void {
+  sfx.balanceBeamTilt(0.06)
 }
 
 onMounted(() => {
@@ -1638,6 +1692,70 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn primary" @click="blowMiniStorm">
                       起狂风飞沙走石
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋木版华容道微互动 -->
+              <div v-else-if="activeTreasure.id === 'huarong'" class="mwb-huarong">
+                <div class="mini-huarong-box">
+                  <span class="mhr-title">
+                    {{ miniHuarongCaoY === 3 ? '✨ 曹公出关 · 绝处逢生！' : `木版华容道 · 曹操下移第 ${miniHuarongSteps} 步 (点击滑动)` }}
+                  </span>
+                  <div class="mini-huarong-plate" @click="slideMiniHuarongCao">
+                    <div class="mhr-board">
+                      <!-- 曹操 2x2 方块 -->
+                      <div
+                        class="mhr-caocao"
+                        :style="{ transform: `translateY(${miniHuarongCaoY * 26}px)` }"
+                      >
+                        <span>曹操</span>
+                      </div>
+                      <!-- 关羽与小卒 -->
+                      <div class="mhr-guanyu">关羽</div>
+                      <div class="mhr-soldier s1">卒</div>
+                      <div class="mhr-soldier s2">卒</div>
+                    </div>
+                  </div>
+                  <div class="mini-huarong-actions">
+                    <button class="mwb-action-btn" @click="resetMiniHuarong">
+                      棋盘复位
+                    </button>
+                    <button class="mwb-action-btn primary" @click="slideMiniHuarongCao">
+                      曹公徐徐下挪
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 魏晋刘徽割圆术微互动 -->
+              <div v-else-if="activeTreasure.id === 'geyuan'" class="mwb-geyuan">
+                <div class="mini-geyuan-box">
+                  <span class="mgy-title">
+                    割圆术 · 正 {{ miniGeyuanSides }} 边形 (π ≈ {{ (miniGeyuanSides * Math.sin(Math.PI / miniGeyuanSides)).toFixed(4) }})
+                  </span>
+                  <div class="mini-geyuan-plate" @click="doubleMiniGeyuan">
+                    <svg viewBox="0 0 100 100" class="mgy-svg">
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="#2b261f" stroke-width="1.5" stroke-dasharray="2,2" opacity="0.4" />
+                      <polygon
+                        :points="Array.from({ length: miniGeyuanSides }, (_, i) => {
+                          const a = (i * 2 * Math.PI) / miniGeyuanSides - Math.PI / 2;
+                          return `${(50 + 42 * Math.cos(a)).toFixed(1)},${(50 + 42 * Math.sin(a)).toFixed(1)}`;
+                        }).join(' ')"
+                        fill="rgba(140, 45, 25, 0.12)"
+                        stroke="#8c2d19"
+                        stroke-width="1.5"
+                      />
+                      <circle cx="50" cy="50" r="2.5" fill="#8c2d19" />
+                    </svg>
+                  </div>
+                  <div class="mini-geyuan-actions">
+                    <button class="mwb-action-btn" @click="doubleMiniGeyuan">
+                      倍分边数 ({{ miniGeyuanSides }} → {{ miniGeyuanSides >= 96 ? 6 : miniGeyuanSides * 2 }})
+                    </button>
+                    <button class="mwb-action-btn primary" @click="pingMiniGeyuanBalance">
+                      天平密率微振
                     </button>
                   </div>
                 </div>
@@ -3801,6 +3919,152 @@ onMounted(() => {
   width: 100%;
 }
 .mini-bazhen-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 华容道微型 */
+.mwb-huarong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.mini-huarong-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.mhr-title {
+  font-family: var(--display, serif);
+  font-size: 0.8rem;
+  color: var(--dim, #665b4f);
+}
+.mini-huarong-plate {
+  width: 160px;
+  height: 140px;
+  background: #3c2a1a;
+  border: 3px solid #22160d;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+}
+.mhr-board {
+  position: relative;
+  width: 120px;
+  height: 110px;
+}
+.mhr-caocao {
+  position: absolute;
+  top: 4px;
+  left: 30px;
+  width: 60px;
+  height: 48px;
+  background: linear-gradient(135deg, #8c2d19, #5b190c);
+  border: 1.5px solid #ffd700;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff2d6;
+  font-family: var(--display, serif);
+  font-size: 0.82rem;
+  font-weight: bold;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mhr-guanyu {
+  position: absolute;
+  bottom: 6px;
+  left: 30px;
+  width: 60px;
+  height: 22px;
+  background: #283d31;
+  border: 1px solid #5e8c71;
+  border-radius: 3px;
+  color: #e8f5ec;
+  font-family: var(--display, serif);
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mhr-soldier {
+  position: absolute;
+  width: 24px;
+  height: 22px;
+  background: #d4b068;
+  border: 1px solid #7d6026;
+  border-radius: 3px;
+  color: #241a0d;
+  font-size: 0.7rem;
+  font-family: var(--display, serif);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mhr-soldier.s1 { top: 6px; left: 2px; }
+.mhr-soldier.s2 { top: 6px; right: 2px; }
+.mini-huarong-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-huarong-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 割圆术微型 */
+.mwb-geyuan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+.mini-geyuan-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.mgy-title {
+  font-family: var(--display, serif);
+  font-size: 0.8rem;
+  color: var(--dim, #665b4f);
+}
+.mini-geyuan-plate {
+  width: 130px;
+  height: 130px;
+  background: #f7f4eb;
+  border: 2px solid #2b261f;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  transition: transform 0.2s ease;
+}
+.mini-geyuan-plate:hover {
+  transform: scale(1.05);
+}
+.mgy-svg {
+  width: 110px;
+  height: 110px;
+}
+.mini-geyuan-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-geyuan-actions .mwb-action-btn {
   flex: 1;
 }
 

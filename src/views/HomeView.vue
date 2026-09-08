@@ -160,6 +160,8 @@ const MORE = [
   { to: '/guche', glyph: '车', label: '指南记里车', desc: '北宋燕肃指南车差速齿轮与卢道隆记里鼓车双层减速轮系' },
   { to: '/jiulian', glyph: '环', label: '案头九连环', desc: '大宋益智拓扑智巧，格雷码递归推演与铜钗金石自锁' },
   { to: '/bazhen', glyph: '阵', label: '孔明八阵图', desc: '鱼复江滩六十四石垒沙盘，群集微动力学与飞沙走石' },
+  { to: '/huarong', glyph: '容', label: '木版华容道', desc: '大宋榫卯益智木块，拓扑滑块物理与BFS图论自动推演' },
+  { to: '/geyuan', glyph: '割', label: '割圆密率', desc: '魏晋刘徽割圆术与正3072边形逼近，祖冲之密率355/113天平' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 

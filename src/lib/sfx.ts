@@ -689,6 +689,30 @@ export const sfx = {
     playStoneThud(vol)
     haptic(24)
   },
+  /** 华容道黄花梨木块在木槽中滑移的摩擦音 */
+  woodBlockSlide(vol = 0.04): void {
+    playWoodBlockSlide(vol)
+  },
+  /** 华容道木块落槽碰击四周榫卯边框的沉实笃笃声 */
+  woodBlockThud(vol = 0.07): void {
+    playWoodBlockThud(vol)
+    haptic(14)
+  },
+  /** 华容道曹操脱险破关通关庆贺金石合鸣 */
+  puzzleVictoryChime(vol = 0.09): void {
+    playPuzzleVictoryChime(vol)
+    haptic([20, 35, 60])
+  },
+  /** 刘徽割圆术每次加倍割分边长时的空灵墨线切分泛音 */
+  chordSliceSound(pitchMult = 1, vol = 0.06): void {
+    playChordSliceSound(pitchMult, vol)
+    haptic(10)
+  },
+  /** 祖冲之圆周率密率铜天平摆动摩擦与平衡微钟鸣 */
+  balanceBeamTilt(vol = 0.05): void {
+    playBalanceBeamTilt(vol)
+    haptic(8)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -2660,3 +2684,129 @@ function playStoneThud(vol = 0.07): void {
 
 
 
+
+
+/** 华容道黄花梨木块滑移的温润微摩擦声 */
+function playWoodBlockSlide(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.08
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(320 + Math.random() * 40, t0)
+  osc.frequency.exponentialRampToValueAtTime(210, t0 + dur)
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(450, t0)
+  filter.Q.setValueAtTime(2, t0)
+
+  gain.gain.setValueAtTime(vol * 0.7, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(filter).connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
+
+/** 华容道木块碰槽落定笃声 */
+function playWoodBlockThud(vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.06
+
+  const osc1 = c.createOscillator()
+  const gain1 = c.createGain()
+  osc1.type = 'sine'
+  osc1.frequency.setValueAtTime(360, t0)
+  osc1.frequency.exponentialRampToValueAtTime(110, t0 + dur)
+  gain1.gain.setValueAtTime(vol * 1.4, t0)
+  gain1.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'triangle'
+  osc2.frequency.setValueAtTime(840, t0)
+  osc2.frequency.exponentialRampToValueAtTime(260, t0 + 0.02)
+  gain2.gain.setValueAtTime(vol * 0.6, t0)
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.02)
+
+  osc1.connect(gain1).connect(c.destination)
+  osc2.connect(gain2).connect(c.destination)
+  osc1.start(t0)
+  osc2.start(t0)
+  osc1.stop(t0 + dur + 0.01)
+  osc2.stop(t0 + 0.03)
+}
+
+/** 华容道通关大胜五音欢庆钟乐 */
+function playPuzzleVictoryChime(vol = 0.09): void {
+  const c = ac()
+  if (!c) return
+  const pitches = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+  pitches.forEach((freq, idx) => {
+    const t0 = c.currentTime + idx * 0.09
+    const dur = 0.9
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, t0)
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.linearRampToValueAtTime(vol * (0.8 - idx * 0.05), t0 + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + dur + 0.02)
+  })
+}
+
+/** 刘徽割圆术空灵墨线切分泛音 */
+function playChordSliceSound(pitchMult = 1, vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.28
+  const baseFreq = 660 * Math.min(2.5, Math.max(0.6, pitchMult))
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(baseFreq, t0)
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, t0 + dur * 0.4)
+  osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.2, t0 + dur)
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol, t0 + 0.015)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.02)
+}
+
+/** 祖冲之圆周率密率铜天平微摆与配平微钟 */
+function playBalanceBeamTilt(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.25
+
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(1480, t0)
+  osc.frequency.exponentialRampToValueAtTime(1470, t0 + dur)
+
+  gain.gain.setValueAtTime(0.0001, t0)
+  gain.gain.linearRampToValueAtTime(vol * 0.8, t0 + 0.01)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+}
