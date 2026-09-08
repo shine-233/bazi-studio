@@ -11,11 +11,12 @@
  *   - 踏访钤印：点击直奔对应殿堂，加盖朱砂「入殿」印信；
  *   - 舆图画境 / 四路殿目 双模式无缝切换。
  */
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 import { vReveal } from '../lib/reveal'
+import TemplePanorama, { type PavilionNode } from '../components/TemplePanorama.vue'
 
 const router = useRouter()
 
@@ -25,20 +26,6 @@ interface Hall {
   glyph: string
   line: string
   courtyard: string
-}
-
-interface PavilionNode {
-  id: string
-  to: string
-  name: string
-  zone: string
-  who: string
-  quote: string
-  x: number
-  y: number
-  w: number
-  h: number
-  glyph: string
 }
 
 const GROUPS: Array<{ name: string; halls: Hall[] }> = [
@@ -216,27 +203,8 @@ const MAP_PAVILIONS: PavilionNode[] = [
   },
 ]
 
-const hoveredNode = ref<PavilionNode | null>(null)
 const selectedTo = ref<string | null>(null)
 const viewMode = ref<'map' | 'list'>('map')
-
-const activeInfo = computed(() => {
-  if (hoveredNode.value) return hoveredNode.value
-  if (selectedTo.value) {
-    return MAP_PAVILIONS.find((p) => p.to === selectedTo.value) ?? null
-  }
-  return null
-})
-
-function onHoverNode(p: PavilionNode): void {
-  if (hoveredNode.value?.id === p.id) return
-  hoveredNode.value = p
-  sfx.tick()
-}
-
-function onLeaveNode(): void {
-  hoveredNode.value = null
-}
 
 function go(to: string): void {
   selectedTo.value = to
@@ -279,158 +247,13 @@ function go(to: string): void {
       </div>
     </div>
 
-    <!-- 舆图画卷模式：宋式界画青石水墨画卷 -->
+    <!-- 舆图画卷模式：宋式界画活态全景与十二时辰游历台 -->
     <section v-if="viewMode === 'map'" class="card panorama-card" v-reveal="60">
-      <div class="map-viewport">
-        <!-- 舆图顶栏状态与批注 -->
-        <div class="map-status-bar">
-          <span class="status-seal">观</span>
-          <span class="status-text">
-            {{ activeInfo ? `【${activeInfo.name}】 · ${activeInfo.who}道长候驾` : '游目骋怀 · 悬停殿阁探听玄机' }}
-          </span>
-          <span v-if="activeInfo" class="status-quote">「{{ activeInfo.quote }}」</span>
-        </div>
-
-        <!-- 宋式全景建筑矢量舆图 -->
-        <svg
-          class="temple-svg"
-          viewBox="0 0 1000 560"
-          preserveAspectRatio="xMidYMid meet"
-          aria-label="道观全景舆图"
-        >
-          <!-- 远山轮廓与水墨云烟 -->
-          <g class="distant-mountains" opacity="0.35">
-            <path
-              d="M 20 220 Q 140 120 280 180 T 520 100 T 780 160 T 980 130 L 1000 560 L 0 560 Z"
-              fill="color-mix(in srgb, var(--dim) 14%, var(--panel-2))"
-            />
-            <path
-              d="M 120 180 Q 260 80 440 140 T 720 70 T 920 120 L 1000 560 L 0 560 Z"
-              fill="color-mix(in srgb, var(--dim) 22%, var(--panel-3))"
-            />
-          </g>
-
-          <!-- 祥云流霭 -->
-          <g class="clouds" opacity="0.4">
-            <path
-              d="M 80 140 Q 110 120, 140 140 Q 170 125, 200 140 Q 180 155, 140 152 Z"
-              fill="var(--inset)"
-              stroke="var(--line)"
-              stroke-width="1"
-            />
-            <path
-              d="M 820 200 Q 850 180, 880 200 Q 910 185, 940 200 Q 920 215, 880 212 Z"
-              fill="var(--inset)"
-              stroke="var(--line)"
-              stroke-width="1"
-            />
-            <path
-              d="M 380 70 Q 410 50, 440 70 Q 470 55, 500 70 Q 480 85, 440 82 Z"
-              fill="var(--inset)"
-              stroke="var(--line)"
-              stroke-width="1"
-            />
-          </g>
-
-          <!-- 青石步道连线 (Connecting Pathways) -->
-          <g class="stone-paths">
-            <!-- 山门至纯阳大殿 -->
-            <path d="M 500 470 L 500 420 L 370 420 L 370 380" class="path-line" />
-            <!-- 山门至司星台 -->
-            <path d="M 500 470 L 500 420 L 625 420 L 625 380" class="path-line" />
-            <!-- 纯阳殿至揲蓍堂 -->
-            <path d="M 320 380 L 205 380 L 205 360" class="path-line" />
-            <!-- 司星台至解签亭 -->
-            <path d="M 670 370 L 810 370 L 810 360" class="path-line" />
-            <!-- 纯阳殿至藏经阁 -->
-            <path d="M 370 350 L 370 290 L 280 290 L 280 220" class="path-line" />
-            <!-- 司星台至五行天穹 -->
-            <path d="M 625 340 L 625 280 L 750 280 L 750 210" class="path-line" />
-            <!-- 藏经阁至演易崖 -->
-            <path d="M 280 180 L 390 180 L 390 145 L 460 145" class="path-line" />
-            <!-- 五行坛至演易崖 -->
-            <path d="M 750 170 L 610 170 L 610 145 L 560 145" class="path-line" />
-          </g>
-
-          <!-- 各殿宇建筑节点 (Interactive Pavilions) -->
-          <g
-            v-for="p in MAP_PAVILIONS"
-            :key="p.id"
-            class="map-pavilion-node"
-            :class="{ active: hoveredNode?.id === p.id || selectedTo === p.to }"
-            @mouseenter="onHoverNode(p)"
-            @mouseleave="onLeaveNode"
-            @click="go(p.to)"
-          >
-            <!-- 殿基院落矩形台基 -->
-            <rect
-              :x="p.x - p.w / 2"
-              :y="p.y - p.h / 2"
-              :width="p.w"
-              :height="p.h"
-              class="pavilion-base"
-              rx="4"
-            />
-
-            <!-- 殿顶重檐挑角轮廓 -->
-            <path
-              :d="`
-                M ${p.x - p.w / 2 - 8} ${p.y - p.h / 2 + 10}
-                Q ${p.x} ${p.y - p.h / 2 - 16} ${p.x + p.w / 2 + 8} ${p.y - p.h / 2 + 10}
-                L ${p.x + p.w / 2} ${p.y - p.h / 2 + 14}
-                L ${p.x - p.w / 2} ${p.y - p.h / 2 + 14}
-                Z
-              `"
-              class="pavilion-roof"
-            />
-            <!-- 屋脊饰金点 -->
-            <circle :cx="p.x" :cy="p.y - p.h / 2 - 15" r="2.8" class="roof-finial" />
-
-            <!-- 飞檐檐角悬铃 -->
-            <circle :cx="p.x - p.w / 2 - 7" :cy="p.y - p.h / 2 + 13" r="1.8" class="roof-bell" />
-            <circle :cx="p.x + p.w / 2 + 7" :cy="p.y - p.h / 2 + 13" r="1.8" class="roof-bell" />
-
-            <!-- 殿阁匾额朱印与字样 -->
-            <rect
-              :x="p.x - 14"
-              :y="p.y - 12"
-              width="28"
-              height="24"
-              class="pavilion-signboard"
-              rx="2"
-            />
-            <text :x="p.x" :y="p.y + 4" class="pavilion-glyph">{{ p.glyph }}</text>
-
-            <!-- 殿堂名称标签 -->
-            <text :x="p.x" :y="p.y + p.h / 2 + 18" class="pavilion-label">
-              {{ p.name }}
-            </text>
-
-            <!-- 当值道长名签 -->
-            <g class="sage-tag-pill" :transform="`translate(${p.x + p.w / 2 - 16}, ${p.y - p.h / 2 - 10})`">
-              <rect x="0" y="0" width="30" height="14" rx="2" class="tag-box" />
-              <text x="15" y="10" class="tag-txt">{{ p.who }}</text>
-            </g>
-          </g>
-        </svg>
-
-        <!-- 悬停交互详情卡 -->
-        <transition name="pop-card">
-          <div v-if="hoveredNode" class="map-hover-card" :style="{ left: `${hoveredNode.x / 10}%`, top: `${hoveredNode.y / 5.6}%` }">
-            <div class="hover-head">
-              <span class="hover-seal">{{ hoveredNode.glyph }}</span>
-              <div class="hover-titles">
-                <b>{{ hoveredNode.name }}</b>
-                <small>{{ hoveredNode.zone }} · 当值道长 {{ hoveredNode.who }}</small>
-              </div>
-            </div>
-            <p class="hover-quote">「{{ hoveredNode.quote }}」</p>
-            <button class="hover-enter-btn" @click.stop="go(hoveredNode.to)">
-              移步入殿 →
-            </button>
-          </div>
-        </transition>
-      </div>
+      <TemplePanorama
+        :pavilions="MAP_PAVILIONS"
+        :active-to="selectedTo"
+        @select="go"
+      />
     </section>
 
     <!-- 四路殿堂名目（完整网格） -->
@@ -522,219 +345,6 @@ function go(to: string): void {
   overflow: hidden;
   border: var(--rule-mid) solid var(--fg);
   border-bottom: var(--rule-hair) solid var(--gold);
-}
-
-.map-viewport {
-  position: relative;
-  width: 100%;
-  background: var(--paper, #f7f4ec);
-  overflow: hidden;
-}
-
-.map-status-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-4);
-  background: var(--panel);
-  border-bottom: var(--rule-hair) solid var(--line);
-  font-family: var(--display);
-  font-size: var(--fs-sub);
-  color: var(--fg);
-}
-
-.status-seal {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  background: var(--gold);
-  color: var(--on-accent);
-  font-weight: 700;
-  font-size: 0.8rem;
-  border-radius: 2px;
-}
-
-.status-quote {
-  color: var(--gold);
-  font-style: italic;
-  margin-left: auto;
-}
-
-.temple-svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 380px;
-}
-
-/* 青石古道 */
-.path-line {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 2.2;
-  stroke-dasharray: 4 3;
-  stroke-linecap: round;
-}
-
-/* 殿宇节点 */
-.map-pavilion-node {
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.pavilion-base {
-  fill: var(--panel);
-  stroke: var(--fg);
-  stroke-width: 1.8;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.1));
-  transition: all var(--dur-fast) var(--ease-out);
-}
-
-.pavilion-roof {
-  fill: var(--panel-2);
-  stroke: var(--fg);
-  stroke-width: 1.6;
-  transition: all var(--dur-fast) var(--ease-out);
-}
-
-.roof-finial {
-  fill: var(--gold);
-}
-
-.roof-bell {
-  fill: var(--fg);
-  opacity: 0.7;
-}
-
-.pavilion-signboard {
-  fill: var(--gold);
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.pavilion-glyph {
-  fill: var(--on-accent);
-  font-family: var(--display);
-  font-size: 13px;
-  font-weight: 700;
-  text-anchor: middle;
-  dominant-baseline: middle;
-}
-
-.pavilion-label {
-  fill: var(--fg);
-  font-family: var(--display);
-  font-size: 12px;
-  font-weight: 700;
-  text-anchor: middle;
-  letter-spacing: 0.06em;
-}
-
-.sage-tag-pill .tag-box {
-  fill: var(--panel);
-  stroke: var(--gold);
-  stroke-width: 1;
-}
-
-.sage-tag-pill .tag-txt {
-  fill: var(--gold);
-  font-family: var(--display);
-  font-size: 9px;
-  text-anchor: middle;
-  font-weight: 700;
-}
-
-/* 悬停与激活态 */
-.map-pavilion-node:hover .pavilion-base,
-.map-pavilion-node.active .pavilion-base {
-  stroke: var(--gold);
-  fill: color-mix(in srgb, var(--gold) 10%, var(--panel));
-}
-
-.map-pavilion-node:hover .pavilion-roof,
-.map-pavilion-node.active .pavilion-roof {
-  stroke: var(--gold);
-  fill: color-mix(in srgb, var(--gold) 20%, var(--panel-2));
-}
-
-.map-pavilion-node:hover .pavilion-label,
-.map-pavilion-node.active .pavilion-label {
-  fill: var(--gold);
-}
-
-/* 浮动指引卡 */
-.map-hover-card {
-  position: absolute;
-  transform: translate(-50%, -115%);
-  z-index: 50;
-  width: 240px;
-  background: var(--paper, #f7f4ec);
-  border: var(--rule-mid) solid var(--fg);
-  border-radius: var(--r-sm);
-  padding: var(--sp-3);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  pointer-events: auto;
-}
-
-.hover-head {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  border-bottom: var(--rule-hair) dashed var(--line);
-  padding-bottom: 6px;
-  margin-bottom: 6px;
-}
-
-.hover-seal {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  background: var(--gold);
-  color: var(--on-accent);
-  font-family: var(--display);
-  font-size: 0.9rem;
-  font-weight: 700;
-  border-radius: 2px;
-}
-
-.hover-titles b {
-  display: block;
-  font-family: var(--display);
-  font-size: 0.92rem;
-  color: var(--fg);
-}
-
-.hover-titles small {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--dim);
-}
-
-.hover-quote {
-  margin: 0 0 8px;
-  font-family: var(--display);
-  font-size: 0.82rem;
-  color: var(--fg);
-  line-height: var(--lh-loose);
-  font-style: italic;
-}
-
-.hover-enter-btn {
-  width: 100%;
-  padding: 4px 0;
-  background: var(--gold);
-  color: var(--on-accent);
-  border: none;
-  border-radius: 2px;
-  font-family: var(--display);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-.hover-enter-btn:hover {
-  opacity: 0.9;
 }
 
 /* 四路殿宇名目 */
