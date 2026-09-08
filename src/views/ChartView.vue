@@ -12,6 +12,7 @@ import ShareButton from '../components/ShareButton.vue'
 import VermilionSeal from '../components/VermilionSeal.vue'
 import RichText from '../components/RichText.vue'
 import BranchWheel from '../components/BranchWheel.vue'
+import ChengguScale from '../components/ChengguScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
 import { interpret } from '../lib/interpret'
@@ -33,6 +34,25 @@ const selftestOut = ref<string>('')
 const historyList = ref<HistoryItem[]>(loadHistory())
 /** 三维山河图选中的大运步序：与下方时间轴双向联动 */
 const voyageSel = ref<number | null>(null)
+
+const lunarDateInfo = computed(() => {
+  if (!result.value) return null
+  const dtp = dt.value.split('-').map(Number)
+  const tmp = tm.value.split(':').map(Number)
+  if (dtp.length < 3 || tmp.length < 2) return null
+  try {
+    const s = Solar.fromYmdHms(dtp[0]!, dtp[1]!, dtp[2]!, tmp[0]!, tmp[1]!, 0)
+    const l = s.getLunar()
+    return {
+      yearGz: l.getYearInGanZhi(),
+      lunarMonth: Math.abs(l.getMonth()),
+      lunarDay: l.getDay(),
+      hourZhi: l.getTimeZhi(),
+    }
+  } catch {
+    return null
+  }
+})
 
 onMounted(async () => {
   if (route.query.dt) dt.value = String(route.query.dt)
@@ -258,6 +278,15 @@ function lunarInfo(): string | null {
           <b v-for="f in result.fav" :key="f" class="ele fav-ele" :class="`ele-${f}`">{{ f }}</b>
         </p>
       </div>
+
+      <!-- 袁天罡称骨神台 · 物理戥秤 -->
+      <ChengguScale
+        v-if="lunarDateInfo"
+        :year-gz="lunarDateInfo.yearGz"
+        :lunar-month="lunarDateInfo.lunarMonth"
+        :lunar-day="lunarDateInfo.lunarDay"
+        :hour-zhi="lunarDateInfo.hourZhi"
+      />
 
       <div class="grid-2">
         <div class="card center-card">

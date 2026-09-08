@@ -7,6 +7,12 @@ import { addRecord } from '../lib/records'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 import VermilionSeal from '../components/VermilionSeal.vue'
+import RubbingDesk from '../components/RubbingDesk.vue'
+
+const showRubbing = ref(false)
+function onPeeled(): void {
+  markCollected(shown.value.no)
+}
 
 const dateKey = todayKey()
 const todaySign = drawSign(dateKey)
@@ -352,6 +358,9 @@ function reshuffle(): void {
           </div>
         </article>
         <div class="actions">
+          <button class="primary" @click="showRubbing = true">
+            <span>朱砂木刻拓印</span>
+          </button>
           <button class="ghost" @click="reshuffle()">再摇一支</button>
           <button class="ghost" @click="backToTube">收起签筒</button>
         </div>
@@ -417,6 +426,18 @@ function reshuffle(): void {
         </table>
       </div>
     </section>
+    <!-- 宣纸朱砂木刻拓印工坊 -->
+    <RubbingDesk
+      v-if="showRubbing"
+      :sign="{
+        no: shown.no,
+        tier: shown.tier,
+        poem: shown.poem,
+        mean: shown.note,
+      }"
+      @close="showRubbing = false"
+      @peeled="onPeeled"
+    />
   </main>
 </template>
 

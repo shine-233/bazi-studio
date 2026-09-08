@@ -7,6 +7,7 @@ import { addRecord } from '../lib/records'
 import { ELE_B } from '../lib/constants'
 import { sfx } from '../lib/sfx'
 import VermilionSeal from '../components/VermilionSeal.vue'
+import CoinTossBench from '../components/CoinTossBench.vue'
 
 type Phase = 'ready' | 'casting' | 'done'
 
@@ -48,10 +49,20 @@ function castOnce(): void {
   sfx.coinClash(0.08)
 }
 
-function onCoinClick(i: number): void {
-  if (phase.value === 'casting') return
-  currentCoins.value[i] = !currentCoins.value[i]
-  sfx.coinClash(0.05)
+function onBenchToss(backs: number, coins: [boolean, boolean, boolean]): void {
+  currentCoins.value = coins
+  tosses.value.push(backs)
+  if (tosses.value.length >= 6) {
+    phase.value = 'done'
+    sfx.gong()
+    if (chart.value) {
+      addRecord({
+        kind: 'liuyao',
+        title: `六爻 · ${chart.value.name}${chart.value.changedName ? ' 之 ' + chart.value.changedName : ''}`,
+        detail: YONGSHEN_MAP.find((x) => x.key === question.value)!.label,
+      })
+    }
+  }
 }
 
 function startCast(): void {
@@ -185,35 +196,13 @@ const libRows = computed(() => {
         <button class="ghost small" :disabled="tosses.length === 0" @click="reset">重新来</button>
       </div>
 
-      <!-- 铜钱台 -->
-      <div class="coin-stage" :class="{ shaking: phase === 'casting' }">
-        <div
-          v-for="(isBack, i) in currentCoins"
-          :key="i"
-          class="coin"
-          :class="{ spin: phase === 'casting', back: isBack }"
-          :style="{ '--d': i * 0.12 + 's' }"
-          :title="isBack ? '背面（阴面）· 点击翻转' : '字面（阳面·天机通宝）· 点击翻转'"
-          @click="onCoinClick(i)"
-        >
-          <span class="hole"></span>
-          <template v-if="!isBack">
-            <span class="mint mint-t">天</span>
-            <span class="mint mint-b">宝</span>
-            <span class="mint mint-l">机</span>
-            <span class="mint mint-r">通</span>
-          </template>
-          <template v-else>
-            <span class="mint mint-t mint-sm">满</span>
-            <span class="mint mint-b mint-sm">泉</span>
-            <span class="mint mint-l mint-sm">宝</span>
-            <span class="mint mint-r mint-sm">文</span>
-          </template>
-        </div>
-      </div>
-      <p class="note coin-hint">
-        {{ phase === 'casting' ? '铜钱空中回旋，正辨爻象…' : tosses.length >= 6 ? '六爻俱定，可点按卦盘任意爻线发动变卦' : '三钱成一爻，共掷六次成卦 · 点击铜钱可试翻字背' }}
-      </p>
+      <!-- 案头青铜通宝抛掷台 -->
+      <CoinTossBench
+        :tosses="tosses"
+        :disabled="phase === 'casting'"
+        @toss="onBenchToss"
+        @reset="reset"
+      />
 
       <!-- 手动记录 -->
       <div v-if="!autoMode && phase !== 'done'" class="manual">
