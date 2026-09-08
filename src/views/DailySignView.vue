@@ -242,10 +242,10 @@ function reshuffle(): void {
 
 <template>
   <main class="page">
-    <h1>云鹤灵签</h1>
+    <h1>云鹤灵签 · 感而遂通</h1>
     <p class="sub">
-      签筒里六十支签：三十六支七言、二十四支五绝，都是观里自拟的。
-      每日首签按日期轮定——同一天来抽，人人同一支；心里有具体的事，就填一句再摇「随手签」，签只管当下。
+      六十甲子神签，秉天心以昭休咎。
+      每日首签遵律历轮定，感应日精月华；遇事踌躇，默存所问，振掷竹筒以求「机缘随手签」。神明默契，吉凶由心。
     </p>
 
     <div class="grid-top" v-reveal>
@@ -274,14 +274,14 @@ function reshuffle(): void {
             <em>{{ h.god }}</em>
           </button>
         </div>
-        <p class="note">点任意时辰看十二神提示；金字为黄道吉时，描边是当前时辰。</p>
+        <p class="note">青龙明堂金匮天德玉堂司命为六黄道；白虎天刑朱雀天牢玄武勾陈为六黑道。金字为吉神照临，朱线标识目下当时。</p>
       </div>
     </div>
 
     <section class="card stage-card" v-reveal="80">
       <div class="q-row">
         <label>心里想问的事（可不填）</label>
-        <input v-model="question" type="text" maxlength="30" placeholder="如：要不要答应那次调动" />
+        <input v-model="question" type="text" maxlength="30" placeholder="如：岁运谋迁、求财问利、问疾出行" />
       </div>
 
       <!-- 签筒：支持指针横向拖拽摇晃微物理与直接点按 -->

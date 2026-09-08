@@ -149,13 +149,25 @@
           </div>
         </div>
 
-        <!-- 4. 五行气机分布柱状图 -->
+        <!-- 4. 五行气机分布柱状图与动态天平推演沙盘 -->
         <div class="wuxing-balance-card">
           <div class="wbc-head">
-            <span class="wbc-title">原局五行气机分布</span>
-            <span class="text-xs text-[#6e6557]">金木水火土得气数</span>
+            <span class="wbc-title">原局气数与天平推演</span>
+            <div class="wbc-tabs">
+              <button
+                class="wbc-tab"
+                :class="{ on: wuxingMode === 'bars' }"
+                @click="wuxingMode = 'bars'; sfx.tick()"
+              >原局气数柱</button>
+              <button
+                class="wbc-tab"
+                :class="{ on: wuxingMode === 'scale' }"
+                @click="wuxingMode = 'scale'; sfx.tick()"
+              >⚖️ 五行动态天平</button>
+            </div>
           </div>
-          <div class="wbc-bars">
+
+          <div v-if="wuxingMode === 'bars'" class="wbc-bars">
             <div
               v-for="e in ['木', '火', '土', '金', '水'] as const"
               :key="e"
@@ -174,6 +186,14 @@
               <span class="bar-name">{{ e }}</span>
             </div>
           </div>
+
+          <!-- 子平五行动态天平 -->
+          <WuxingBalanceScale
+            v-else
+            :initial-counts="chart.cnt"
+            :day-master-stem="chart.ps[2][0]"
+            :day-master-ele="chart.dmg"
+          />
         </div>
 
         <!-- 5. 直通全盘深度分析行动栏 -->
@@ -204,6 +224,7 @@ import { toast } from '../lib/toast'
 import { ELE_S, ELE_B, NAYIN_OF } from '../lib/constants'
 import type { Element } from '../lib/constants'
 import BaziRelationRibbons from './BaziRelationRibbons.vue'
+import WuxingBalanceScale from './WuxingBalanceScale.vue'
 
 const router = useRouter()
 
@@ -211,6 +232,7 @@ const dt = ref('2002-10-26')
 const tm = ref('10:15')
 const gender = ref(1) // 1: 乾造, 0: 坤造
 const chart = ref<ChartResult | null>(null)
+const wuxingMode = ref<'bars' | 'scale'>('bars')
 
 function getEleColor(e: Element): string {
   const map: Record<Element, string> = {
@@ -776,6 +798,28 @@ onMounted(() => {
   font-size: 12.5px;
   font-weight: bold;
   color: #1f1a14;
+}
+.wbc-tabs {
+  display: flex;
+  gap: 6px;
+}
+.wbc-tab {
+  font-size: 11px;
+  padding: 3px 8px;
+  background: #f7f4eb;
+  border: 1px solid rgba(43, 38, 31, 0.18);
+  border-radius: 3px;
+  color: #554e44;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.wbc-tab:hover {
+  background: #ede8dc;
+}
+.wbc-tab.on {
+  background: #8c2d19;
+  color: #fff;
+  border-color: #8c2d19;
 }
 .wbc-bars {
   display: flex;

@@ -14,6 +14,7 @@ import RichText from '../components/RichText.vue'
 import BranchWheel from '../components/BranchWheel.vue'
 import ChengguScale from '../components/ChengguScale.vue'
 import BaziRelationRibbons from '../components/BaziRelationRibbons.vue'
+import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
 import { interpret } from '../lib/interpret'
@@ -341,6 +342,13 @@ function lunarInfo(): string | null {
           </div>
         </div>
         <p class="note">八个字里五行各占几份，一眼看出哪里厚、哪里薄。缺的那行未必是坏事，但通常是命里要补的功课。</p>
+
+        <!-- 子平五行气机天平与沙盘推演 -->
+        <WuxingBalanceScale
+          :initial-counts="result.cnt"
+          :day-master-stem="result.ps[2][0]"
+          :day-master-ele="result.dmg"
+        />
       </div>
 
       <div class="card">

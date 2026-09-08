@@ -172,10 +172,10 @@ function cx(i: number): number {
     <div class="card hoverable">
       <div class="header-split">
         <div>
-          <h2><DecryptTitle text="格局辞典 · 五书互证谱系" /></h2>
+          <h2><DecryptTitle text="格局大典 · 四十九经典格局考" /></h2>
           <p class="sub">
-            49 个特殊与常用格局，逐个统计七书中的出现次数并摘录原文。凡两书以上独立记载且可追溯源流者，
-            标记为「古典互证」。点击任意星宿或格局卡查看书证分布与原文节选。
+            考订四十九大子平经典与变异名格，于《三命通会》《渊海子平》《神峰通考》《滴天髓》《子平真诠》中寻绎源流。
+            两书以上互印者标为「古法金鉴」。星宿连珠，点按即可披览源流本义与先贤辨证。
           </p>
         </div>
         <div class="view-toggles">

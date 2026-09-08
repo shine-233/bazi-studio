@@ -353,11 +353,11 @@ const balanceVerdict = computed(() => {
           </div>
           <p class="sub">四柱 {{ chart.ps.join(' ') }} · 日主 {{ chart.dmg }} · 喜用 {{ chart.fav.join('、') || '中和' }}</p>
 
-          <!-- 智能补泻研判卡 -->
+          <!-- 五行损益药石考 -->
           <div v-if="balanceVerdict" class="verdict-box">
             <div class="verdict-head">
               <span class="v-seal">断</span>
-              <b>五行损益研判</b>
+              <b>五行气机损益药石考</b>
             </div>
             <p class="verdict-text">
               最旺为<b>{{ balanceVerdict.strongest }}</b>（{{ balanceVerdict.strongestCount }}字），

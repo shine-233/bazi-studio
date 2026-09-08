@@ -46,7 +46,7 @@ interface Pan {
   dayGZ: string
   zhiFuXing: string
   zhiShiMen: string
-  tian: Record<number, { xing: string; men: string; shen: string }>
+  tian: Record<number, { xing: string; men: string; shen: string; gan: string; qinGan?: string }>
   geju: string[]
 }
 
@@ -112,7 +112,7 @@ function qiMenPan(d: Date): Pan {
   if (p0 === 5) p0 = 2
   const deltaS = ((RING.indexOf(p0) - RING.indexOf(fuPal)) % 8 + 8) % 8
 
-  const tian: Record<number, { xing: string; men: string; shen: string }> = {}
+  const tian: Record<number, { xing: string; men: string; shen: string; gan: string; qinGan?: string }> = {}
   for (let i = 0; i < 8; i++) {
     const pal = RING[i]!
     const fromI = ((i - deltaS) % 8 + 8) % 8
@@ -120,13 +120,96 @@ function qiMenPan(d: Date): Pan {
     const xing = XING[fromPal]!
     const men = (MEN0[fromPal] ?? '死') + '门'
     const shen = SHEN_SEQ[((i - deltaS) % 8 + 8) % 8]!
-    tian[pal] = { xing, men, shen }
+    const gan = diPan[fromPal] ?? ''
+    const qinGan = fromPal === 2 ? diPan[5] : undefined
+    tian[pal] = { xing, men, shen, gan, qinGan }
   }
 
-  /* 格局自动侦测 */
+  /* 经典十六大奇门吉凶格局深度侦测 */
   const geju: string[] = []
-  if (deltaS === 0) geju.push('伏吟格 · 星门伏吟，凡事宜静不宜动')
-  if (deltaS === 4) geju.push('反吟格 · 星门对冲，事多反复变易')
+  if (deltaS === 0) geju.push('伏吟格 · 星门伏吟，天地肃静，凡事宜守不宜进')
+  if (deltaS === 4) geju.push('反吟格 · 星门对冲，乾坤反复，事多突变易生枝节')
+
+  for (let i = 0; i < 8; i++) {
+    const pal = RING[i]!
+    const tG = tian[pal]?.gan ?? ''
+    const dG = diPan[pal] ?? ''
+    const m = tian[pal]?.men ?? ''
+    const s = tian[pal]?.shen ?? ''
+
+    // 吉格
+    if ((tG === '戊' && dG === '丙') || (dG === '戊' && s === '值符')) {
+      geju.push(`青龙返首 · ${pal}宫戊加丙，为第一吉格，谋为万事亨通，求财仕进两相宜`)
+    }
+    if (tG === '丙' && dG === '戊') {
+      geju.push(`飞鸟跌穴 · ${pal}宫丙加戊，不谋自就，诸事通泰，吉庆自天而降`)
+    }
+    if (m === zhiShiMen && dG === '丁') {
+      geju.push(`玉女守门 · ${pal}宫直使门临地盘丁奇，阴私和合，宴饮密谋利遂`)
+    }
+    if (tG === '丙' && m === '生门' && (dG === '丁' || pal === 6)) {
+      geju.push(`天遁 · ${pal}宫丙奇生门得天威，利见贵人，求官仕进乘风直上`)
+    }
+    if (tG === '乙' && m === '开门' && dG === '己') {
+      geju.push(`地遁 · ${pal}宫乙奇开门合地利，利安营扎寨，藏金匿宝，隐迹安居`)
+    }
+    if (tG === '丁' && m === '休门' && s === '太阴') {
+      geju.push(`人遁 · ${pal}宫丁奇休门会太阴，得人和和睦，交友婚姻密谋通达`)
+    }
+    if (tG === '丙' && m === '生门' && s === '九天') {
+      geju.push(`神遁 · ${pal}宫丙奇生门临九天，神明护佑，用兵出奇必获全胜`)
+    }
+    if (tG === '乙' && m === '开门' && s === '九地') {
+      geju.push(`鬼遁 · ${pal}宫乙奇开门临九地，机谋幽奥，避难潜形无人得察`)
+    }
+    if (tG === '乙' && m === '开门' && pal === 4) {
+      geju.push(`风遁 · ${pal}宫乙奇开门落巽风，顺风扬帆，呼风唤雨事半功倍`)
+    }
+    if (tG === '乙' && m === '开门' && pal === 1) {
+      geju.push(`云遁 · ${pal}宫乙奇开门落坎水，云从龙变，祈雨设伏得天象助`)
+    }
+    if (tG === '乙' && m === '休门' && (pal === 1 || pal === 3)) {
+      geju.push(`龙遁 · ${pal}宫乙奇休门临水木，神龙戏水，求财出入通畅无阻`)
+    }
+    if (tG === '庚' && m === '开门' && pal === 8) {
+      geju.push(`虎遁 · ${pal}宫庚金开门临艮山，猛虎归山，威震敌胆，压服强梁`)
+    }
+    if (['乙', '丙', '丁'].includes(tG) && m === zhiShiMen) {
+      geju.push(`三奇得使 · ${pal}宫${tG}奇临直使门，得贵人差遣差使，功名顺畅`)
+    }
+
+    // 凶格
+    if (tG === '庚' && dG === '乙') {
+      geju.push(`白虎猖狂 · ${pal}宫天盘庚加地盘乙，主客失和，夫妻反目，远行防伤`)
+    }
+    if (tG === '乙' && dG === '庚') {
+      geju.push(`青龙逃走 · ${pal}宫天盘乙加地盘庚，财散人离，奴仆拐带，不可轻动`)
+    }
+    if (tG === '丁' && dG === '癸') {
+      geju.push(`朱雀投江 · ${pal}宫天盘丁加地盘癸，文书阻溺，音信全无，口舌官非`)
+    }
+    if (tG === '癸' && dG === '丁') {
+      geju.push(`螣蛇夭矫 · ${pal}宫天盘癸加地盘丁，怪异虚惊，文书有失，火烛之患`)
+    }
+    if (tG === '丙' && dG === '庚') {
+      geju.push(`荧入太白 · ${pal}宫天盘丙加地盘庚，门户有破，盗贼暗窥，慎防反噬`)
+    }
+    if (tG === '庚' && dG === '丙') {
+      geju.push(`太白入荧 · ${pal}宫天盘庚加地盘丙，暴客突至，防反客为主，退步自保`)
+    }
+    if (tG === '庚' && dG === '己') {
+      geju.push(`刑格 · ${pal}宫天盘庚加地盘己，官讼刑狱，车马折轴破损`)
+    }
+    if (tG === '庚' && dG === '壬') {
+      geju.push(`小蛇化龙/孛格 · ${pal}宫天盘庚加地盘壬，谋事翻覆，小人作祟是非丛生`)
+    }
+    if (tG === '庚' && dG === '癸') {
+      geju.push(`大格 · ${pal}宫天盘庚加地盘癸，道路阻绝，舟车关隘不可前`)
+    }
+    if (tG === '庚' && dG === '辛') {
+      geju.push(`小格 · ${pal}宫天盘庚加地盘辛，求谋多碍，兄弟相争，半途生变`)
+    }
+  }
 
   // 门迫
   const MEN_PO: Record<string, number[]> = {
@@ -135,20 +218,14 @@ function qiMenPan(d: Date): Pan {
   for (let i = 0; i < 8; i++) {
     const pal = RING[i]!
     const m = tian[pal]?.men ?? ''
-    if (MEN_PO[m]?.includes(pal)) geju.push(`门迫 · ${m}落${pal}宫受制`)
+    if (MEN_PO[m]?.includes(pal)) geju.push(`门迫 · ${m}落${pal}宫受制，吉门不吉凶门更烈`)
   }
 
   // 六仪击刑
   const JI_XING: Record<string, number> = { 戊: 3, 己: 2, 庚: 8, 辛: 9, 壬: 4, 癸: 4 }
   for (let i = 1; i <= 9; i++) {
     const y = diPan[i]
-    if (y && JI_XING[y] === i) geju.push(`六仪击刑 · ${y}仪落${i}宫犯刑`)
-  }
-
-  // 吉格简测
-  for (let i = 1; i <= 9; i++) {
-    if (diPan[i] === '戊' && tian[i]?.shen === '值符') geju.push(`青龙返首 · ${i}宫逢值符加戊，大吉`)
-    if (diPan[i] === '丙' && tian[i]?.men.startsWith('生')) geju.push(`飞鸟跌穴 · ${i}宫丙奇得生门，谋事亨通`)
+    if (y && JI_XING[y] === i) geju.push(`六仪击刑 · ${y}仪落${i}宫犯刑破煞`)
   }
 
   return {
@@ -226,11 +303,36 @@ const YS: Record<string, { men?: string; xing?: string; gan?: string; ma?: boole
   考试: { men: '景', gan: '丁', label: '景门主文书，丁奇为文章' },
 }
 const yscat = ref<keyof typeof YS>('求财')
+const gejuFilter = ref<'all' | 'ji' | 'xiong'>('all')
 
-const ysVerdict = computed(() => {
-  if (!pan.value) return ''
+const filteredGeju = computed(() => {
+  if (!pan.value) return []
+  if (gejuFilter.value === 'ji') {
+    return pan.value.geju.filter((g) =>
+      g.includes('返首') || g.includes('跌穴') || g.includes('守门') || g.includes('遁') || g.includes('得使') || g.includes('大吉'),
+    )
+  }
+  if (gejuFilter.value === 'xiong') {
+    return pan.value.geju.filter((g) =>
+      g.includes('猖狂') || g.includes('逃走') || g.includes('投江') || g.includes('夭矫') || g.includes('太白') || g.includes('刑') || g.includes('孛') || g.includes('格') || g.includes('迫') || g.includes('破'),
+    )
+  }
+  return pan.value.geju
+})
+
+function focusGejuPalace(gj: string): void {
+  const m = gj.match(/(\d)\s*宫/)
+  if (m && m[1]) {
+    selPal.value = Number(m[1])
+    sfx.sealStamp()
+  } else {
+    sfx.blip()
+  }
+}
+
+const ysPalace = computed<number | null>(() => {
+  if (!pan.value) return null
   const cfg = YS[yscat.value]!
-  const hits: string[] = []
   const findMenPal = (m: string): number | null => {
     for (let i = 0; i < 8; i++) if (pan.value!.tian[RING[i]!]!.men.startsWith(m)) return RING[i]!
     return null
@@ -244,6 +346,22 @@ const ysVerdict = computed(() => {
   if (pal === null && cfg.xing && cfg.xing !== '值符') {
     for (let i = 1; i <= 9; i++) if (pan.value.tian[i]?.xing === cfg.xing) pal = i
   }
+  return pal
+})
+
+function selectYongShen(cat: keyof typeof YS): void {
+  yscat.value = cat
+  sfx.ding()
+  if (ysPalace.value) {
+    selPal.value = ysPalace.value
+  }
+}
+
+const ysVerdict = computed(() => {
+  if (!pan.value) return ''
+  const cfg = YS[yscat.value]!
+  const hits: string[] = []
+  const pal = ysPalace.value
   if (pal === null || pal === undefined) return `${cfg.label}——盘面暂未锁定其落宫，细断从略。`
   const info = pan.value.tian[pal]
   const bad = pan.value.geju.filter((gj) => gjHits(gj, pal) || gj.startsWith('伏吟') || gj.startsWith('反吟'))
@@ -257,10 +375,10 @@ const ysVerdict = computed(() => {
 
 <template>
   <main class="page qimen-page">
-    <SectionCard title="奇门遁甲 · 入门盘">
+    <SectionCard title="奇门遁甲 · 帝王秘笈三元全盘">
       <p class="sub">
-        奇门遁甲为帝王之学。以节气定阴阳二遁与三元九局，布地盘三奇六仪，
-        再转动天盘九星八门与八神，标出旬空、驿马与克应格局。
+        《烟波钓叟歌》：“阴阳顺逆妙难穷，二至还乡一九宫。若能了达阴阳理，天地都来一掌中。”
+        以二十四节气定阴阳二遁与三元九局，布地盘三奇六仪，璇玑转动天星、人门与八神，十六大绝世格局与行军兵家谋略毫发毕显。
       </p>
 
       <!-- 时辰模式选择：当前时辰 vs 自选时刻 -->
@@ -342,30 +460,37 @@ const ysVerdict = computed(() => {
           <div v-for="row in GRID" :key="row.join()" class="prow">
             <div
               v-for="n in row" :key="n"
-              class="pcell" :class="{ on: selPal === n }"
+              class="pcell"
+              :class="{ on: selPal === n, 'is-ys': ysPalace === n }"
               role="button" tabindex="0"
               @click="pickPal(n)"
               @keydown.enter.prevent="pickPal(n)"
               @keydown.space.prevent="pickPal(n)"
             >
-              <span class="no">{{ n }}</span>
-              <span class="shen" :class="{ zf: pan.tian[n]?.shen === '值符' }">
-                {{ pan.tian[n]?.shen ?? '—' }}
-              </span>
-              <span class="yi">{{ pan.diPan[n] || '中五' }}</span>
-              <span class="xm">
-                <template v-if="pan.tian[n]">
-                  <b>{{ pan.tian[n]?.xing }}</b>{{ pan.tian[n]?.men }}
-                </template>
-                <template v-else>寄坤二</template>
-              </span>
+              <div class="pcell-grid-inner">
+                <div class="pcell-header">
+                  <span class="p-tgan" :title="'天盘干：' + (pan.tian[n]?.gan || '—')">{{ pan.tian[n]?.gan || '—' }}</span>
+                  <span class="p-xing">{{ pan.tian[n]?.xing || '—' }}</span>
+                  <span class="p-shen" :class="{ zf: pan.tian[n]?.shen === '值符' }">{{ pan.tian[n]?.shen || '—' }}</span>
+                </div>
+                <div class="pcell-center">
+                  <span class="p-men" :class="{ 'men-ji': ['开门','休门','生门'].includes(pan.tian[n]?.men ?? '') }">
+                    {{ pan.tian[n]?.men || '寄坤' }}
+                  </span>
+                </div>
+                <div class="pcell-footer">
+                  <span class="p-pal-id">{{ n }} · {{ PALACE_TIP[n]?.gua.slice(0, 1) }}</span>
+                  <span class="p-dgan" :title="'地盘仪：' + (pan.diPan[n] || '中五')">{{ pan.diPan[n] || '中五' }}</span>
+                </div>
+              </div>
+              <span v-if="ysPalace === n" class="ys-mark-badge">用神</span>
             </div>
           </div>
         </div>
 
         <p class="note pal-note">
           {{ pan.yangDun ? '阳遁顺布六仪，阴遁逆布' : '阴遁逆布六仪，阳遁顺布' }}；戊己庚辛壬癸为六仪，乙丙丁为三奇；
-          中五宫寄坤二宫。
+          中五宫寄坤二宫看。
         </p>
       </SectionCard>
 
@@ -382,32 +507,98 @@ const ysVerdict = computed(() => {
             <p>
               地盘三奇六仪：<b>{{ pan.diPan[selPal] || '寄坤二' }}</b>；
               <template v-if="pan.tian[selPal]">
-                天盘飞临：<b>{{ pan.tian[selPal]?.xing }}</b> · <b>{{ pan.tian[selPal]?.men }}</b>（{{ MEN_MEANING[pan.tian[selPal]?.men ?? ''] }}）；
+                天盘飞临：<b>{{ pan.tian[selPal]?.gan ? pan.tian[selPal]?.gan + '·' : '' }}{{ pan.tian[selPal]?.xing }}</b> · <b>{{ pan.tian[selPal]?.men }}</b>（{{ MEN_MEANING[pan.tian[selPal]?.men ?? ''] }}）；
                 八神加护：<b>{{ pan.tian[selPal]?.shen }}</b>。
               </template>
               <template v-else>中五宫寄坤二宫看。</template>
             </p>
             <p class="pal-geju-check">
-              {{ pan.geju.some((gj) => gjHits(gj, selPal)) ? '⚠ 此宫带击刑/门迫等破格，谋事需慎重。' : '✓ 此宫气象端和，无明显破格。' }}
+              {{ pan.geju.some((gj) => gjHits(gj, selPal)) ? '⚠ 此宫带克应/击刑/门迫等格，谋事需详审。' : '✓ 此宫气象端和，无明显破格。' }}
             </p>
           </div>
         </div>
       </transition>
 
-      <SectionCard title="格局与用神研判" :delay="180">
-        <p v-for="(gj, gi) in pan.geju" :key="gi" class="note gj-line">
-          <span class="gj-mark">格</span> {{ gj }}
-        </p>
-        <p v-if="!pan.geju.length" class="note">未见伏吟、反吟、击刑、门迫，全盘气机平和。</p>
-        <div class="ys-block">
-          <h3 class="ys-h">问事用神精断</h3>
-          <select v-model="yscat" class="ys-sel" @change="sfx.blip()">
-            <option v-for="(_, k) in YS" :key="k" :value="k">{{ k }}</option>
-          </select>
-          <div class="ys-card">
-            <p class="sub ys-verdict">{{ ysVerdict }}</p>
+      <SectionCard title="奇门十六大格局与战法用神" :delay="180">
+        <!-- 格局分类筛选 -->
+        <div class="geju-filter-bar">
+          <span class="filter-label">格局考据（{{ pan.geju.length }}条）：</span>
+          <button
+            class="filter-btn"
+            :class="{ active: gejuFilter === 'all' }"
+            @click="gejuFilter = 'all'; sfx.tick()"
+          >
+            全部格局 ({{ pan.geju.length }})
+          </button>
+          <button
+            class="filter-btn ji"
+            :class="{ active: gejuFilter === 'ji' }"
+            @click="gejuFilter = 'ji'; sfx.tick()"
+          >
+            大吉名格
+          </button>
+          <button
+            class="filter-btn xiong"
+            :class="{ active: gejuFilter === 'xiong' }"
+            @click="gejuFilter = 'xiong'; sfx.tick()"
+          >
+            凶煞避忌
+          </button>
+        </div>
+
+        <div v-if="filteredGeju.length" class="geju-tags-grid">
+          <div
+            v-for="(gj, gi) in filteredGeju"
+            :key="gi"
+            class="geju-badge-card"
+            :class="{
+              'is-ji': gj.includes('吉') || gj.includes('遁') || gj.includes('守门') || gj.includes('跌穴') || gj.includes('返首') || gj.includes('得使'),
+              'is-xiong': gj.includes('凶') || gj.includes('狂') || gj.includes('走') || gj.includes('江') || gj.includes('矫') || gj.includes('太白') || gj.includes('格') || gj.includes('迫') || gj.includes('刑'),
+            }"
+            @click="focusGejuPalace(gj)"
+          >
+            <div class="gj-head">
+              <span class="gj-title">{{ gj.split(' · ')[0] }}</span>
+              <span class="gj-loc">{{ gj.split(' · ')[1]?.slice(0, 3) }}</span>
+            </div>
+            <p class="gj-desc">{{ gj.split(' · ')[1] }}</p>
           </div>
         </div>
+        <p v-else class="note">当前筛选下无匹配格局，全盘气机中和。</p>
+
+        <!-- 问事用神精断 -->
+        <div class="ys-block">
+          <div class="ys-title-row">
+            <h3 class="ys-h">大将用神战法研判</h3>
+            <span class="ys-sub">按事索宫：点击即刻聚光锁定八门干支与落宫</span>
+          </div>
+
+          <!-- 用神快捷纽扣 -->
+          <div class="ys-fast-tabs">
+            <button
+              v-for="(_, k) in YS"
+              :key="k"
+              class="ys-tab-btn"
+              :class="{ active: yscat === k }"
+              @click="selectYongShen(k)"
+            >
+              {{ k }}
+            </button>
+          </div>
+
+          <div class="ys-card">
+            <p class="sub ys-verdict">{{ ysVerdict }}</p>
+            <div v-if="ysPalace !== null" class="ys-tactical-tip">
+              <span class="ys-seal">战法</span>
+              <span class="tactical-text">
+                用神所落 <b>{{ PALACE_TIP[ysPalace]?.name }}</b>（{{ PALACE_TIP[ysPalace]?.gua }} · 五行属{{ PALACE_TIP[ysPalace]?.wuxing }}），
+                天盘飞临 <b>{{ pan.tian[ysPalace]?.gan ? pan.tian[ysPalace]?.gan + '·' : '' }}{{ pan.tian[ysPalace]?.xing }}</b>、人盘加临 <b>{{ pan.tian[ysPalace]?.men }}</b>。
+                凡行兵谋事，得三奇吉门者顺天时乘势而发，犯击刑门迫者当敛迹避锋、蓄力待时！
+              </span>
+            </div>
+          </div>
+        </div>
+
         <p class="note ys-foot">
           值符大将：{{ pan.zhiFuXing }} · 值使传令：{{ pan.zhiShiMen }}。奇门一课，全盘经纬尽显于此。
         </p>
@@ -628,73 +819,249 @@ const ysVerdict = computed(() => {
   margin-top: var(--sp-3);
 }
 
-.no {
-  position: absolute;
-  top: 4px;
-  left: 7px;
-  font-size: var(--fs-note);
+.pcell-grid-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: space-between;
+}
+
+.pcell-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.p-tgan {
+  font-family: var(--display);
+  font-weight: 700;
+  color: var(--seal-red);
+  font-size: 13px;
+}
+
+.p-xing {
+  color: var(--fg);
+  font-family: var(--display);
+  font-size: 12px;
+}
+
+.p-shen {
   color: var(--dim);
+  font-size: 10px;
+}
+
+.p-shen.zf {
+  color: var(--gold);
+  font-weight: bold;
+}
+
+.pcell-center {
+  padding: 6px 0;
+}
+
+.p-men {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.p-men.men-ji {
+  color: var(--gold);
+}
+
+.pcell-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.p-pal-id {
+  color: var(--muted);
   font-family: var(--mono);
 }
 
-.yi {
-  font-family: var(--display);
-  font-size: var(--fs-glyph);
-  color: var(--gold);
-  line-height: var(--lh-tight);
-}
-
-.shen {
-  display: block;
-  font-size: var(--fs-note);
-  color: var(--dim);
-  margin-bottom: 2px;
-}
-.shen.zf {
-  color: var(--gold);
+.p-dgan {
   font-family: var(--display);
   font-weight: 700;
+  color: var(--fg);
+  font-size: 13px;
 }
 
-.xm {
-  display: block;
-  margin-top: 3px;
-  font-size: var(--fs-note);
+.pcell.is-ys {
+  border-color: var(--seal-red);
+  box-shadow: 0 0 0 1px var(--seal-red), inset 0 0 10px rgba(184, 51, 42, 0.08);
+}
+
+.ys-mark-badge {
+  position: absolute;
+  top: -8px;
+  right: 6px;
+  background: var(--seal-red);
+  color: #fff;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-family: var(--display);
+  line-height: 14px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* 格局分类与标签 */
+.geju-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.filter-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.filter-btn {
+  padding: 3px 10px;
+  font-size: 12px;
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--fg);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.filter-btn:hover {
+  border-color: var(--gold);
+}
+
+.filter-btn.active {
+  background: var(--panel);
+  border-color: var(--seal-red);
+  color: var(--seal-red);
+  font-weight: bold;
+}
+
+.filter-btn.ji.active {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.filter-btn.xiong.active {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+.geju-tags-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--sp-2);
+}
+
+.geju-badge-card {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.geju-badge-card:hover {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.geju-badge-card.is-ji {
+  border-left: 3px solid var(--gold);
+}
+
+.geju-badge-card.is-xiong {
+  border-left: 3px solid var(--seal-red);
+}
+
+.gj-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+
+.gj-title {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: bold;
   color: var(--fg);
 }
-.xm b {
-  color: var(--gold);
-  margin-right: 4px;
-  font-weight: 400;
+
+.gj-loc {
+  font-size: 11px;
+  color: var(--muted);
 }
 
-.gj-line {
-  line-height: var(--lh-loose);
-}
-.gj-mark {
-  display: inline-block;
-  padding: 1px 4px;
-  background: var(--gold);
-  color: var(--on-accent);
-  font-size: 0.7rem;
-  border-radius: 2px;
-  margin-right: 4px;
+.gj-desc {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
+/* 用神战法区 */
 .ys-block {
   margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: var(--rule-hair) solid var(--line);
 }
-.ys-h {
+
+.ys-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
   margin-bottom: var(--sp-2);
+  flex-wrap: wrap;
 }
-.ys-sel {
-  max-width: 220px;
-  padding: 4px var(--sp-3);
-  border: var(--rule-hair) solid var(--line);
-  background: var(--panel-2);
-  color: var(--fg);
-  border-radius: var(--r-sm);
+
+.ys-h {
+  margin: 0;
   font-family: var(--display);
+  font-size: 15px;
+}
+
+.ys-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ys-fast-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.ys-tab-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-family: var(--display);
+  background: var(--panel-2);
+  border: var(--rule-hair) solid var(--line);
+  color: var(--fg);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ys-tab-btn:hover {
+  border-color: var(--seal-red);
+}
+
+.ys-tab-btn.active {
+  border-color: var(--seal-red);
+  background: var(--panel);
+  color: var(--seal-red);
+  font-weight: bold;
 }
 
 .ys-card {
@@ -709,6 +1076,38 @@ const ysVerdict = computed(() => {
 .ys-verdict {
   margin: 0;
   line-height: var(--lh-loose);
+  color: var(--fg);
+  font-size: 14px;
+}
+
+.ys-tactical-tip {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: var(--sp-2);
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.ys-seal {
+  display: inline-block;
+  font-family: var(--display);
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 4px;
+  background: var(--seal-red);
+  color: #fff;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.tactical-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.tactical-text b {
   color: var(--fg);
 }
 

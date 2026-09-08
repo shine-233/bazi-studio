@@ -9,6 +9,9 @@ import { sfx } from '../lib/sfx'
 import VermilionSeal from '../components/VermilionSeal.vue'
 import CoinTossBench from '../components/CoinTossBench.vue'
 import YarrowStalksBench from '../components/YarrowStalksBench.vue'
+import LiuyaoNuclearCompass from '../components/LiuyaoNuclearCompass.vue'
+
+const lunar = computed(() => Lunar.fromDate(new Date()))
 
 type Phase = 'ready' | 'casting' | 'done'
 
@@ -190,10 +193,10 @@ const libRows = computed(() => {
 
 <template>
   <main class="page">
-    <h1>六爻纳甲</h1>
+    <h1>六爻纳甲 · 京氏易课</h1>
     <p class="sub">
-      心里存一件事，摇六次铜钱。三枚铜钱落下，几个背就记几——这是流传最广的一套起卦法。
-      装卦、世应、六亲、断语都按京房老规矩来，解出来的话仅供参考，主意还得你自己拿。
+      端诚存念，三钱六掷。辨阳九阴六之策，定世应飞伏之机。
+      恪遵汉京氏纳甲《火珠林》正轨，按日干系六兽、配世应、推互错综之象，察五行克应与伏神暗动，考问吉凶休咎。
     </p>
 
     <section v-reveal="0" class="card">
@@ -333,19 +336,28 @@ const libRows = computed(() => {
           <div class="bar"><i :style="{ width: ((verdict.v.strengthScore + 100) / 2) + '%' }"></i></div>
           <b class="meter-val" :data-c="verdict.v.conclusion">{{ verdict.v.conclusion }}</b>
         </div>
-        <p class="note">以上是把传统断卦的路数翻译成白话，图个参考。真要决断大事，请多问几个人、多想几天。</p>
+        <p class="note">易占以神遇而不以目视，以神感而不以力图。卦象吉凶既定，行事当修德顺天，敬慎自持。</p>
         <div class="verdict-seal-row">
           <VermilionSeal text="易筮定断" size="sm" shape="square" tip="钤印定断" />
         </div>
       </section>
+
+      <!-- 象数罗盘：错综互演与飞伏神盘 -->
+      <LiuyaoNuclearCompass
+        :chart="chart"
+        :tosses="tosses"
+        :day-gan="lunar.getDayInGanZhi()[0]!"
+        :day-zhi="lunar.getDayInGanZhi()[1]!"
+        :month-zhi="lunar.getMonthInGanZhi()[1]!"
+      />
     </template>
 
     <section class="card lib-card-wrap">
       <div class="board-head2">
-        <h2>六十四卦卦库 · 不摇卦也能预习</h2>
+        <h2>六十四卦象数大典 · 京氏八宫全览</h2>
         <button class="ghost small" @click="libOpen = !libOpen; sfx.toggle()">{{ libOpen ? '收起卦库 ▴' : '展开卦库 ▾' }}</button>
       </div>
-      <p class="sub">按京房八宫次序排列。点任意一卦，立刻看它的纳甲、六亲、世应与白话点睛。</p>
+      <p class="sub">恪依京房八宫法度排列。点选任一卦象，详考其纳甲爻辰、六亲六兽、世应居位与象传奥义。</p>
       <div v-if="libOpen" class="lib-grid">
         <button
           v-for="(g, gi) in CATALOG" :key="g.bits"

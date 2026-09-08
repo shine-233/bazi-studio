@@ -30,7 +30,7 @@ interface PanProp {
   dayGZ: string
   zhiFuXing: string
   zhiShiMen: string
-  tian: Record<number, { xing: string; men: string; shen: string }>
+  tian: Record<number, { xing: string; men: string; shen: string; gan?: string; qinGan?: string }>
   geju: string[]
 }
 
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
               />
               <g :transform="`translate(${polarToCartesian(200, i * 45)[0]}, ${polarToCartesian(200, i * 45)[1]})`">
                 <text class="rot-text star-text" text-anchor="middle" dy="5">
-                  {{ pan.tian[pal]?.xing ?? '—' }}
+                  {{ pan.tian[pal]?.gan ? pan.tian[pal]?.gan + '·' : '' }}{{ pan.tian[pal]?.xing ?? '—' }}
                 </text>
               </g>
             </g>

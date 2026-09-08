@@ -208,7 +208,7 @@ const YIJI_DICT: Record<string, string> = {
   塑绘: '雕塑绘画神像，引申为艺术创作。',
 }
 function dictOf(item: string): string {
-  return YIJI_DICT[item] ?? '老黄历里的传统事项，具体做法各处风俗不同。'
+  return YIJI_DICT[item] ?? '时令所合之传统庶事，顺天行气，各得其宜。'
 }
 
 /* ---------- 月相知识卡 ---------- */
@@ -312,11 +312,11 @@ function backToday(): void {
 
 <template>
   <main class="page">
-    <h1>今日黄历</h1>
-    <p class="sub">宜忌、冲煞、方位都按《协纪辨方书》一路的老历法算，数据来自开源历法库。信则参考之，不信就当看个节气。</p>
+    <h1>今日黄历 · 协纪辨方</h1>
+    <p class="sub">钦定《协纪辨方书》时宪岁历。推步五行用事、神煞飞宫、日值宜忌、节气月相与十二时辰吉凶，天人感应，顺时而动。</p>
 
     <section v-reveal="0" class="card head-card" :class="{ 'page-tearing': isTearing }">
-      <button class="ghost nav" @click="step(-1)">← 前一天</button>
+      <button class="ghost nav" @click="step(-1)">← 前一日</button>
       <div class="date-block">
         <div class="moon-wrap">
           <!-- 刻本月轮：外圈墨线、受光面朱、背光面纸。
@@ -341,7 +341,7 @@ function backToday(): void {
         </div>
         <button class="moon-name moon-btn" @click="toggleMoon">
           <span>{{ info.yueXiang }}</span>
-          <small>月相 · 点我</small>
+          <small>察月相奥义</small>
         </button>
       </div>
       <Transition name="moon-card">

@@ -201,10 +201,10 @@ function toChart(pillars: string): void {
     <div class="card hoverable">
       <div class="header-split">
         <div>
-          <h2><DecryptTitle text="案例库 · 古籍命例数字化" /></h2>
+          <h2><DecryptTitle text="命案实勘 · 两千先贤造化谱" /></h2>
           <p class="sub">
-            从典籍原文中自动抽取四柱命例，人工复核标注吉凶层级，并对多书重复记载做交叉互证。
-            可于案台盲断实勘，亦可遍历古籍全库。
+            采辑《千里命稿》《滴天髓》《三命通会》《神峰通考》二千零三十七例真实古造。
+            立案台盲断实勘，按格局层级考证先贤批语，明察富贵贫贱寿夭吉凶之微机。
           </p>
         </div>
         <div class="view-toggles">
@@ -213,14 +213,14 @@ function toChart(pillars: string): void {
             :class="{ on: viewMode === 'bench' }"
             @click="viewMode = 'bench'; sfx.toggle()"
           >
-            ★ 先贤断案台
+            案台盲断实勘
           </button>
           <button
             class="toggle-btn"
             :class="{ on: viewMode === 'catalog' }"
             @click="viewMode = 'catalog'; sfx.toggle()"
           >
-            🗃️ 典籍全案库
+            古籍命案全录
           </button>
         </div>
       </div>

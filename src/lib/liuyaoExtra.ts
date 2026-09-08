@@ -39,7 +39,7 @@ const NAJIA_OUTER: Record<Trigram, string[]> = {
   兑: ['丁亥', '丁酉', '丁未'],
 }
 
-interface GuaEntry {
+export interface GuaEntry {
   name: string
   gong: Trigram
   idx: number
@@ -58,7 +58,7 @@ const PALACE_TABLE: Array<{ gong: Trigram; members: Array<[string, Trigram, Trig
   { gong: '兑', members: [['兑为泽', '兑', '兑'], ['泽水困', '兑', '坎'], ['泽地萃', '兑', '坤'], ['泽山咸', '兑', '艮'], ['水山蹇', '坎', '艮'], ['地山谦', '坤', '艮'], ['雷山小过', '震', '艮'], ['雷泽归妹', '震', '兑']] },
 ]
 
-const GUA_MAP: Record<string, GuaEntry> = {}
+export const GUA_MAP: Record<string, GuaEntry> = {}
 PALACE_TABLE.forEach(({ gong, members }) => {
   members.forEach(([name, upper, lower], idx) => {
     GUA_MAP[TRI_BITS[lower]! + TRI_BITS[upper]!] = { name, gong, idx, lower, upper }

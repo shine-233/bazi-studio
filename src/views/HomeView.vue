@@ -205,10 +205,10 @@ function pick(e: Element): void {
 
     <div class="hero-wrap">
       <div class="hero-content">
-        <h1 class="hero-title">把命理摊开来，<br />做成<em>看得见规则</em>的样子</h1>
+        <h1 class="hero-title">欲识三元万法宗，<br />先观<em>帝载与神功</em></h1>
         <p class="hero-lead">
-          子平八字 × 紫微斗数的量化研究工程。权重公开、数据公开、连引擎算得不准的地方也公开——
-          每一分都能复核，每条断语都能溯源。
+          子平八字 × 紫微斗数之量化考据工程。法度公开、权衡具录、每一干支皆可复核，每句古训皆能溯源。
+          首屏即时起局，四柱星曜与五行天平原地秒级推演。
         </p>
 
         <!-- 首屏核心：即时起盘命理工作台 -->

@@ -10,6 +10,7 @@ import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 import ShareButton from '../components/ShareButton.vue'
 import VermilionSeal from '../components/VermilionSeal.vue'
+import { HUA } from '../lib/constants'
 
 /** 主星亮度小字（庙旺得利平不陷）；查不到的星返回 null，标签自动隐藏 */
 function briOf(star: string, ganzhi: string) {
@@ -174,6 +175,77 @@ const aspectNetwork = computed<{ lines: AspectLine[]; nodes: AspectNode[] }>(() 
   return { lines, nodes }
 })
 
+const showSihua = ref(true)
+
+interface FlyingStarRay {
+  type: 'lu' | 'quan' | 'ke' | 'ji'
+  star: string
+  label: string
+  fromPalace: number
+  toPalace: number
+  fromName: string
+  toName: string
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  verdict: string
+}
+
+const flyingStars = computed<FlyingStarRay[]>(() => {
+  if (sel.value === null || !zc.value) return []
+  const origin = zc.value.palaces[sel.value]
+  if (!origin) return []
+  const gan = origin.ganzhi[0]
+  const huas = HUA[gan]
+  if (!huas || huas.length < 4) return []
+
+  const types: Array<{ type: 'lu' | 'quan' | 'ke' | 'ji'; label: string; index: number }> = [
+    { type: 'lu', label: '化禄', index: 0 },
+    { type: 'quan', label: '化权', index: 1 },
+    { type: 'ke', label: '化科', index: 2 },
+    { type: 'ji', label: '化忌', index: 3 },
+  ]
+
+  const rays: FlyingStarRay[] = []
+  const fromPt = palaceCenter(sel.value)
+
+  types.forEach(({ type, label, index }) => {
+    const star = huas[index]!
+    const target = zc.value!.palaces.find((p) => p.mains.includes(star) || p.extras.includes(star))
+    if (target) {
+      const toPt = palaceCenter(target.index)
+      let verdict = ''
+      if (type === 'lu') {
+        verdict = `【${origin.name}】宫干【${gan}】化禄入【${target.name}】（${star}）：主情深意切，财禄机遇自生，凡事得长辈或同侪襄助。`
+      } else if (type === 'quan') {
+        verdict = `【${origin.name}】宫干【${gan}】化权入【${target.name}】（${star}）：主威仪决断，掌控执着，在此宫位所辖事务中占主导威势。`
+      } else if (type === 'ke') {
+        verdict = `【${origin.name}】宫干【${gan}】化科入【${target.name}】（${star}）：主清雅名誉，文秀才华，逢灾解厄，有贵人解围。`
+      } else {
+        verdict = `【${origin.name}】宫干【${gan}】化忌入【${target.name}】（${star}）：主执着操劳，牵绊挂怀，凡事需深思熟虑，防因过激而生波澜。`
+      }
+
+      rays.push({
+        type,
+        star,
+        label,
+        fromPalace: sel.value!,
+        toPalace: target.index,
+        fromName: origin.name,
+        toName: target.name,
+        x1: fromPt.x,
+        y1: fromPt.y,
+        x2: toPt.x,
+        y2: toPt.y,
+        verdict,
+      })
+    }
+  })
+
+  return rays
+})
+
 /** 当前虚岁是否落在大限区间内（如 '4-13'），用于高亮「正在走的十年」 */
 function inLimit(range: string): boolean {
   const dtp = dt.value.split('-').map(Number)
@@ -299,7 +371,7 @@ function tapStar(st: string): void {
           :selected="sel"
           @select="pickPalace"
         />
-        <div v-else class="ziwei-grid">
+        <div v-else class="ziwei-grid" :class="{ 'has-active': activePalace !== null }">
           <div
             v-for="(p, i) in zc.palaces"
             :key="i"
@@ -347,6 +419,26 @@ function tapStar(st: string): void {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
+            <!-- 飞星四化流光射线 (弧形粒子射线) -->
+            <g v-if="showSihua && flyingStars.length" class="flying-stars-group">
+              <path
+                v-for="ray in flyingStars"
+                :key="`fly-${ray.type}-${ray.star}`"
+                :d="`M ${ray.x1} ${ray.y1} Q ${(ray.x1 + ray.x2) / 2 + (ray.type === 'lu' ? 6 : ray.type === 'ji' ? -6 : 3)} ${(ray.y1 + ray.y2) / 2 + (ray.type === 'quan' ? 6 : -4)}, ${ray.x2} ${ray.y2}`"
+                class="flying-star-ray"
+                :class="ray.type"
+              />
+              <circle
+                v-for="ray in flyingStars"
+                :key="`fly-pt-${ray.type}`"
+                :cx="ray.x2"
+                :cy="ray.y2"
+                r="1.6"
+                class="flying-star-endpoint"
+                :class="ray.type"
+              />
+            </g>
+
             <!-- 对冲与三方引力连线 -->
             <line
               v-for="(l, li) in aspectNetwork.lines"
@@ -420,6 +512,26 @@ function tapStar(st: string): void {
             大限：{{ zc.limits[zc.palaces[sel]!.index] }} 岁（{{ inLimit(zc.limits[zc.palaces[sel]!.index]!) ? '正在走的十年' : '未行/已过' }}）·
             走这步限时，此宫星曜就是那十年的舞台布景。
           </p>
+
+          <!-- 钦天飞星四化断谱 -->
+          <div v-if="flyingStars.length" class="flying-sihua-box">
+            <div class="fsb-head">
+              <span class="fsb-title">💫 本宫【{{ zc.palaces[sel]!.ganzhi[0] }}】干飞星四化所向</span>
+              <button class="ghost small fsb-toggle" @click="showSihua = !showSihua; sfx.toggle()">
+                {{ showSihua ? '隐藏飞化光轨' : '显示飞化光轨' }}
+              </button>
+            </div>
+            <div class="fsb-grid">
+              <div v-for="ray in flyingStars" :key="ray.type" class="fsb-item" :class="ray.type">
+                <div class="fsb-badge-row">
+                  <span class="fsb-badge" :class="ray.type">{{ ray.label }} · {{ ray.star }}</span>
+                  <span class="fsb-arrow">飞入 →</span>
+                  <span class="fsb-target">【{{ ray.toName }}】</span>
+                </div>
+                <p class="fsb-verdict">{{ ray.verdict }}</p>
+              </div>
+            </div>
+          </div>
         </div>
       </transition>
 
@@ -546,6 +658,112 @@ function tapStar(st: string): void {
 }
 .palace.aspect-opp {
   border-color: color-mix(in srgb, var(--red) 60%, var(--line));
+}
+
+/* 三方四正聚光灯 */
+.ziwei-grid.has-active .palace:not(.aspect-pivot):not(.aspect-opp):not(.fang) {
+  opacity: 0.35;
+  filter: grayscale(0.55);
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+.ziwei-grid.has-active .palace.aspect-pivot {
+  box-shadow: 0 0 16px rgba(46, 125, 90, 0.35);
+  z-index: 3;
+}
+.ziwei-grid.has-active .palace.aspect-opp {
+  box-shadow: 0 0 14px rgba(184, 54, 43, 0.3);
+  z-index: 2;
+}
+.ziwei-grid.has-active .palace.fang {
+  box-shadow: 0 0 12px rgba(184, 134, 11, 0.25);
+  z-index: 2;
+}
+
+/* 飞星四化动态流光线 */
+.flying-star-ray {
+  fill: none;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 6 3;
+  animation: fly-ray-dash 1.2s linear infinite;
+}
+.flying-star-ray.lu { stroke: #2e7d5a; }
+.flying-star-ray.quan { stroke: #8e44ad; }
+.flying-star-ray.ke { stroke: #b8860b; }
+.flying-star-ray.ji { stroke: #c0392b; stroke-width: 1.5; }
+
+@keyframes fly-ray-dash {
+  from { stroke-dashoffset: 18; }
+  to { stroke-dashoffset: 0; }
+}
+
+.flying-star-endpoint.lu { fill: #2e7d5a; }
+.flying-star-endpoint.quan { fill: #8e44ad; }
+.flying-star-endpoint.ke { fill: #b8860b; }
+.flying-star-endpoint.ji { fill: #c0392b; }
+
+/* 钦天飞星四化断谱卡片 */
+.flying-sihua-box {
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--panel-2, #fbf9f4);
+  border: 1px dashed var(--line, rgba(43, 38, 31, 0.2));
+  border-radius: 4px;
+}
+.fsb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.fsb-title {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--fg, #2b261f);
+}
+.fsb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.fsb-item {
+  background: var(--bg, #fff);
+  border: 1px solid var(--line, rgba(43, 38, 31, 0.15));
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+.fsb-item.lu { border-left: 3px solid #2e7d5a; }
+.fsb-item.quan { border-left: 3px solid #8e44ad; }
+.fsb-item.ke { border-left: 3px solid #b8860b; }
+.fsb-item.ji { border-left: 3px solid #c0392b; }
+
+.fsb-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.fsb-badge {
+  padding: 1px 6px;
+  border-radius: 2px;
+  font-weight: bold;
+  color: #fff;
+}
+.fsb-badge.lu { background: #2e7d5a; }
+.fsb-badge.quan { background: #8e44ad; }
+.fsb-badge.ke { background: #b8860b; }
+.fsb-badge.ji { background: #c0392b; }
+.fsb-arrow { color: var(--dim, #888); font-size: 10px; }
+.fsb-target { font-weight: bold; color: var(--fg, #333); }
+.fsb-verdict {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--fg, #444);
+}
+@media (max-width: 600px) {
+  .fsb-grid { grid-template-columns: 1fr; }
 }
 .palace {
   position: relative;
