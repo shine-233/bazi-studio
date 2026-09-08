@@ -25,6 +25,7 @@ import { SHENG_ORDER } from '../lib/constants'
 import type { Element } from '../lib/constants'
 import ParticleAltar from '../components/ParticleAltar.vue'
 import ArmillarySphere from '../components/ArmillarySphere.vue'
+import ScholarDeskHero from '../components/ScholarDeskHero.vue'
 import BaguaCompass from '../components/BaguaCompass.vue'
 import GanzhiClock from '../components/GanzhiClock.vue'
 import JieqiCard from '../components/JieqiCard.vue'
@@ -32,8 +33,8 @@ import YiJiCard from '../components/YiJiCard.vue'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 
-const heroApparatus = ref<'altar' | 'sphere'>('sphere')
-function toggleApparatus(mode: 'altar' | 'sphere'): void {
+const heroApparatus = ref<'altar' | 'sphere' | 'desk'>('sphere')
+function toggleApparatus(mode: 'altar' | 'sphere' | 'desk'): void {
   heroApparatus.value = mode
   sfx.toggle()
 }
@@ -252,6 +253,11 @@ function pick(e: Element): void {
               role="tab" :aria-selected="heroApparatus === 'altar'"
               @click="toggleApparatus('altar')"
             >粒子星坛 · 墨韵</button>
+            <button
+              class="app-btn" :class="{ active: heroApparatus === 'desk' }"
+              role="tab" :aria-selected="heroApparatus === 'desk'"
+              @click="toggleApparatus('desk')"
+            >案头雅集 · 活态</button>
           </div>
         </div>
         <h1 class="hero-title">把命理摊开来，<br />做成<em>看得见规则</em>的样子</h1>
@@ -264,6 +270,8 @@ function pick(e: Element): void {
 
     <!-- 浑天黄道仪 3D 殿堂级重器 -->
     <ArmillarySphere v-if="heroApparatus === 'sphere'" />
+    <!-- 案头雅集实触重器 -->
+    <ScholarDeskHero v-if="heroApparatus === 'desk'" />
 
     <!-- 签名元素：4×4 命盘。外圈十二宫是十二个入口，中宫写生辰。 -->
     <section class="chart-grid" aria-label="十二宫入口">

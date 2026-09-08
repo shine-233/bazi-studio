@@ -14,6 +14,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import Palette from './components/Palette.vue'
 import BackToTop from './components/BackToTop.vue'
+import ScrollProgress from './components/ScrollProgress.vue'
 import InkFluid from './components/InkFluid.vue'
 import TransitionVeil from './components/TransitionVeil.vue'
 import VermilionBrush from './components/VermilionBrush.vue'
@@ -389,6 +390,7 @@ onBeforeUnmount(() => {
   <InkCursorTrail />
   <SeasonalAtmosphere />
   <DeskPhysicsPlayground v-if="showPhysicsToy" @close="showPhysicsToy = false" />
+  <ScrollProgress />
   <BackToTop />
   <DeskQuickDock
     @open-seal="showSealWorkbench = true"
