@@ -542,6 +542,21 @@ export const sfx = {
     playScissorSnip(vol)
     haptic(14)
   },
+  /** 古代十二律管吹奏音（空气柱共振与竹腔泛音） */
+  pitchPipe(freq = 261.63, vol = 0.08): void {
+    playPitchPipe(freq, vol)
+    haptic(18)
+  },
+  /** 律管吹灰气流喷吐轻息微声 */
+  ashPuff(vol = 0.05): void {
+    playAshPuff(vol)
+    haptic(10)
+  },
+  /** 三分损益狼音拍频（古代五度生律不闭环刺耳拍频） */
+  wolfBeating(freq = 261.63, vol = 0.07): void {
+    playWolfBeating(freq, vol)
+    haptic(24)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1616,4 +1631,119 @@ function playScissorSnip(vol = 0.06): void {
   cGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.015)
   src.connect(filter).connect(cGain).connect(c.destination)
   src.start(t0)
+}
+
+/** 古代十二律管吹奏音（空气柱驻波加法合成 + 唇息微风噪 + 轻微双耳颤动） */
+function playPitchPipe(freq = 261.63, vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 1.8
+
+  // 1. 唇息喷流气流粉红噪声
+  const noiseLen = Math.floor(c.sampleRate * 0.25)
+  const noiseBuf = c.createBuffer(1, noiseLen, c.sampleRate)
+  const nData = noiseBuf.getChannelData(0)
+  for (let i = 0; i < noiseLen; i++) {
+    const env = Math.sin((i / noiseLen) * Math.PI)
+    nData[i] = (Math.random() * 2 - 1) * env
+  }
+  const nSrc = c.createBufferSource()
+  nSrc.buffer = noiseBuf
+  const nFilter = c.createBiquadFilter()
+  nFilter.type = 'bandpass'
+  nFilter.frequency.setValueAtTime(freq * 1.5, t0)
+  nFilter.Q.value = 4.5
+  const nGain = c.createGain()
+  nGain.gain.setValueAtTime(vol * 0.5, t0)
+  nGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.25)
+  nSrc.connect(nFilter).connect(nGain).connect(c.destination)
+  nSrc.start(t0)
+
+  // 2. 空气柱驻波谐波组 (f0, 2f0, 3f0, 4f0)
+  const harmonics = [
+    { ratio: 1.0, gain: 1.0, tau: dur },
+    { ratio: 2.0, gain: 0.38, tau: dur * 0.8 },
+    { ratio: 3.0, gain: 0.18, tau: dur * 0.6 },
+    { ratio: 4.0, gain: 0.07, tau: dur * 0.4 },
+  ]
+
+  for (const h of harmonics) {
+    const f = freq * h.ratio
+    if (f > 16000) continue
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f, t0)
+
+    // 渐起渐落包络 (Attack 40ms -> Decay)
+    gain.gain.setValueAtTime(0.0001, t0)
+    gain.gain.linearRampToValueAtTime(vol * h.gain, t0 + 0.045)
+    gain.gain.exponentialRampToValueAtTime(0.00001, t0 + h.tau)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + h.tau + 0.02)
+  }
+}
+
+/** 律管吹灰微气流喷射轻息音 */
+function playAshPuff(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.18
+
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (Math.random() * 2 - 1) * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(450, t0)
+  filter.frequency.exponentialRampToValueAtTime(180, t0 + dur)
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 1.5, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 三分损益狼音拍频（黄钟与第十二次生律偏差叠加，剧烈拍频） */
+function playWolfBeating(freq = 261.63, vol = 0.07): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 2.2
+
+  // 纯正基频
+  const osc1 = c.createOscillator()
+  const gain1 = c.createGain()
+  osc1.type = 'sine'
+  osc1.frequency.setValueAtTime(freq, t0)
+  gain1.gain.setValueAtTime(vol, t0)
+  gain1.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc1.connect(gain1).connect(c.destination)
+  osc1.start(t0)
+  osc1.stop(t0 + dur + 0.02)
+
+  // 毕达哥拉斯差偏频 (+23.46 音分，产生刺耳快速拍频)
+  const commaFreq = freq * Math.pow(2, 23.46 / 1200)
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'sine'
+  osc2.frequency.setValueAtTime(commaFreq, t0)
+  gain2.gain.setValueAtTime(vol * 0.95, t0)
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc2.connect(gain2).connect(c.destination)
+  osc2.start(t0)
+  osc2.stop(t0 + dur + 0.02)
 }

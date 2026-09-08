@@ -315,6 +315,19 @@ const TREASURES: Treasure[] = [
     icon: '🏮',
     size: 'tall',
   },
+  {
+    id: 'lvlu',
+    name: '明代朱载堉十二律管架',
+    dynasty: '明 · 万历年间',
+    category: 'music',
+    tag: '新法密率',
+    route: '/lvlu',
+    quote: '天地自然之妙，皆具于数。新法密率，十二均齐，周而复始。',
+    source: '朱载堉《律学新说》',
+    desc: '人类首创十二平均律（12-TET）。黄花梨律管案架，开十二次方根精微管长，密室候气葭莩之灰感应而飞，解决两千年三分损益狼音死结。',
+    icon: '🎋',
+    size: 'large',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -558,6 +571,23 @@ function toggleMiniZoumadengCandle(): void {
 }
 function snipMiniZoumadengWick(): void {
   sfx.scissorSnip(0.08)
+}
+
+// 17. 朱载堉十二律吕微互动
+const miniLvluPipeIndex = ref(0)
+const miniLvluPipes = ['黄钟', '大吕', '太簇', '夹钟', '姑洗', '仲吕', '蕤宾', '林钟', '夷则', '南吕', '无射', '应钟']
+const miniLvluAshBlown = ref(false)
+function playMiniLvluPipe(idx: number): void {
+  miniLvluPipeIndex.value = idx
+  const freqs = [261.63, 277.18, 293.66, 311.13, 329.63, 349.23, 369.99, 392.00, 415.30, 440.00, 466.16, 493.88]
+  sfx.pitchPipe(freqs[idx] ?? 261.63, 0.08)
+  miniLvluAshBlown.value = true
+  setTimeout(() => { miniLvluAshBlown.value = false }, 500)
+}
+function blowMiniLvluAsh(): void {
+  sfx.ashPuff(0.06)
+  miniLvluAshBlown.value = true
+  playMiniLvluPipe(miniLvluPipeIndex.value)
 }
 
 onMounted(() => {
@@ -990,6 +1020,36 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="toggleMiniZoumadengCandle">
                       {{ miniZoumadengLit ? '吹熄红烛' : '引火点烛' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 明代朱载堉十二律吕微互动 -->
+              <div v-else-if="activeTreasure.id === 'lvlu'" class="mwb-lvlu">
+                <div class="mini-lvlu-box">
+                  <span class="mlv-title">律管吹灰 · 案头试奏 (当前律：【{{ miniLvluPipes[miniLvluPipeIndex] }}】)</span>
+                  <div class="mini-lvlu-display">
+                    <div class="mini-pipes-row">
+                      <div
+                        v-for="(pName, pIdx) in miniLvluPipes"
+                        :key="pIdx"
+                        class="mini-pipe-bar"
+                        :class="{ active: miniLvluPipeIndex === pIdx, blown: miniLvluAshBlown && miniLvluPipeIndex === pIdx }"
+                        :style="{ height: `${46 - pIdx * 2.1}px` }"
+                        @click="playMiniLvluPipe(pIdx)"
+                      >
+                        <span class="mini-ash-cap"></span>
+                        <span class="mini-p-label">{{ pName[0] }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-lvlu-actions">
+                    <button class="mwb-action-btn primary" @click="blowMiniLvluAsh">
+                      吹灰候气 · 芦灰飞扬
+                    </button>
+                    <button class="mwb-action-btn" @click="playMiniLvluPipe((miniLvluPipeIndex + 1) % 12)">
+                      循序进一律 (隔八相生)
                     </button>
                   </div>
                 </div>
@@ -2221,6 +2281,84 @@ onMounted(() => {
   width: 100%;
 }
 .mini-zmd-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 明代朱载堉十二律吕微互动样式 */
+.mwb-lvlu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.mini-lvlu-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.mlv-title {
+  font-size: 0.82rem;
+  color: #dfc888;
+  text-align: center;
+}
+.mini-lvlu-display {
+  width: 100%;
+  padding: 10px;
+  background: #231b15;
+  border-radius: 4px;
+  border: 1px solid #4a382a;
+}
+.mini-pipes-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 60px;
+  padding: 0 4px;
+}
+.mini-pipe-bar {
+  width: 14px;
+  background: #bfa460;
+  border-radius: 2px 2px 0 0;
+  border: 1px solid #6b5324;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.mini-pipe-bar:hover,
+.mini-pipe-bar.active {
+  background: #ffea78;
+  box-shadow: 0 0 10px rgba(255, 220, 100, 0.7);
+  transform: translateY(-4px);
+}
+.mini-pipe-bar.blown .mini-ash-cap {
+  transform: translateY(-12px);
+  opacity: 0;
+}
+.mini-ash-cap {
+  width: 10px;
+  height: 3px;
+  background: #ffffff;
+  border-radius: 1px;
+  box-shadow: 0 0 4px #ffffff;
+  transition: all 0.3s ease;
+}
+.mini-p-label {
+  font-size: 0.58rem;
+  font-family: serif;
+  color: #2b1f15;
+  font-weight: bold;
+}
+.mini-lvlu-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-lvlu-actions .mwb-action-btn {
   flex: 1;
 }
 
