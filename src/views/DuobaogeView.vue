@@ -380,6 +380,19 @@ const TREASURES: Treasure[] = [
     icon: '🐉',
     size: 'large',
   },
+  {
+    id: 'touhu',
+    name: '大宋兽面纹青铜投壶',
+    dynasty: '宋代 · 司马光《投壶新格》',
+    category: 'music',
+    tag: '宴饮雅戏',
+    route: '/touhu',
+    quote: '宴酣之乐，非丝非竹，射者中，弈者胜，觥筹交错。中者为贤，贯耳为奇。',
+    source: '欧阳修《醉翁亭记》/ 司马光《投壶新格》',
+    desc: '大宋士大夫宴席最高礼仪竞技。斑竹箭矢抛物激射，青铜壶颈中口与双耳刚体微碰撞，算筹记功。',
+    icon: '🏺',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -717,6 +730,34 @@ function rubMiniLongxi(): void {
 function tapMiniLongxi(): void {
   sfx.ceramicTap(1.0, 0.07)
   sfx.chime(523.25, 1.2, 0.06)
+}
+
+// 22. 投壶微互动
+const miniTouhuPitching = ref(false)
+const miniTouhuResult = ref<string>('待射')
+const miniTouhuScore = ref(0)
+function pitchMiniTouhu(): void {
+  miniTouhuPitching.value = true
+  sfx.arrowWhoosh(1.2, 0.06)
+  setTimeout(() => {
+    const r = Math.random()
+    if (r > 0.45) {
+      miniTouhuResult.value = '正入中口 (+1筹)'
+      miniTouhuScore.value += 1
+      sfx.potBottomThud(1.1, 0.08)
+      sfx.applauseCheer(1, 0.06)
+    } else if (r > 0.2) {
+      miniTouhuResult.value = '绝妙贯耳 (+3筹)'
+      miniTouhuScore.value += 3
+      sfx.potRimClang(1.4, 0.08)
+      sfx.applauseCheer(2, 0.08)
+    } else {
+      miniTouhuResult.value = '触唇弹地'
+      sfx.potRimClang(0.7, 0.05)
+      sfx.woodClack(0.04)
+    }
+    miniTouhuPitching.value = false
+  }, 320)
 }
 
 onMounted(() => {
@@ -1289,6 +1330,34 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="tapMiniLongxi">
                       轻叩铜壁辨声
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋投壶微互动 -->
+              <div v-else-if="activeTreasure.id === 'touhu'" class="mwb-touhu">
+                <div class="mini-touhu-box">
+                  <span class="mth-title">士大夫投壶 · 案头试射 (当前累筹：{{ miniTouhuScore }} 筹 ｜ 战果：【{{ miniTouhuResult }}】)</span>
+                  <div class="mini-touhu-plate" @click="pitchMiniTouhu">
+                    <div class="mini-th-field">
+                      <div class="mini-th-arrow" :class="{ flying: miniTouhuPitching }">
+                        <span class="mta-shaft"></span>
+                        <span class="mta-tip">▲</span>
+                      </div>
+                      <div class="mini-th-pot">
+                        <div class="mth-ear left"></div>
+                        <div class="mth-body"></div>
+                        <div class="mth-ear right"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mini-touhu-actions">
+                    <button class="mwb-action-btn primary" @click="pitchMiniTouhu">
+                      发矢投壶 · 试射一箭
+                    </button>
+                    <button class="mwb-action-btn" @click="miniTouhuScore = 0; miniTouhuResult = '待射'; sfx.woodClack(0.06)">
+                      重整算筹
                     </button>
                   </div>
                 </div>
@@ -2938,6 +3007,93 @@ onMounted(() => {
   width: 100%;
 }
 .mini-longxi-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 22. 投壶微互动样式 */
+.mwb-touhu {
+  width: 100%;
+}
+.mini-touhu-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mth-title {
+  font-size: 0.78rem;
+  color: var(--text-sub, #8c7f73);
+  font-family: serif;
+}
+.mini-touhu-plate {
+  width: 140px;
+  height: 100px;
+  background: #171412;
+  border: 2px solid #4a3d31;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.mini-th-field {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+.mini-th-arrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  transition: transform 0.28s ease-out;
+}
+.mini-th-arrow.flying {
+  transform: translate(68px, -18px) rotate(-15deg);
+}
+.mta-shaft {
+  width: 28px;
+  height: 2px;
+  background: #a87948;
+}
+.mta-tip {
+  font-size: 0.65rem;
+  color: #c44030;
+  transform: rotate(90deg);
+  margin-left: -2px;
+}
+.mini-th-pot {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.mth-body {
+  width: 20px;
+  height: 44px;
+  background: linear-gradient(to right, #384836, #212c1f);
+  border: 1.5px solid #5a7056;
+  border-radius: 3px;
+}
+.mth-ear {
+  width: 6px;
+  height: 20px;
+  border: 1.5px solid #6c8868;
+  border-radius: 2px;
+}
+.mth-ear.left { margin-right: 1px; }
+.mth-ear.right { margin-left: 1px; }
+.mini-touhu-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-touhu-actions .mwb-action-btn {
   flex: 1;
 }
 

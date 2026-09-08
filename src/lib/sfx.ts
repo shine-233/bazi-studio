@@ -590,6 +590,25 @@ export const sfx = {
     playWaterFountainGush(vol)
     haptic(22)
   },
+  /** 竹矢破空激射呼啸声 */
+  arrowWhoosh(speed = 1, vol = 0.06): void {
+    playArrowWhoosh(speed, vol)
+  },
+  /** 箭矢撞击投壶青铜壶口/双耳铿然高频脆响 */
+  potRimClang(force = 1, vol = 0.08): void {
+    playPotRimClang(force, vol)
+    haptic(14)
+  },
+  /** 箭矢正入投壶深沉落底木金撞击声 */
+  potBottomThud(force = 1, vol = 0.09): void {
+    playPotBottomThud(force, vol)
+    haptic(26)
+  },
+  /** 宴席宾客欢呼赞叹与金磬彩乐 */
+  applauseCheer(level = 1, vol = 0.08): void {
+    playApplauseCheer(level, vol)
+    haptic([16, 24, 32])
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -2007,4 +2026,119 @@ function playWaterFountainGush(vol = 0.07): void {
 
   src.connect(bp).connect(gain).connect(c.destination)
   src.start(t0)
+}
+
+/** 竹矢破空激射呼啸声 */
+function playArrowWhoosh(speed = 1, vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.18
+
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = white * env
+  }
+
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const bp = c.createBiquadFilter()
+  bp.type = 'bandpass'
+  bp.frequency.setValueAtTime(950 * speed, t0)
+  bp.frequency.exponentialRampToValueAtTime(380, t0 + dur)
+  bp.Q.value = 2.8
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * Math.min(1.8, speed), t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(bp).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 箭矢撞击投壶青铜壶口/双耳铿然脆响 (Ping!) */
+function playPotRimClang(force = 1, vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.12
+
+  // 1. 青铜硬度高频泛音
+  const osc1 = c.createOscillator()
+  const gain1 = c.createGain()
+  osc1.type = 'triangle'
+  osc1.frequency.setValueAtTime(1450 + Math.random() * 80, t0)
+  gain1.gain.setValueAtTime(vol * force, t0)
+  gain1.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc1.connect(gain1).connect(c.destination)
+  osc1.start(t0)
+  osc1.stop(t0 + dur + 0.01)
+
+  // 2. 金属微拍次泛音
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'sine'
+  osc2.frequency.setValueAtTime(2880 + Math.random() * 120, t0)
+  gain2.gain.setValueAtTime(vol * 0.5 * force, t0)
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06)
+  osc2.connect(gain2).connect(c.destination)
+  osc2.start(t0)
+  osc2.stop(t0 + 0.07)
+}
+
+/** 箭矢正入投壶深沉落底木金撞击声 (Dong!) */
+function playPotBottomThud(force = 1, vol = 0.09): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 1. 竹木矢端撞击深沉低音
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(180, t0)
+  osc.frequency.exponentialRampToValueAtTime(65, t0 + 0.08)
+  gain.gain.setValueAtTime(vol * force, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1)
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + 0.11)
+
+  // 2. 壶底空腔回响
+  const oscCavity = c.createOscillator()
+  const gainCavity = c.createGain()
+  oscCavity.type = 'triangle'
+  oscCavity.frequency.setValueAtTime(420, t0)
+  gainCavity.gain.setValueAtTime(vol * 0.45 * force, t0)
+  gainCavity.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14)
+  oscCavity.connect(gainCavity).connect(c.destination)
+  oscCavity.start(t0)
+  oscCavity.stop(t0 + 0.15)
+}
+
+/** 宴席宾客欢呼赞叹与金磬彩乐 (雅乐三音琶音) */
+function playApplauseCheer(_level = 1, vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const notes = [523.25, 659.25, 783.99] // C5, E5, G5 (宫、角、徵)
+
+  notes.forEach((freq, idx) => {
+    const delay = idx * 0.06
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(freq, t0 + delay)
+    gain.gain.setValueAtTime(0.0001, t0 + delay)
+    gain.gain.exponentialRampToValueAtTime(vol * 0.7, t0 + delay + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.35)
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0 + delay)
+    osc.stop(t0 + delay + 0.38)
+  })
 }
