@@ -263,6 +263,19 @@ const TREASURES: Treasure[] = [
     icon: '⚙️',
     size: 'tall',
   },
+  {
+    id: 'ceramics',
+    name: '大宋官窑天青瓷尊',
+    dynasty: '北宋 · 汝州/修内司官窑',
+    category: 'ink',
+    tag: '柴窑冰裂',
+    route: '/ceramics',
+    quote: '雨过天晴云破处，这般颜色做将来。蟹爪断纹含玉泽，金丝铁线百圾碎。',
+    source: '南宋蒋祁《陶记》',
+    desc: '宋瓷巅峰之作。陶车拉坯塑形，玛瑙入釉，1280°C 还原焰玻化，出窑急冷催生千重冰裂断纹，扣之声若清磬。',
+    icon: '🏺',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -431,6 +444,22 @@ function strikeMiniDrum(): void {
   sfx.haptic(20)
 }
 
+// 13. 官窑瓷尊微互动
+const miniCeramicsGlaze = ref('汝窑天青')
+const miniCeramicsColor = ref('#9bb8af')
+const miniCeramicsCracked = ref(false)
+function tapMiniCeramics(): void {
+  sfx.ceramicTap(1.2, 0.09)
+}
+function crackMiniCeramics(): void {
+  miniCeramicsCracked.value = true
+  sfx.glazeCrack(0.08)
+  sfx.haptic(16)
+  setTimeout(() => {
+    sfx.glazeCrack(0.06)
+  }, 120)
+}
+
 onMounted(() => {
   sfx.chime(440, 1.2, 0.05)
 })
@@ -445,7 +474,7 @@ onMounted(() => {
           <span class="dbg-seal" aria-hidden="true">多宝</span>
           <div class="dbg-title-block">
             <h1 class="dbg-title">案头多宝阁</h1>
-            <p class="dbg-subtitle">宋式花梨木博古架 · 十六文房古典重器实操推演总览</p>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十七文房古典重器实操推演总览</p>
           </div>
           <div class="dbg-controls">
             <button
@@ -485,7 +514,7 @@ onMounted(() => {
             class="filter-tag" :class="{ active: currentCategory === 'ink' }"
             @click="currentCategory = 'ink'; sfx.tick()"
           >
-            金石翰墨 (4)
+            金石翰墨 (5)
           </button>
           <button
             class="filter-tag" :class="{ active: currentCategory === 'music' }"
@@ -757,6 +786,28 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="strikeMiniDrum">
                       司辰击鼓报刻
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 大宋官窑瓷艺微互动 -->
+              <div v-else-if="activeTreasure.id === 'ceramics'" class="mwb-ceramics">
+                <div class="mini-ceramics-box">
+                  <span class="mc-title">官窑瓷尊 · 案头试扣 (当前窑相：{{ miniCeramicsGlaze }})</span>
+                  <div class="mini-vase-display" @click="tapMiniCeramics">
+                    <div class="mini-vase-shape" :style="{ backgroundColor: miniCeramicsColor }">
+                      <div class="mini-vase-neck"></div>
+                      <div class="mini-vase-belly"></div>
+                      <div v-if="miniCeramicsCracked" class="mini-vase-cracks"></div>
+                    </div>
+                  </div>
+                  <div class="mini-ceramics-actions">
+                    <button class="mwb-action-btn primary" @click="tapMiniCeramics">
+                      轻扣口沿 · 辨听磬声
+                    </button>
+                    <button class="mwb-action-btn" @click="crackMiniCeramics">
+                      急冷催发冰裂
                     </button>
                   </div>
                 </div>
@@ -1693,6 +1744,65 @@ onMounted(() => {
   width: 100%;
 }
 .mini-yixiang-actions .mwb-action-btn {
+  flex: 1;
+}
+
+.mwb-ceramics {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-ceramics-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #2b1f14, #1b130c);
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.mc-title {
+  font-family: var(--display, serif);
+  font-size: 0.82rem;
+  color: #dfc888;
+  text-align: center;
+}
+.mini-vase-display {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mini-vase-shape {
+  width: 38px;
+  height: 60px;
+  border-radius: 12px 12px 6px 6px;
+  border: 2px solid #5d4734;
+  position: relative;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: all 0.2s ease;
+}
+.mini-vase-shape:hover {
+  transform: scale(1.05);
+}
+.mini-vase-cracks {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(43, 33, 24, 0.6) 1px, transparent 1px);
+  background-size: 6px 6px;
+  border-radius: inherit;
+}
+.mini-ceramics-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-ceramics-actions .mwb-action-btn {
   flex: 1;
 }
 

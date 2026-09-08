@@ -508,6 +508,16 @@ export const sfx = {
     playSilkCordSnap(vol)
     haptic(14)
   },
+  /** 宋瓷官窑冰裂开片高频清脆玉音微裂 (Ping!) */
+  glazeCrack(vol = 0.05): void {
+    playGlazeCrack(vol)
+    haptic(8)
+  },
+  /** 案头扣瓷辨声（胎体高Q值致密纯净金石清磬回响） */
+  ceramicTap(pitchMult = 1, vol = 0.08): void {
+    playCeramicTap(pitchMult, vol)
+    haptic(18)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1306,4 +1316,85 @@ function playSilkCordSnap(vol = 0.06): void {
   osc.connect(gain).connect(c.destination)
   osc.start(t0)
   osc.stop(t0 + dur + 0.01)
+}
+
+/** 宋瓷官窑冰裂开片极高频清脆微晶断裂声 (Ping!) */
+function playGlazeCrack(vol = 0.05): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.08 + Math.random() * 0.06
+
+  const baseFreq = 3400 + Math.random() * 1400
+
+  // 1. 超高频微裂谐波
+  const osc1 = c.createOscillator()
+  const gain1 = c.createGain()
+  osc1.type = 'sine'
+  osc1.frequency.setValueAtTime(baseFreq, t0)
+  osc1.frequency.exponentialRampToValueAtTime(baseFreq * 0.98, t0 + dur)
+
+  gain1.gain.setValueAtTime(vol * 1.5, t0)
+  gain1.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc1.connect(gain1).connect(c.destination)
+  osc1.start(t0)
+  osc1.stop(t0 + dur + 0.01)
+
+  // 2. 泛音晶体微震
+  const osc2 = c.createOscillator()
+  const gain2 = c.createGain()
+  osc2.type = 'triangle'
+  osc2.frequency.setValueAtTime(baseFreq * 1.85, t0)
+  gain2.gain.setValueAtTime(vol * 0.4, t0)
+  gain2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.6)
+
+  osc2.connect(gain2).connect(c.destination)
+  osc2.start(t0)
+  osc2.stop(t0 + dur * 0.6 + 0.01)
+}
+
+/** 案头扣瓷辨声（胎体高Q值致密纯净金石清磬长回响） */
+function playCeramicTap(pitchMult = 1, vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 1.4
+
+  const f0 = 1046 * pitchMult
+
+  // 瞬态敲击冲击
+  const clickLen = Math.floor(c.sampleRate * 0.008)
+  const clickBuf = c.createBuffer(1, clickLen, c.sampleRate)
+  const cData = clickBuf.getChannelData(0)
+  for (let i = 0; i < clickLen; i++) cData[i] = (Math.random() * 2 - 1) * (1 - i / clickLen)
+  const cSrc = c.createBufferSource()
+  cSrc.buffer = clickBuf
+  const cGain = c.createGain()
+  cGain.gain.setValueAtTime(vol * 1.1, t0)
+  cGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.008)
+  cSrc.connect(cGain).connect(c.destination)
+  cSrc.start(t0)
+
+  // 瓷器谐振泛音分量 (致密玻化瓷胎具有类似石磬的高频非谐泛音)
+  const partials = [
+    { ratio: 1.0, gain: 1.0, decay: dur },
+    { ratio: 2.76, gain: 0.45, decay: dur * 0.75 },
+    { ratio: 5.4, gain: 0.18, decay: dur * 0.4 },
+    { ratio: 8.9, gain: 0.08, decay: dur * 0.2 },
+  ]
+
+  for (const p of partials) {
+    const osc = c.createOscillator()
+    const gain = c.createGain()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f0 * p.ratio, t0)
+
+    gain.gain.setValueAtTime(vol * p.gain, t0)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + p.decay)
+
+    osc.connect(gain).connect(c.destination)
+    osc.start(t0)
+    osc.stop(t0 + p.decay + 0.02)
+  }
 }

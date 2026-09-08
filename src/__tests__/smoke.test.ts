@@ -31,6 +31,7 @@ const ROUTES = [
   { path: '/jiaobei', component: () => import('../views/JiaobeiView.vue') },
   { path: '/xiaoliuren', component: () => import('../views/XiaoLiurenView.vue') },
   { path: '/memory', component: () => import('../views/MemoryView.vue') },
+  { path: '/ceramics', component: () => import('../views/CeramicsView.vue') },
 ]
 
 const SAFE_ROUTES: Array<[string, string]> = [
@@ -114,8 +115,9 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/DidongView.vue'),
       import('../views/LuopanView.vue'),
       import('../views/YixiangView.vue'),
+      import('../views/CeramicsView.vue'),
     ])
-    expect(mods).toHaveLength(20)
+    expect(mods).toHaveLength(21)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
@@ -179,6 +181,8 @@ describe('smoke: app mounts on every lightweight route', () => {
     expect(typeof sfx.needleBuzz).toBe('function')
     expect(typeof sfx.luopanClick).toBe('function')
     expect(typeof sfx.silkCordSnap).toBe('function')
+    expect(typeof sfx.glazeCrack).toBe('function')
+    expect(typeof sfx.ceramicTap).toBe('function')
     sfx.fireCrackle(0.01)
     sfx.incantation(0.01)
     sfx.waterPour(0.01)
@@ -200,6 +204,8 @@ describe('smoke: app mounts on every lightweight route', () => {
     sfx.needleBuzz(0.01)
     sfx.luopanClick(0.01)
     sfx.silkCordSnap(0.01)
+    sfx.glazeCrack(0.01)
+    sfx.ceramicTap(1.0, 0.01)
 
     const router = makeRouter()
     const app = createApp(DeskCheatSheet)
@@ -225,6 +231,23 @@ describe('smoke: app mounts on every lightweight route', () => {
     expect(root.innerHTML).toContain('大宋水运仪象台')
     expect(root.innerHTML).toContain('机械擒纵透视')
     expect(root.innerHTML).toContain('平水壶漏水')
+    app.unmount()
+    root.remove()
+  })
+
+  it('mounts CeramicsView and verifies pottery wheel and glaze selection', async () => {
+    const CeramicsView = (await import('../views/CeramicsView.vue')).default
+    const router = makeRouter()
+    const app = createApp(CeramicsView)
+    app.use(router)
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    app.mount(root)
+    await nextTick()
+    expect(root.innerHTML).toContain('大宋官窑瓷艺工坊')
+    expect(root.innerHTML).toContain('陶车拉坯')
+    expect(root.innerHTML).toContain('宋代梅瓶')
+    expect(root.innerHTML).toContain('汝窑 · 天青')
     app.unmount()
     root.remove()
   })

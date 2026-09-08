@@ -146,6 +146,7 @@ const MORE = [
   { to: '/didong', glyph: '动', label: '候风地动仪', desc: '张衡八龙吐丸、都柱倒摆与九州地气推演' },
   { to: '/luopan', glyph: '罗', label: '万安罗盘', desc: '休宁老字号罗经，天池磁针与天星理气' },
   { to: '/yixiang', glyph: '象', label: '水运仪象台', desc: '苏颂水力擒纵钟，天衡关舌与司辰木人报时' },
+  { to: '/ceramics', glyph: '瓷', label: '官窑瓷艺', desc: '五大名窑造物，陶车拉坯、柴窑控火与冰裂开片' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 
