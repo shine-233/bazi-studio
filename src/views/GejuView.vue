@@ -3,6 +3,7 @@ import DecryptTitle from '../components/DecryptTitle.vue'
 import { computed, onMounted, ref } from 'vue'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
+import GejuConstellation from '../components/GejuConstellation.vue'
 
 interface Lineage {
   name: string
@@ -26,6 +27,16 @@ const query = ref('')
 const openName = ref<string | null>(null)
 const expandSnip = ref<number | null>(null)
 const allSnips = ref(false)
+const viewMode = ref<'sky' | 'grid'>('sky')
+
+function onConstellationSelect(name: string): void {
+  const match = lineage.value.find((x) => x.name === name)
+  if (match) {
+    openName.value = match.name
+    expandSnip.value = null
+    allSnips.value = false
+  }
+}
 
 const loadErr = ref(false)
 
@@ -159,11 +170,31 @@ function cx(i: number): number {
 <template>
   <main class="page">
     <div class="card hoverable">
-      <h2><DecryptTitle text="格局辞典 · 五书互证谱系" /></h2>
-      <p class="sub">
-        49 个特殊与常用格局，逐个统计七书中的出现次数并摘录原文。凡两书以上独立记载且可追溯源流者，
-        标记为「古典互证」。点击任意格局卡查看书证分布与原文节选。
-      </p>
+      <div class="header-split">
+        <div>
+          <h2><DecryptTitle text="格局辞典 · 五书互证谱系" /></h2>
+          <p class="sub">
+            49 个特殊与常用格局，逐个统计七书中的出现次数并摘录原文。凡两书以上独立记载且可追溯源流者，
+            标记为「古典互证」。点击任意星宿或格局卡查看书证分布与原文节选。
+          </p>
+        </div>
+        <div class="view-toggles">
+          <button
+            class="toggle-btn"
+            :class="{ on: viewMode === 'sky' }"
+            @click="viewMode = 'sky'; sfx.toggle()"
+          >
+            ★ 星罗引力图
+          </button>
+          <button
+            class="toggle-btn"
+            :class="{ on: viewMode === 'grid' }"
+            @click="viewMode = 'grid'; sfx.toggle()"
+          >
+            ❖ 方章辞格表
+          </button>
+        </div>
+      </div>
       <div class="stats">
         <div class="stat"><span class="big-num">{{ lineage.length }}</span><span class="note">个格局</span></div>
         <div class="stat"><span class="big-num">{{ totalSnips }}</span><span class="note">条原文摘录</span></div>
@@ -176,8 +207,18 @@ function cx(i: number): number {
     <div v-else-if="loadErr" class="card"><p class="sub">格局谱系装载失败，请检查网络后刷新重试。</p></div>
 
     <template v-if="!loading && !loadErr">
+      <!-- 星罗引力图模式：宋刻天文界画格局推演台 -->
+      <GejuConstellation
+        v-if="viewMode === 'sky'"
+        :lineage="lineage"
+        :catalog="catalog"
+        :defs="defs"
+        :selected-name="openName"
+        @select="onConstellationSelect"
+      />
+
       <!-- 五行关系链：由格局名推得的五行属性画相生相克细线 -->
-      <div v-if="chain.length" class="card chain-card">
+      <div v-if="viewMode === 'grid' && chain.length" class="card chain-card">
         <p class="note chain-cap">
           格局五行关系链
           <i class="lg gen" aria-hidden="true"></i>相生
@@ -221,8 +262,8 @@ function cx(i: number): number {
         <p class="note">当前 {{ filtered.length }} 个格局{{ selCat ? ` · 类别「${selCat}」` : '' }}</p>
       </div>
 
-      <!-- 格局卡网格 -->
-      <div class="g-grid">
+      <!-- 格局卡网格（在辞格表模式下展示） -->
+      <div v-if="viewMode === 'grid'" class="g-grid">
         <button
           v-for="l in filtered" :key="l.name"
           v-tilt="3.2"
@@ -293,6 +334,42 @@ function cx(i: number): number {
    相克线是 rgba(248,113,113) 的红；详情弹入用 cubic-bezier(0.34,1.56,0.64,1) 回弹。
    v3：卡＝纸片，深浅只由 1px 界线与纸色分；相生朱、相克墨虚线（与五行天穹的
    图例同一套）；一切光晕投影回弹删净，动的只剩条长与一次淡入。 */
+.header-split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.view-toggles {
+  display: flex;
+  gap: 4px;
+  background: var(--inset);
+  padding: 3px;
+  border-radius: var(--r-sm);
+  border: var(--rule-hair) solid var(--line);
+}
+
+.toggle-btn {
+  padding: 5px 14px;
+  background: none;
+  border: none;
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  color: var(--dim);
+  border-radius: 2px;
+  cursor: pointer;
+  min-height: 0;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.toggle-btn.on {
+  background: var(--panel);
+  color: var(--gold);
+  font-weight: 700;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+}
+
 .stats { display: flex; gap: var(--sp-5); margin-top: var(--sp-3); flex-wrap: wrap; }
 .stat { display: flex; align-items: baseline; gap: 7px; }
 .stat .big-num { font-size: var(--fs-h1); }

@@ -25,7 +25,7 @@ export function toggleSound(): boolean {
 }
 
 /** 微震触觉反馈 (Haptic tactile feedback) */
-export function haptic(ms = 12): void {
+export function haptic(ms: number | number[] = 12): void {
   try {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate(ms)
@@ -427,6 +427,8 @@ export const sfx = {
 
   /** 案头提笔运笔 / 宣纸摩擦声 */
   brush(vol = 0.035): void { playBrushStroke(vol) },
+  /** 硬件触感微震反馈 */
+  haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
 
 /** 毛笔触纸运笔声：软毫划过生宣纸的沙沙微响与润墨感 */
