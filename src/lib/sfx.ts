@@ -427,8 +427,41 @@ export const sfx = {
 
   /** 案头提笔运笔 / 宣纸摩擦声 */
   brush(vol = 0.035): void { playBrushStroke(vol) },
+  /** 围棋云子落榧木盘清脆击木声 */
+  stoneClack(vol = 0.08): void { playStoneClack(vol) },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
+}
+
+/** 围棋云子落榧木盘脆响：极短促石面高频瞬态击打 + 榧木盘腔深沉空谷回震 */
+function playStoneClack(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+
+  // 1. 云子玉石硬质接触高频瞬态
+  const oscStone = c.createOscillator()
+  const gainStone = c.createGain()
+  oscStone.type = 'triangle'
+  oscStone.frequency.setValueAtTime(2400 + Math.random() * 200, t0)
+  oscStone.frequency.exponentialRampToValueAtTime(1200, t0 + 0.016)
+  gainStone.gain.setValueAtTime(vol * 1.2, t0)
+  gainStone.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.018)
+  oscStone.connect(gainStone).connect(c.destination)
+  oscStone.start(t0)
+  oscStone.stop(t0 + 0.02)
+
+  // 2. 厚实木盘中低频空腔共振
+  const oscWood = c.createOscillator()
+  const gainWood = c.createGain()
+  oscWood.type = 'sine'
+  oscWood.frequency.setValueAtTime(260 + Math.random() * 20, t0)
+  oscWood.frequency.exponentialRampToValueAtTime(140, t0 + 0.065)
+  gainWood.gain.setValueAtTime(vol * 0.9, t0)
+  gainWood.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07)
+  oscWood.connect(gainWood).connect(c.destination)
+  oscWood.start(t0)
+  oscWood.stop(t0 + 0.075)
 }
 
 /** 毛笔触纸运笔声：软毫划过生宣纸的沙沙微响与润墨感 */

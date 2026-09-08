@@ -117,6 +117,7 @@ const NAV_GROUPS: Array<{
       { to: '/story', label: '易道长卷', glyph: '卷' },
       { to: '/map', label: '道观地图', glyph: '观' },
       { to: '/shanshui', label: '千里江山', glyph: '峦' },
+      { to: '/weiqi', label: '手谈对弈', glyph: '棋' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],
