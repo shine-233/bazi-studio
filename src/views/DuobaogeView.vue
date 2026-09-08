@@ -250,6 +250,19 @@ const TREASURES: Treasure[] = [
     icon: '🧭',
     size: 'large',
   },
+  {
+    id: 'yixiang',
+    name: '大宋水运仪象台',
+    dynasty: '北宋 · 苏颂韩公廉',
+    category: 'divine',
+    tag: '水力擒纵',
+    route: '/yixiang',
+    quote: '天衡司其平，关舌制其动。枢轮注水而进，天象与司辰同轨。',
+    source: '《新仪象法要》',
+    desc: '三层木构天文钟，世界最早机械擒纵器。平水壶注水积重，天衡倾欹脱扣关舌，枢轮步进十五度，司辰木人抱牌击鼓出阁。',
+    icon: '⚙️',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -394,6 +407,30 @@ function spinMiniLuopan(): void {
   sfx.needleBuzz(0.03)
 }
 
+// 12. 水运仪象台微试机
+const miniYixiangSteps = ref(0)
+const miniYixiangAngle = ref(0)
+const miniYixiangReleased = ref(false)
+const miniYixiangShichen = ref('午初')
+function stepMiniYixiang(): void {
+  miniYixiangReleased.value = true
+  sfx.dragonTrip(0.08)
+  miniYixiangSteps.value++
+  miniYixiangAngle.value += 15
+  const shichenNames = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']
+  const idx = (miniYixiangSteps.value + 6) % 12
+  miniYixiangShichen.value = `${shichenNames[idx]}初`
+  setTimeout(() => {
+    sfx.waterPour(0.06)
+    sfx.woodSnap(0.08)
+    miniYixiangReleased.value = false
+  }, 220)
+}
+function strikeMiniDrum(): void {
+  sfx.tanggu(0.08)
+  sfx.haptic(20)
+}
+
 onMounted(() => {
   sfx.chime(440, 1.2, 0.05)
 })
@@ -408,7 +445,7 @@ onMounted(() => {
           <span class="dbg-seal" aria-hidden="true">多宝</span>
           <div class="dbg-title-block">
             <h1 class="dbg-title">案头多宝阁</h1>
-            <p class="dbg-subtitle">宋式花梨木博古架 · 十五文房古典重器实操推演总览</p>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十六文房古典重器实操推演总览</p>
           </div>
           <div class="dbg-controls">
             <button
@@ -442,7 +479,7 @@ onMounted(() => {
             class="filter-tag" :class="{ active: currentCategory === 'divine' }"
             @click="currentCategory = 'divine'; sfx.tick()"
           >
-            推演神机 (5)
+            推演神机 (6)
           </button>
           <button
             class="filter-tag" :class="{ active: currentCategory === 'ink' }"
@@ -694,6 +731,34 @@ onMounted(() => {
                   <button class="mwb-action-btn" @click="spinMiniLuopan">
                     轻拨转盘 · 磁针回正
                   </button>
+                </div>
+              </div>
+
+              <!-- 大宋水运仪象台微互动 -->
+              <div v-else-if="activeTreasure.id === 'yixiang'" class="mwb-yixiang">
+                <div class="mini-yixiang-box">
+                  <span class="my-title">水运仪象台 · 案头试机 (已转 {{ miniYixiangSteps }} 齿 · {{ miniYixiangShichen }})</span>
+                  <div class="mini-wheel-container">
+                    <div
+                      class="mini-yixiang-wheel"
+                      :style="{ transform: `rotate(${miniYixiangAngle}deg)` }"
+                      @click="stepMiniYixiang"
+                    >
+                      <div class="wheel-spoke s1"></div>
+                      <div class="wheel-spoke s2"></div>
+                      <div class="wheel-spoke s3"></div>
+                      <div class="wheel-spoke s4"></div>
+                    </div>
+                    <div class="mini-tongue-pin" :class="{ tripped: miniYixiangReleased }"></div>
+                  </div>
+                  <div class="mini-yixiang-actions">
+                    <button class="mwb-action-btn primary" @click="stepMiniYixiang">
+                      扳动关舌 · 进一齿 (15°)
+                    </button>
+                    <button class="mwb-action-btn" @click="strikeMiniDrum">
+                      司辰击鼓报刻
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1550,6 +1615,85 @@ onMounted(() => {
   height: 48px;
   background: linear-gradient(to bottom, #b83b26 50%, #2b2118 50%);
   border-radius: 2px;
+}
+
+.mwb-yixiang {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-yixiang-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #2b1f14, #1b130c);
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.my-title {
+  font-family: var(--display, serif);
+  font-size: 0.82rem;
+  color: #dfc888;
+  text-align: center;
+}
+.mini-wheel-container {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-yixiang-wheel {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #8c7050;
+  background: radial-gradient(circle, #3b2c1e 0%, #1f160e 100%);
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.wheel-spoke {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #cfbfa8;
+  transform-origin: center;
+}
+.wheel-spoke.s1 { transform: rotate(0deg); }
+.wheel-spoke.s2 { transform: rotate(45deg); }
+.wheel-spoke.s3 { transform: rotate(90deg); }
+.wheel-spoke.s4 { transform: rotate(135deg); }
+.mini-tongue-pin {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 14px;
+  background: #a62b21;
+  border-radius: 2px;
+  transform-origin: top right;
+  transition: transform 0.15s ease;
+}
+.mini-tongue-pin.tripped {
+  transform: rotate(-35deg);
+  background: #dfc888;
+}
+.mini-yixiang-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-yixiang-actions .mwb-action-btn {
+  flex: 1;
 }
 
 /* 底部行动按钮 */

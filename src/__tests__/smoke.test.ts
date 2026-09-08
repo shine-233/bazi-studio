@@ -113,8 +113,9 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/PiyingView.vue'),
       import('../views/DidongView.vue'),
       import('../views/LuopanView.vue'),
+      import('../views/YixiangView.vue'),
     ])
-    expect(mods).toHaveLength(19)
+    expect(mods).toHaveLength(20)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
@@ -208,6 +209,22 @@ describe('smoke: app mounts on every lightweight route', () => {
     app.mount(root)
     await nextTick()
     expect(root.innerHTML).toContain('天 机 案 头 秘 笈')
+    app.unmount()
+    root.remove()
+  })
+
+  it('mounts YixiangView and verifies water escapement controls', async () => {
+    const YixiangView = (await import('../views/YixiangView.vue')).default
+    const router = makeRouter()
+    const app = createApp(YixiangView)
+    app.use(router)
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    app.mount(root)
+    await nextTick()
+    expect(root.innerHTML).toContain('大宋水运仪象台')
+    expect(root.innerHTML).toContain('机械擒纵透视')
+    expect(root.innerHTML).toContain('平水壶漏水')
     app.unmount()
     root.remove()
   })

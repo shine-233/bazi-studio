@@ -132,6 +132,7 @@ const NAV_GROUPS: Array<{
       { to: '/piying', label: '华县皮影', glyph: '影' },
       { to: '/didong', label: '候风地动仪', glyph: '动' },
       { to: '/luopan', label: '万安罗盘', glyph: '罗' },
+      { to: '/yixiang', label: '水运仪象台', glyph: '象' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

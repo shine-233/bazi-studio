@@ -56,6 +56,7 @@ const router = createRouter({
     { path: '/piying', name: 'piying', component: lazyView(() => import('../views/PiyingView.vue')) },
     { path: '/didong', name: 'didong', component: lazyView(() => import('../views/DidongView.vue')) },
     { path: '/luopan', name: 'luopan', component: lazyView(() => import('../views/LuopanView.vue')) },
+    { path: '/yixiang', name: 'yixiang', component: lazyView(() => import('../views/YixiangView.vue')) },
     { path: '/yanyi', name: 'yanyi', component: lazyView(() => import('../views/YanYiView.vue')) },
     { path: '/settings', name: 'settings', component: lazyView(() => import('../views/SettingsView.vue')) },
     { path: '/:pathMatch(.*)*', redirect: '/' },

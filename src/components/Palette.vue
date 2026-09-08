@@ -44,6 +44,7 @@ const PAGES: Item[] = [
   { kind: '页面', key: '华县皮影', sub: '牛皮透雕影人 · 双骨骼 IK 逆向解算 · 戏曲锣鼓戏台', go: '/piying' },
   { kind: '页面', key: '候风地动仪', sub: '张衡八龙吐丸 · 都柱倒摆微物理 · 九州地脉震波', go: '/didong' },
   { kind: '页面', key: '万安古罗盘', sub: '国家级非遗 · 徽州万安罗盘 · 天池磁针与天星理气', go: '/luopan' },
+  { kind: '页面', key: '水运仪象台', sub: '北宋苏颂水力擒纵钟 · 天衡关舌 · 司辰木人出阁', go: '/yixiang' },
   { kind: '页面', key: '设置', sub: '皮肤 · 音效 · 手账管理', go: '/settings' },
 ]
 
