@@ -276,6 +276,19 @@ const TREASURES: Treasure[] = [
     icon: '🏺',
     size: 'tall',
   },
+  {
+    id: 'huozi',
+    name: '北宋毕昇泥活字铁范',
+    dynasty: '北宋 · 庆历布衣毕昇',
+    category: 'ink',
+    tag: '活版印刷',
+    route: '/huozi',
+    quote: '胶泥刻字，薄如钱唇。药稍镕，以平板按其面，则字平如砥。',
+    source: '沈括《梦溪笔谈》',
+    desc: '人类首创模块化活字印刷术。胶泥烧制活字，松脂白蜡铁范铺底，炭火烘烤平木按平，马鬃刷墨覆宣拓印，墨透纸背。',
+    icon: '🔤',
+    size: 'large',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -460,6 +473,28 @@ function crackMiniCeramics(): void {
   }, 120)
 }
 
+// 14. 毕昇泥活字微互动
+const miniHuoziChar = ref('乾元亨利')
+const miniHuoziCells = ref(['乾', '元', '亨', '利', '贞', '。'])
+const miniHuoziPressed = ref(false)
+function pickMiniHuozi(idx: number): void {
+  const sample = ['乾', '坤', '坎', '离', '震', '巽', '艮', '兑', '天', '地']
+  miniHuoziCells.value[idx] = sample[Math.floor(Math.random() * sample.length)]!
+  miniHuoziChar.value = miniHuoziCells.value.join('')
+  sfx.stoneClack(0.08)
+}
+function pressMiniHuozi(): void {
+  miniHuoziPressed.value = true
+  sfx.woodSnap(0.09)
+  sfx.haptic(20)
+  setTimeout(() => { miniHuoziPressed.value = false }, 300)
+}
+function rubMiniHuozi(): void {
+  sfx.brush(0.08)
+  sfx.flip(0.06)
+  sfx.haptic(14)
+}
+
 onMounted(() => {
   sfx.chime(440, 1.2, 0.05)
 })
@@ -474,7 +509,7 @@ onMounted(() => {
           <span class="dbg-seal" aria-hidden="true">多宝</span>
           <div class="dbg-title-block">
             <h1 class="dbg-title">案头多宝阁</h1>
-            <p class="dbg-subtitle">宋式花梨木博古架 · 十七文房古典重器实操推演总览</p>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十八文房古典重器实操推演总览</p>
           </div>
           <div class="dbg-controls">
             <button
@@ -514,7 +549,7 @@ onMounted(() => {
             class="filter-tag" :class="{ active: currentCategory === 'ink' }"
             @click="currentCategory = 'ink'; sfx.tick()"
           >
-            金石翰墨 (5)
+            金石翰墨 (6)
           </button>
           <button
             class="filter-tag" :class="{ active: currentCategory === 'music' }"
@@ -808,6 +843,32 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="crackMiniCeramics">
                       急冷催发冰裂
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 北宋毕昇泥活字微互动 -->
+              <div v-else-if="activeTreasure.id === 'huozi'" class="mwb-huozi">
+                <div class="mini-huozi-box">
+                  <span class="mh-title">毕昇泥活字 · 案头试排 (当前字版：{{ miniHuoziChar }})</span>
+                  <div class="mini-chase-grid">
+                    <div
+                      v-for="(c, idx) in miniHuoziCells"
+                      :key="idx"
+                      class="mini-chase-cell"
+                      :class="{ filled: !!c, pressed: miniHuoziPressed }"
+                      @click="pickMiniHuozi(idx)"
+                    >
+                      {{ c || '·' }}
+                    </div>
+                  </div>
+                  <div class="mini-huozi-actions">
+                    <button class="mwb-action-btn primary" @click="pressMiniHuozi">
+                      平板按平 · 字平如砥
+                    </button>
+                    <button class="mwb-action-btn" @click="rubMiniHuozi">
+                      马鬃刷墨拓印
                     </button>
                   </div>
                 </div>
@@ -1803,6 +1864,72 @@ onMounted(() => {
   width: 100%;
 }
 .mini-ceramics-actions .mwb-action-btn {
+  flex: 1;
+}
+
+.mwb-huozi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-huozi-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #2b1f14, #1b130c);
+  border: 1px solid rgba(223, 200, 136, 0.4);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.mh-title {
+  font-family: var(--display, serif);
+  font-size: 0.82rem;
+  color: #dfc888;
+  text-align: center;
+}
+.mini-chase-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  padding: 6px;
+  background: #3a322d;
+  border: 1px solid #1f1a17;
+  border-radius: 3px;
+}
+.mini-chase-cell {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #574635;
+  color: #dfc888;
+  font-family: var(--display, serif);
+  font-size: 0.76rem;
+  font-weight: bold;
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.5);
+  transition: all 0.15s ease;
+}
+.mini-chase-cell.filled {
+  background: #9c8167;
+  color: #2b1f14;
+}
+.mini-chase-cell.pressed {
+  transform: scale(0.92);
+  background: #2b1f14;
+  color: #dfc888;
+}
+.mini-huozi-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-huozi-actions .mwb-action-btn {
   flex: 1;
 }
 

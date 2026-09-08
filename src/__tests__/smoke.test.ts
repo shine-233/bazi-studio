@@ -32,6 +32,7 @@ const ROUTES = [
   { path: '/xiaoliuren', component: () => import('../views/XiaoLiurenView.vue') },
   { path: '/memory', component: () => import('../views/MemoryView.vue') },
   { path: '/ceramics', component: () => import('../views/CeramicsView.vue') },
+  { path: '/huozi', component: () => import('../views/HuoziView.vue') },
 ]
 
 const SAFE_ROUTES: Array<[string, string]> = [
@@ -116,8 +117,9 @@ describe('smoke: app mounts on every lightweight route', () => {
       import('../views/LuopanView.vue'),
       import('../views/YixiangView.vue'),
       import('../views/CeramicsView.vue'),
+      import('../views/HuoziView.vue'),
     ])
-    expect(mods).toHaveLength(21)
+    expect(mods).toHaveLength(22)
     for (const m of mods) expect(m.default).toBeTruthy()
   })
 
@@ -248,6 +250,22 @@ describe('smoke: app mounts on every lightweight route', () => {
     expect(root.innerHTML).toContain('陶车拉坯')
     expect(root.innerHTML).toContain('宋代梅瓶')
     expect(root.innerHTML).toContain('汝窑 · 天青')
+    app.unmount()
+    root.remove()
+  })
+
+  it('mounts HuoziView and verifies movable type typesetting controls', async () => {
+    const HuoziView = (await import('../views/HuoziView.vue')).default
+    const router = makeRouter()
+    const app = createApp(HuoziView)
+    app.use(router)
+    const root = document.createElement('div')
+    document.body.appendChild(root)
+    app.mount(root)
+    await nextTick()
+    expect(root.innerHTML).toContain('北宋毕昇活字印刷')
+    expect(root.innerHTML).toContain('检字排版')
+    expect(root.innerHTML).toContain('案头胶泥活字盘')
     app.unmount()
     root.remove()
   })

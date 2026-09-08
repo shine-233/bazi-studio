@@ -134,6 +134,7 @@ const NAV_GROUPS: Array<{
       { to: '/luopan', label: '万安罗盘', glyph: '罗' },
       { to: '/yixiang', label: '水运仪象台', glyph: '象' },
       { to: '/ceramics', label: '官窑瓷艺', glyph: '瓷' },
+      { to: '/huozi', label: '毕昇活字', glyph: '活' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],
