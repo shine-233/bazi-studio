@@ -15,6 +15,7 @@ import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 import PageShell from '../components/PageShell.vue'
 import SectionCard from '../components/SectionCard.vue'
+import AbacusDesk from '../components/AbacusDesk.vue'
 
 const digits = ref('')
 const result = ref<null | {
@@ -79,6 +80,13 @@ function randomDigits(): void {
   let str = ''
   for (let i = 0; i < len; i++) str += Math.floor(Math.random() * 10)
   setPreset(str)
+}
+
+function onAbacusChange(val: string): void {
+  digits.value = val
+  if (val.length >= 4) {
+    calc()
+  }
 }
 
 function calc(): void {
@@ -171,6 +179,13 @@ function calc(): void {
         <button class="chip" @click="setPreset('13800138000')">📱 经典例号</button>
         <button class="chip" @click="setPreset('88889999')">💎 吉祥连珠</button>
       </div>
+
+      <!-- 案头古法红木算盘推演台 -->
+      <AbacusDesk
+        v-model="digits"
+        :rod-count="8"
+        @change="onAbacusChange"
+      />
     </SectionCard>
 
     <SectionCard v-if="!result" title="起卦之后，这里会出现什么" :delay="60" class="empty-hint">

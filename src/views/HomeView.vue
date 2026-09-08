@@ -24,12 +24,19 @@ import { SHENG_CYCLE, KE_CYCLE } from '../data/wuxingData'
 import { SHENG_ORDER } from '../lib/constants'
 import type { Element } from '../lib/constants'
 import ParticleAltar from '../components/ParticleAltar.vue'
+import ArmillarySphere from '../components/ArmillarySphere.vue'
 import BaguaCompass from '../components/BaguaCompass.vue'
 import GanzhiClock from '../components/GanzhiClock.vue'
 import JieqiCard from '../components/JieqiCard.vue'
 import YiJiCard from '../components/YiJiCard.vue'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
+
+const heroApparatus = ref<'altar' | 'sphere'>('sphere')
+function toggleApparatus(mode: 'altar' | 'sphere'): void {
+  heroApparatus.value = mode
+  sfx.toggle()
+}
 
 const router = useRouter()
 function go(to: string): void {
@@ -203,8 +210,22 @@ function pick(e: Element): void {
     </div>
 
     <div class="hero-wrap">
-      <ParticleAltar />
+      <ParticleAltar v-if="heroApparatus === 'altar'" />
       <div class="hero-content">
+        <div class="hero-top-tools">
+          <div class="apparatus-toggle" role="tablist" aria-label="仪器切换">
+            <button
+              class="app-btn" :class="{ active: heroApparatus === 'sphere' }"
+              role="tab" :aria-selected="heroApparatus === 'sphere'"
+              @click="toggleApparatus('sphere')"
+            >浑天黄道仪 · 璇玑</button>
+            <button
+              class="app-btn" :class="{ active: heroApparatus === 'altar' }"
+              role="tab" :aria-selected="heroApparatus === 'altar'"
+              @click="toggleApparatus('altar')"
+            >粒子星坛 · 墨韵</button>
+          </div>
+        </div>
         <h1 class="hero-title">把命理摊开来，<br />做成<em>看得见规则</em>的样子</h1>
         <p class="hero-lead">
           子平八字 × 紫微斗数的量化研究工程。权重公开、数据公开、连引擎算得不准的地方也公开——
@@ -212,6 +233,9 @@ function pick(e: Element): void {
         </p>
       </div>
     </div>
+
+    <!-- 浑天黄道仪 3D 殿堂级重器 -->
+    <ArmillarySphere v-if="heroApparatus === 'sphere'" />
 
     <!-- 签名元素：4×4 命盘。外圈十二宫是十二个入口，中宫写生辰。 -->
     <section class="chart-grid" aria-label="十二宫入口">
@@ -378,8 +402,40 @@ function pick(e: Element): void {
   pointer-events: none;
 }
 .hero-content .hero-title,
-.hero-content .hero-lead {
+.hero-content .hero-lead,
+.hero-content .hero-top-tools {
   pointer-events: auto;
+}
+.hero-top-tools {
+  margin-bottom: var(--sp-3);
+}
+.apparatus-toggle {
+  display: inline-flex;
+  border: var(--rule-hair) solid var(--line);
+  background: var(--panel-2);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.app-btn {
+  font-family: var(--display);
+  font-size: var(--fs-note);
+  padding: 3px 12px;
+  background: transparent;
+  border: none;
+  color: var(--dim);
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.app-btn:hover {
+  color: var(--fg);
+}
+.app-btn.active {
+  background: var(--panel);
+  color: var(--gold);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 .hero-title {
   font-size: var(--fs-display);

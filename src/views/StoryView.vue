@@ -217,6 +217,7 @@ onMounted(() => {
     pos[i * 3 + 1] = (Math.random() - 0.5) * 24
     pos[i * 3 + 2] = (Math.random() - 0.5) * 12 - 4
   }
+  const origPos = new Float32Array(pos)
   dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   const dustMat = new THREE.PointsMaterial({ color: cssColor('--line', '#c6c8bf'), size: 0.045, transparent: true, opacity: 0.5 })
   REPAINT.push(() => dustMat.color.copy(cssColor('--line', '#c6c8bf')))
@@ -282,10 +283,25 @@ onMounted(() => {
   }
 
   let mx = 0
+  let my = 0
+  let clickWave = 0
+  let clickWaveX = 0
+  let clickWaveY = 0
+
   const onMouse = (e: MouseEvent): void => {
     mx = (e.clientX / window.innerWidth - 0.5) * 2
+    my = -((e.clientY / window.innerHeight - 0.5) * 2)
   }
   window.addEventListener('mousemove', onMouse)
+
+  const onStageClick = (e: MouseEvent): void => {
+    sfx.chime(440, 1.4, 0.05)
+    clickWave = 0.1
+    const rect = host.getBoundingClientRect()
+    clickWaveX = ((e.clientX - rect.left) / rect.width - 0.5) * 16
+    clickWaveY = -((e.clientY - rect.top) / rect.height - 0.5) * 10
+  }
+  host.addEventListener('click', onStageClick)
 
   // 触屏没有 mousemove：滚动速度给镜头一点横向摇曳，手机上画面也活
   let lastScrollY: number | null = null
@@ -315,6 +331,43 @@ onMounted(() => {
     // 1 无极：纸纤维浮起来一点
     const wu = smooth01(chapterAlpha(0))
     ;(dust.material as THREE.PointsMaterial).opacity = 0.15 + wu * 0.35
+
+    // 光标引力扰动纸尘粒子与震荡波
+    const pArr = (dustGeo.attributes.position as THREE.BufferAttribute).array as Float32Array
+    const curMx = mx * 10
+    const curMy = my * 6
+    if (clickWave > 0) {
+      clickWave += 0.35
+      if (clickWave > 14) clickWave = 0
+    }
+    for (let i = 0; i < dustN; i++) {
+      const ox = origPos[i * 3]!
+      const oy = origPos[i * 3 + 1]!
+      const dx = ox - curMx
+      const dy = oy - curMy
+      const d2 = dx * dx + dy * dy
+      let offX = 0
+      let offY = 0
+      if (d2 < 16) {
+        const force = (1 - Math.sqrt(d2) / 4) * 0.4
+        offX += (dx / (Math.sqrt(d2) + 0.1)) * force
+        offY += (dy / (Math.sqrt(d2) + 0.1)) * force
+      }
+      if (clickWave > 0) {
+        const cdx = ox - clickWaveX
+        const cdy = oy - clickWaveY
+        const dist = Math.sqrt(cdx * cdx + cdy * cdy)
+        const diff = Math.abs(dist - clickWave)
+        if (diff < 1.2) {
+          const wavePush = (1.2 - diff) * 0.5
+          offX += (cdx / (dist + 0.1)) * wavePush
+          offY += (cdy / (dist + 0.1)) * wavePush
+        }
+      }
+      pArr[i * 3] = ox + offX
+      pArr[i * 3 + 1] = oy + offY
+    }
+    dustGeo.attributes.position.needsUpdate = true
 
     // 2 太极
     const tj = smooth01(chapterAlpha(1))
@@ -399,6 +452,7 @@ onMounted(() => {
     themeWatcher = null
     REPAINT.length = 0
     window.removeEventListener('mousemove', onMouse)
+    host.removeEventListener('click', onStageClick)
     window.removeEventListener('scroll', onTouchSway)
     window.removeEventListener('resize', resize)
     window.removeEventListener('scroll', onScroll)
