@@ -136,6 +136,7 @@ const NAV_GROUPS: Array<{
       { to: '/ceramics', label: '官窑瓷艺', glyph: '瓷' },
       { to: '/huozi', label: '毕昇活字', glyph: '活' },
       { to: '/touguang', label: '西汉透光鉴', glyph: '鉴' },
+      { to: '/zoumadeng', label: '宋代走马灯', glyph: '灯' },
       { to: '/sages', label: '道长图鉴', glyph: '图' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

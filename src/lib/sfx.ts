@@ -533,6 +533,15 @@ export const sfx = {
     playOpticalFocus(vol)
     haptic(22)
   },
+  /** 走马灯热气流风轮叶片旋转轻风微鸣 */
+  turbineWhir(speed = 1, vol = 0.04): void {
+    playTurbineWhir(speed, vol)
+  },
+  /** 青铜烛剪剪烛芯脆响与火星微爆 */
+  scissorSnip(vol = 0.06): void {
+    playScissorSnip(vol)
+    haptic(14)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -1538,4 +1547,73 @@ function playOpticalFocus(vol = 0.06): void {
   osc2.connect(gain2).connect(c.destination)
   osc2.start(t0 + 0.3)
   osc2.stop(t0 + dur + 0.02)
+}
+
+/** 走马灯热气流风轮叶片旋转轻风微鸣（低频涡流掠风声与微小阻尼） */
+function playTurbineWhir(speed = 1, vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.12
+
+  const clampedSpeed = Math.max(0.2, Math.min(3.0, speed))
+  const f0 = 120 + clampedSpeed * 80
+
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (Math.random() * 2 - 1) * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(f0, t0)
+  filter.Q.value = 2.8
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 0.8 * Math.min(1.5, clampedSpeed), t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 青铜烛剪剪烛芯脆响（双金属刃片咬合瞬态 + 微小火星噼啪） */
+function playScissorSnip(vol = 0.06): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.045
+
+  // 1. 金属双刃剪切瞬态敲击
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(2850, t0)
+  osc.frequency.exponentialRampToValueAtTime(1600, t0 + dur)
+  gain.gain.setValueAtTime(vol * 1.3, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+
+  // 2. 剪断炭化烛芯的微小焦脆爆响
+  const len = Math.floor(c.sampleRate * 0.015)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len)
+  const src = c.createBufferSource()
+  src.buffer = buf
+  const filter = c.createBiquadFilter()
+  filter.type = 'highpass'
+  filter.frequency.value = 3500
+  const cGain = c.createGain()
+  cGain.gain.setValueAtTime(vol * 0.7, t0)
+  cGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.015)
+  src.connect(filter).connect(cGain).connect(c.destination)
+  src.start(t0)
 }

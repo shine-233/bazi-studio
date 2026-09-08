@@ -302,6 +302,19 @@ const TREASURES: Treasure[] = [
     icon: '🪞',
     size: 'tall',
   },
+  {
+    id: 'zoumadeng',
+    name: '大宋花梨木走马影灯',
+    dynasty: '宋 · 汴京临安元夕',
+    category: 'music',
+    tag: '热动机巧',
+    route: '/zoumadeng',
+    quote: '宝马雕车香满路。凤箫声动，玉壶光转，一夜鱼龙舞。',
+    source: '辛弃疾《青玉案·元夕》',
+    desc: '人类最早燃气涡轮热机雏形。八角攒边花梨木灯架，红烛生热升腾，推动纸叶风轮飞旋，八骏与鱼龙剪纸在绢窗上流转飞腾。',
+    icon: '🏮',
+    size: 'tall',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -526,6 +539,25 @@ function tapMiniTouguang(): void {
 function toggleMiniTouguangLight(): void {
   miniTouguangLight.value = miniTouguangLight.value === 'sun' ? 'candle' : 'sun'
   sfx.toggle()
+}
+
+// 16. 宋代走马灯微互动
+const miniZoumadengAngle = ref(0)
+const miniZoumadengLit = ref(true)
+function spinMiniZoumadeng(): void {
+  miniZoumadengAngle.value += 90
+  sfx.turbineWhir(1.6, 0.05)
+}
+function toggleMiniZoumadengCandle(): void {
+  miniZoumadengLit.value = !miniZoumadengLit.value
+  if (miniZoumadengLit.value) {
+    sfx.fireCrackle(0.06)
+  } else {
+    sfx.pop()
+  }
+}
+function snipMiniZoumadengWick(): void {
+  sfx.scissorSnip(0.08)
 }
 
 onMounted(() => {
@@ -929,6 +961,35 @@ onMounted(() => {
                     </button>
                     <button class="mwb-action-btn" @click="toggleMiniTouguangLight">
                       {{ miniTouguangLight === 'sun' ? '换为烛光' : '换为日光' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 宋代走马灯微互动 -->
+              <div v-else-if="activeTreasure.id === 'zoumadeng'" class="mwb-zoumadeng">
+                <div class="mini-zmd-box">
+                  <span class="mz-title">走马影灯 · 案头试转 ({{ miniZoumadengLit ? '红烛正旺 · 影轮自转' : '红烛已熄 · 幽然凝寂' }})</span>
+                  <div class="mini-zmd-display" @click="spinMiniZoumadeng">
+                    <div class="mini-lantern-frame" :class="{ lit: miniZoumadengLit }">
+                      <div class="mini-lantern-shadows" :style="{ transform: `rotate(${miniZoumadengAngle}deg)` }">
+                        <span class="mz-shadow">🐎</span>
+                        <span class="mz-shadow">🐟</span>
+                        <span class="mz-shadow">🕊️</span>
+                        <span class="mz-shadow">🐉</span>
+                      </div>
+                      <div v-if="miniZoumadengLit" class="mini-candle-flame"></div>
+                    </div>
+                  </div>
+                  <div class="mini-zmd-actions">
+                    <button class="mwb-action-btn primary" @click="spinMiniZoumadeng">
+                      拨动风轮 · 飞旋急进
+                    </button>
+                    <button class="mwb-action-btn" @click="snipMiniZoumadengWick">
+                      剪烛芯去炭
+                    </button>
+                    <button class="mwb-action-btn" @click="toggleMiniZoumadengCandle">
+                      {{ miniZoumadengLit ? '吹熄红烛' : '引火点烛' }}
                     </button>
                   </div>
                 </div>
@@ -2084,6 +2145,82 @@ onMounted(() => {
   width: 100%;
 }
 .mini-touguang-actions .mwb-action-btn {
+  flex: 1;
+}
+
+/* 宋代走马灯微互动样式 */
+.mwb-zoumadeng {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.mini-zmd-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.mz-title {
+  font-size: 0.82rem;
+  color: #dfc888;
+  text-align: center;
+}
+.mini-zmd-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px;
+  background: #251d18;
+  border-radius: 4px;
+  border: 1px solid #4a382b;
+  cursor: pointer;
+}
+.mini-lantern-frame {
+  width: 90px;
+  height: 90px;
+  border: 4px solid #5a3821;
+  background: rgba(45, 30, 20, 0.6);
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: all 0.3s ease;
+}
+.mini-lantern-frame.lit {
+  box-shadow: 0 0 16px rgba(255, 160, 50, 0.5);
+  background: rgba(100, 60, 30, 0.4);
+}
+.mini-lantern-shadows {
+  display: flex;
+  gap: 12px;
+  position: absolute;
+  transition: transform 0.4s ease-out;
+}
+.mz-shadow {
+  font-size: 1.4rem;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.9));
+}
+.mini-candle-flame {
+  width: 10px;
+  height: 16px;
+  background: radial-gradient(circle, #ffea78 0%, #ff5511 70%, transparent 100%);
+  border-radius: 50% 50% 30% 30%;
+  position: absolute;
+  bottom: 8px;
+  pointer-events: none;
+  filter: blur(1px);
+}
+.mini-zmd-actions {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.mini-zmd-actions .mwb-action-btn {
   flex: 1;
 }
 
