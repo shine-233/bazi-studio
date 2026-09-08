@@ -4,6 +4,7 @@ import { applyTheme, THEMES, themeId } from '../data/themes'
 import { isSoundOn, sfx, toggleSound } from '../lib/sfx'
 import { clearHistory } from '../lib/history'
 import { clearRecords, loadRecords } from '../lib/records'
+import InkstoneGrinder from '../components/InkstoneGrinder.vue'
 
 const current = themeId
 const soundOn = ref(isSoundOn())
@@ -96,6 +97,9 @@ function doClear(): void {
         </div>
       </div>
     </section>
+
+    <!-- 案头端溪古砚 · 徽州松烟研墨推演台 -->
+    <InkstoneGrinder />
 
     <section v-reveal="100" class="card">
       <h2>占卜手账 · {{ records.length }} 条</h2>

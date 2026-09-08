@@ -24,6 +24,15 @@ export function toggleSound(): boolean {
   return next
 }
 
+/** 微震触觉反馈 (Haptic tactile feedback) */
+export function haptic(ms = 12): void {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(ms)
+    }
+  } catch { /* noop */ }
+}
+
 function ac(): AudioContext | null {
   if (!isSoundOn()) return null
   try {
@@ -318,19 +327,31 @@ function playJade(freq = 1046, vol = 0.035): void {
 export const sfx = {
   // === 物理建模合成 ===
   /** 铜钱相击 (六爻摇卦、金钱掷卜) */
-  coinClash(vol = 0.07): void { playCoinClash(vol) },
+  coinClash(vol = 0.07): void {
+    playCoinClash(vol)
+    haptic(10)
+  },
 
   /** 竹签筒摇动摩擦 (抽签摇签) */
-  bambooRattle(intensity = 1): void { playBambooRattle(intensity) },
+  bambooRattle(intensity = 1): void {
+    playBambooRattle(intensity)
+    haptic(6)
+  },
 
   /** 木质杯筊落地弹跳 (掷筊) */
-  woodClack(vol = 0.08): void { playWoodClack(vol) },
+  woodClack(vol = 0.08): void {
+    playWoodClack(vol)
+    haptic(12)
+  },
 
   /** 颂钵/晨钟清越鸣响 (解卦开盘、定乾坤) */
   chime(freq = 280, dur = 2.0, vol = 0.06): void { playChime(freq, dur, vol) },
 
   /** 朱砂盖印 (册页印记、落款) */
-  sealStamp(vol = 0.08): void { playSealStamp(vol) },
+  sealStamp(vol = 0.08): void {
+    playSealStamp(vol)
+    haptic(22)
+  },
 
   // === 经典接口物性化升级 ===
   /** 翻书折页 */
@@ -368,7 +389,10 @@ export const sfx = {
   },
 
   /** 大磬大钟定乾坤 */
-  gong(): void { playChime(216, 2.4, 0.075) },
+  gong(): void {
+    playChime(216, 2.4, 0.075)
+    haptic(28)
+  },
 
   /** 尺规/微刻度指针轻跳 */
   tick(): void {

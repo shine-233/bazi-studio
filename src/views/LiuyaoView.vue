@@ -8,6 +8,7 @@ import { ELE_B } from '../lib/constants'
 import { sfx } from '../lib/sfx'
 import VermilionSeal from '../components/VermilionSeal.vue'
 import CoinTossBench from '../components/CoinTossBench.vue'
+import YarrowStalksBench from '../components/YarrowStalksBench.vue'
 
 type Phase = 'ready' | 'casting' | 'done'
 
@@ -15,6 +16,7 @@ const phase = ref<Phase>('ready')
 const tosses = ref<number[]>([])
 const question = ref(YONGSHEN_MAP[0].key)
 const autoMode = ref(true)
+const divinationTool = ref<'coins' | 'yarrow'>('coins')
 
 const chart = computed<LiuYaoChart | null>(() => {
   if (tosses.value.length !== 6) return null
@@ -59,6 +61,27 @@ function onBenchToss(backs: number, coins: [boolean, boolean, boolean]): void {
       addRecord({
         kind: 'liuyao',
         title: `六爻 · ${chart.value.name}${chart.value.changedName ? ' 之 ' + chart.value.changedName : ''}`,
+        detail: YONGSHEN_MAP.find((x) => x.key === question.value)!.label,
+      })
+    }
+  }
+}
+
+function onYarrowCast(backs: number, _yaoIndex: number, _num: number): void {
+  // backs: 0 (少阳), 1 (老阳), 2 (少阴), 3 (老阴)
+  if (backs === 0) currentCoins.value = [false, false, false]
+  else if (backs === 1) currentCoins.value = [true, false, false]
+  else if (backs === 2) currentCoins.value = [true, true, false]
+  else currentCoins.value = [true, true, true]
+
+  tosses.value.push(backs)
+  if (tosses.value.length >= 6) {
+    phase.value = 'done'
+    sfx.gong()
+    if (chart.value) {
+      addRecord({
+        kind: 'liuyao',
+        title: `大衍六爻 · ${chart.value.name}${chart.value.changedName ? ' 之 ' + chart.value.changedName : ''}`,
         detail: YONGSHEN_MAP.find((x) => x.key === question.value)!.label,
       })
     }
@@ -196,12 +219,39 @@ const libRows = computed(() => {
         <button class="ghost small" :disabled="tosses.length === 0" @click="reset">重新来</button>
       </div>
 
+      <!-- 问卦器具切换：以钱代蓍 / 大衍揲蓍 -->
+      <div class="divination-tool-tabs">
+        <button
+          class="tool-tab-btn"
+          :class="{ active: divinationTool === 'coins' }"
+          @click="divinationTool = 'coins'; sfx.tick()"
+        >
+          <span class="tab-glyph">🪙</span> 案头青铜通宝抛掷台 · 以钱代蓍
+        </button>
+        <button
+          class="tool-tab-btn"
+          :class="{ active: divinationTool === 'yarrow' }"
+          @click="divinationTool = 'yarrow'; sfx.tick()"
+        >
+          <span class="tab-glyph">🎋</span> 大衍筮法四十九策 · 揲蓍神机
+        </button>
+      </div>
+
       <!-- 案头青铜通宝抛掷台 -->
       <CoinTossBench
+        v-if="divinationTool === 'coins'"
         :tosses="tosses"
         :disabled="phase === 'casting'"
         @toss="onBenchToss"
         @reset="reset"
+      />
+
+      <!-- 大衍筮法四十九策神机台 -->
+      <YarrowStalksBench
+        v-else
+        :completed-count="tosses.length"
+        :is-done="phase === 'done'"
+        @cast="onYarrowCast"
       />
 
       <!-- 手动记录 -->
@@ -341,6 +391,43 @@ const libRows = computed(() => {
 .small { padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sub); }
 
 .cast-btn { font-size: var(--fs-body); }
+
+/* 问卦器具选项卡 */
+.divination-tool-tabs {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+
+.tool-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 8px var(--sp-3);
+  border: var(--rule-hair) solid var(--line);
+  background: var(--panel-2);
+  color: var(--dim);
+  font-family: var(--display);
+  font-size: 0.85rem;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.tool-tab-btn:hover {
+  border-color: var(--gold);
+  color: var(--fg);
+  background: var(--panel-3);
+}
+
+.tool-tab-btn.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
 .coin-stage {
   display: flex; justify-content: center; gap: 26px;
   padding: 30px 0 10px;
