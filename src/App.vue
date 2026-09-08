@@ -126,6 +126,7 @@ const NAV_GROUPS: Array<{
       { to: '/tea', label: '煮茶品茗', glyph: '茶' },
       { to: '/pond', label: '洗砚池', glyph: '鲤' },
       { to: '/bianzhong', label: '青铜编钟', glyph: '钟' },
+      { to: '/sunmao', label: '榫卯营造', glyph: '卯' },
       { to: '/sages', label: '道长图鉴', glyph: '鉴' },
       { to: '/memory', label: '卦象记忆', glyph: '忆' },
     ],

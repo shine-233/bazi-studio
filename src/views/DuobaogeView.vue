@@ -198,6 +198,19 @@ const TREASURES: Treasure[] = [
     icon: '🔔',
     size: 'large',
   },
+  {
+    id: 'luban',
+    name: '六子联方鲁班锁',
+    dynasty: '春秋 · 鲁班',
+    category: 'divine',
+    tag: '木作营造',
+    route: '/sunmao',
+    quote: '方圆相错，阴阳互抱。六方虽解，千变不易。',
+    source: '《鲁班经匠家镜》',
+    desc: '不用一钉一胶，三维空间拓扑自锁六柱木锁。暗榫交错，牵一发而动全锁。',
+    icon: '🪵',
+    size: 'standard',
+  },
 ]
 
 const currentCategory = ref<Category>('all')
@@ -306,6 +319,14 @@ function strikeMiniBell(type: 'sui' | 'gu'): void {
   window.setTimeout(() => { miniBellType.value = null }, 350)
 }
 
+// 8. 鲁班锁微拆解
+const miniLubanExplode = ref(0)
+function slideMiniLuban(val: number): void {
+  miniLubanExplode.value = val
+  if (val === 0) sfx.woodSnap(0.08)
+  else sfx.woodSlide(0.03)
+}
+
 onMounted(() => {
   sfx.chime(440, 1.2, 0.05)
 })
@@ -320,7 +341,7 @@ onMounted(() => {
           <span class="dbg-seal" aria-hidden="true">多宝</span>
           <div class="dbg-title-block">
             <h1 class="dbg-title">案头多宝阁</h1>
-            <p class="dbg-subtitle">宋式花梨木博古架 · 十三文房古典器物实操推演总览</p>
+            <p class="dbg-subtitle">宋式花梨木博古架 · 十四文房古典重器实操推演总览</p>
           </div>
           <div class="dbg-controls">
             <button
@@ -540,6 +561,24 @@ onMounted(() => {
                     <button class="mini-bell-btn gu" @click="strikeMiniBell('gu')">
                       <b>侧鼓音</b> (Eb4 升小三度)
                     </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 鲁班锁微拆解互动 -->
+              <div v-else-if="activeTreasure.id === 'luban'" class="mwb-luban">
+                <div class="mini-luban-box">
+                  <span class="ml-title">六子联方 · 空间拓扑拆解度 {{ miniLubanExplode }}%</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    :value="miniLubanExplode"
+                    class="ml-slider"
+                    @input="slideMiniLuban(Number(($event.target as HTMLInputElement).value))"
+                  />
+                  <div class="ml-status">
+                    <span>{{ miniLubanExplode === 0 ? '密合自锁 (严丝合缝)' : '各柱外展悬脱' }}</span>
                   </div>
                 </div>
               </div>
@@ -1220,6 +1259,37 @@ onMounted(() => {
 .mini-bell-btn.gu:hover {
   background: rgba(184, 59, 38, 0.4);
   border-color: #b83b26;
+}
+
+.mwb-luban {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-2);
+}
+.mini-luban-box {
+  width: 100%;
+  padding: 0.85rem 0.75rem;
+  background: linear-gradient(135deg, #3d2b1f, #22160e);
+  border: 1px solid #7d5939;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.ml-title {
+  color: #dfc888;
+  font-family: var(--display, serif);
+  font-size: 0.85rem;
+}
+.ml-slider {
+  width: 100%;
+  accent-color: #b83b26;
+  cursor: pointer;
+}
+.ml-status {
+  font-size: 0.75rem;
+  color: #c4b5a2;
 }
 
 /* 底部行动按钮 */

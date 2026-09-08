@@ -446,6 +446,13 @@ export const sfx = {
     playBronzeBell(freq, strikeType, velocity)
     haptic(strikeType === 'sui' ? 24 : 16)
   },
+  /** 榫卯木作轴向推拉微摩擦声 */
+  woodSlide(vol = 0.04): void { playWoodSlide(vol) },
+  /** 榫卯咬合自锁到位清脆卡扣声 */
+  woodSnap(vol = 0.08): void {
+    playWoodSnap(vol)
+    haptic(20)
+  },
   /** 硬件触感微震反馈 */
   haptic(ms: number | number[] = 12): void { haptic(ms) },
 }
@@ -839,4 +846,71 @@ function playBronzeBell(freq: number, strikeType: 'sui' | 'gu' = 'sui', velocity
       oscBeat.stop(t0 + m.tau + 0.05)
     }
   })
+}
+
+/** 木作推拉滑动微摩擦声：木纹微粉噪 + 空腔共鸣 */
+function playWoodSlide(vol = 0.04): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.16
+
+  const len = Math.floor(c.sampleRate * dur)
+  const buf = c.createBuffer(1, len, c.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI)
+    data[i] = (Math.random() * 2 - 1) * env
+  }
+  const src = c.createBufferSource()
+  src.buffer = buf
+
+  const filter = c.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(850, t0)
+  filter.frequency.exponentialRampToValueAtTime(1250, t0 + dur)
+  filter.Q.value = 3.5
+
+  const gain = c.createGain()
+  gain.gain.setValueAtTime(vol * 0.9, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  src.connect(filter).connect(gain).connect(c.destination)
+  src.start(t0)
+}
+
+/** 榫卯扣紧自锁清脆咬合声：硬木短瞬态双撞击 + 空腔卡榫收束 */
+function playWoodSnap(vol = 0.08): void {
+  const c = ac()
+  if (!c) return
+  const t0 = c.currentTime
+  const dur = 0.055
+
+  // 1. 榫头到位撞击
+  const osc = c.createOscillator()
+  const gain = c.createGain()
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(580, t0)
+  osc.frequency.exponentialRampToValueAtTime(140, t0 + dur)
+
+  gain.gain.setValueAtTime(vol * 1.3, t0)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+
+  osc.connect(gain).connect(c.destination)
+  osc.start(t0)
+  osc.stop(t0 + dur + 0.01)
+
+  // 2. 闭锁微咔哒
+  const oscClick = c.createOscillator()
+  const gainClick = c.createGain()
+  oscClick.type = 'sine'
+  oscClick.frequency.setValueAtTime(2200, t0 + 0.006)
+  oscClick.frequency.exponentialRampToValueAtTime(450, t0 + 0.024)
+
+  gainClick.gain.setValueAtTime(vol * 0.7, t0 + 0.006)
+  gainClick.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.025)
+
+  oscClick.connect(gainClick).connect(c.destination)
+  oscClick.start(t0 + 0.006)
+  oscClick.stop(t0 + 0.03)
 }
