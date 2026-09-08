@@ -134,6 +134,8 @@ const MORE = [
   { to: '/map', glyph: '观', label: '道观地图', desc: '宫观分布与沿革' },
   { to: '/sages', glyph: '鉴', label: '道长图鉴', desc: '当值道长名册，会搭话' },
   { to: '/memory', glyph: '忆', label: '卦象记忆', desc: '八卦翻牌配对小游戏' },
+  { to: '/shanshui', glyph: '峦', label: '千里江山', desc: '郭熙三远法算法水墨山水工坊' },
+  { to: '/weiqi', glyph: '棋', label: '手谈对弈', desc: '宋代榧木云子死活推演与落子微物理台' },
   { to: '/cases', glyph: '例', label: '命例库', desc: '千里命稿 166 例 + 2,037 标注' },
 ]
 

@@ -57,6 +57,8 @@ const GROUPS: Array<{ name: string; halls: Hall[] }> = [
       { to: '/sages', label: '道长图鉴', glyph: '鉴', line: '十位当值道长在此', courtyard: '知客堂' },
       { to: '/memory', label: '卦象记忆', glyph: '忆', line: '翻牌配对记八卦', courtyard: '明心阁' },
       { to: '/story', label: '易道长卷', glyph: '易', line: '滚动叙事，六幕演进', courtyard: '问道长廊' },
+      { to: '/shanshui', label: '千里江山', glyph: '峦', line: '郭熙三远法，算法生山水', courtyard: '画舫' },
+      { to: '/weiqi', label: '手谈对弈', glyph: '棋', line: '榧木云子，死活玄机', courtyard: '弈趣轩' },
     ],
   },
   {
@@ -93,6 +95,8 @@ const GUIDE: Record<string, { who: string; line: string }> = {
   '/rules': { who: '守拙', line: '七百九十九条规则码得整整齐齐，欢迎挑刺。' },
   '/cases': { who: '拾遗', line: '两千多个命例落着灰，提灯给你照着挑。' },
   '/settings': { who: '青玄', line: '衣房在客舍里，六套道袍随主题换，慢慢挑。' },
+  '/shanshui': { who: '霜华', line: '三远高深平，青山入墨来，随手画一卷吧。' },
+  '/weiqi': { who: '灵蓍', line: '黑白两色演阴阳，落子有声，请赐教一局。' },
 }
 
 /** 舆图核心殿宇建筑节点分布（坐标按 1000×560 界画空间排布） */
