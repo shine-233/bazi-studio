@@ -37,9 +37,9 @@ function rand(): Face {
 }
 
 function judge(t: Toss): string {
-  if (t.ok) return '圣杯 · 允许'
-  if (t.a === 'yin' && t.b === 'yin') return '阴杯 · 不宜'
-  return '笑杯 · 再问'
+  if (t.ok) return '圣杯（一仰一俯）· 神明昭允'
+  if (t.a === 'yin' && t.b === 'yin') return '阴杯（双俯朝下）· 示警不宜'
+  return '笑杯（双仰朝天）· 天机未定'
 }
 
 const verdict = ref('')
@@ -92,13 +92,13 @@ async function castThree(): Promise<void> {
   tossing.value = false
   const n = history.value.filter(Boolean).length
   verdict.value = [
-    '三阴，机缘未契，眼下不宜轻动。宜静待时令，或反观内省。',
-    '一圣两阴，念头尚浮，神机未聚。宜澄心静气，三日后再问。',
-    '两圣一阴，大势已向，枝节仍须周虑。审慎进取，吉无不利。',
-    '连得三圣，天机畅达，神明昭允！事随心转，功不唐捐。',
+    '三阴未契，机缄闭藏。《易》曰「时止则止」，目下时机未合，宜涵养晦明，切莫妄动强求。',
+    '一圣两阴，微露端倪而根基尚浮。念头未纯，神机未聚，宜澄心静气，数日后再行启请。',
+    '两圣一阴，大势所趋，吉庆渐彰。枝节虽有小疑，但行正道，敬慎自持，自能逢凶化吉。',
+    '三圣连降，精诚感天！《太上灵宝经》云「精诚贯日，神明昭应」。所谋之事得天道庇荫，大吉无咎！',
   ][n]!
-  sfx.ding()
-  toast(`杯筊三问得${['零', '一', '两', '三'][n]}圣：${verdict.value}`, 4200)
+  sfx.gong()
+  toast(`杯筊三问得${['零', '一', '两', '三'][n]}圣：${verdict.value}`, 4500)
   addRecord({ kind: 'sign', title: `杯筊三问·${n}圣`, detail: question.value || '未记所问' })
 }
 

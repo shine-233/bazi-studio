@@ -13,6 +13,7 @@ import { sfx } from '../lib/sfx'
 import SectionCard from '../components/SectionCard.vue'
 import QimenDial from '../components/QimenDial.vue'
 import QimenStratagemBench from '../components/QimenStratagemBench.vue'
+import QimenDisplacementWorkbench from '../components/QimenDisplacementWorkbench.vue'
 
 const GAN = '甲乙丙丁戊己庚辛壬癸'
 const ZHI = '子丑寅卯辰巳午未申酉戌亥'
@@ -522,6 +523,9 @@ const ysVerdict = computed(() => {
 
       <!-- 帝王兵家 · 奇门用神生克沙盘推演仪 -->
       <QimenStratagemBench :pan="pan" />
+
+      <!-- 奇门飞转推盘与六十四吉凶大格推演仪 -->
+      <QimenDisplacementWorkbench :pan="pan" />
 
       <SectionCard title="奇门十六大格局与战法用神" :delay="180">
         <!-- 格局分类筛选 -->

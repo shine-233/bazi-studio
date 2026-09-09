@@ -18,6 +18,7 @@ import BaziFluxNetwork from '../components/BaziFluxNetwork.vue'
 import BaziShenshaCompass from '../components/BaziShenshaCompass.vue'
 import BaziShishenNetwork from '../components/BaziShishenNetwork.vue'
 import BaziHehuaWorkbench from '../components/BaziHehuaWorkbench.vue'
+import BaziTiaohouWorkbench from '../components/BaziTiaohouWorkbench.vue'
 import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
@@ -301,6 +302,9 @@ function lunarInfo(): string | null {
           <button class="dock-btn" @click="scrollToWorkbench('bazi-hehua')">
             <span class="dock-icon">⚇</span> 干支合化实验室
           </button>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-tiaohou')">
+            <span class="dock-icon">♨</span> 寒暑调候模拟台
+          </button>
           <button class="dock-btn" @click="scrollToWorkbench('bazi-flux')">
             <span class="dock-icon">≋</span> 气机环流沙盘
           </button>
@@ -333,6 +337,11 @@ function lunarInfo(): string | null {
         <!-- 八字天干地支合化羁绊实证实验室 -->
         <div id="bazi-hehua">
           <BaziHehuaWorkbench :pillars="result.ps" />
+        </div>
+
+        <!-- 《穷通宝鉴》调候与寒暑燥湿气象模拟台 -->
+        <div id="bazi-tiaohou">
+          <BaziTiaohouWorkbench :pillars="result.ps" />
         </div>
 
         <p class="sub fav-lead">

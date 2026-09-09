@@ -16,9 +16,10 @@ import SectionCard from '../components/SectionCard.vue'
 import PlumBlossomOracle from '../components/PlumBlossomOracle.vue'
 import MeihuaGlyphOracle from '../components/MeihuaGlyphOracle.vue'
 import MeihuaTiYongBench from '../components/MeihuaTiYongBench.vue'
+import MeihuaDivinationStudio from '../components/MeihuaDivinationStudio.vue'
 import type { GlyphAnalysis } from '../lib/meihuaGlyph'
 
-const mode = ref<'time' | 'number' | 'spontaneous' | 'plum' | 'glyph'>('plum')
+const mode = ref<'time' | 'number' | 'spontaneous' | 'plum' | 'glyph' | 'sound'>('plum')
 const numA = ref('')
 const numB = ref('')
 
@@ -47,6 +48,19 @@ function onGlyphOracle(c: MeihuaChart, meta: { glyphA: GlyphAnalysis; glyphB?: G
     kind: 'meihua',
     title: `邵雍字占 · 「${meta.glyphA.char}${meta.glyphB ? meta.glyphB.char : ''}」起 ${c.upperName}${c.lowerName} 动${c.movingLine}`,
     detail: `${meta.method} · ${c.verdict.level}`,
+  })
+}
+
+// 声音叩击起卦状态
+const soundChart = ref<MeihuaChart | null>(null)
+function onSoundOracle(c: MeihuaChart): void {
+  soundChart.value = c
+  movingLineOverride.value = null
+  revealed.value = true
+  addRecord({
+    kind: 'meihua',
+    title: `声音物数占 · ${c.upperName}${c.lowerName} 动${c.movingLine}`,
+    detail: c.verdict.level,
   })
 }
 
@@ -97,6 +111,9 @@ const baseChart = computed<MeihuaChart | null>(() => {
   }
   if (mode.value === 'plum') {
     return plumChart.value
+  }
+  if (mode.value === 'sound') {
+    return soundChart.value
   }
   if (mode.value === 'spontaneous') {
     return spontChart.value
@@ -205,6 +222,9 @@ function reroll(): void {
         <button :class="{ active: mode === 'glyph' }" @click="mode = 'glyph'; sfx.blip()">
           📜 邵雍测字 · 濡墨触机
         </button>
+        <button :class="{ active: mode === 'sound' }" @click="mode = 'sound'; sfx.blip()">
+          🔔 声音物数 · 击磬起卦
+        </button>
         <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">🎯 触机感应 · 灵机双叩</button>
         <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">⏳ 年月日时 · 岁律起卦</button>
         <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">🔢 随心报数 · 先天数理</button>
@@ -220,6 +240,11 @@ function reroll(): void {
       <MeihuaGlyphOracle
         v-else-if="mode === 'glyph'"
         @oracle="onGlyphOracle"
+      />
+
+      <MeihuaDivinationStudio
+        v-else-if="mode === 'sound'"
+        @chart-generated="onSoundOracle"
       />
 
       <div v-else-if="mode === 'time'" class="time-info">
@@ -259,7 +284,7 @@ function reroll(): void {
         </div>
       </div>
 
-      <button v-if="mode !== 'spontaneous' && mode !== 'plum' && mode !== 'glyph'" class="go-btn" :disabled="!chart" @click="reroll">☰ 诚意起卦 · 参研天机</button>
+      <button v-if="mode !== 'spontaneous' && mode !== 'plum' && mode !== 'glyph' && mode !== 'sound'" class="go-btn" :disabled="!chart" @click="reroll">☰ 诚意起卦 · 参研天机</button>
     </SectionCard>
 
     <template v-if="revealed && chart">

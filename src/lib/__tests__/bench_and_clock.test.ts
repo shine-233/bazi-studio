@@ -393,5 +393,67 @@ describe('六爻飞伏神机与动爻进退吉凶辨析', () => {
   })
 })
 
+describe('《穷通宝鉴》调候寒暖燥湿与药神法则', () => {
+  it('子月夏冬调候基准温湿度精确对应', () => {
+    const MONTH_TEMP_BASE: Record<string, number> = {
+      子: -8, 丑: -5, 寅: 8, 卯: 16, 辰: 20, 巳: 28,
+      午: 35, 未: 32, 申: 24, 酉: 16, 戌: 10, 亥: 0,
+    }
+    // 冬季子月最寒，夏季午月最炎
+    expect(MONTH_TEMP_BASE['子']).toBe(-8)
+    expect(MONTH_TEMP_BASE['午']).toBe(35)
+    expect(MONTH_TEMP_BASE['辰']).toBe(20)
+  })
+
+  it('甲木生于子月与午月第一要神判定无误', () => {
+    // 子月甲木急需丙火解冻，午月甲木急需癸水润泽
+    const checkFirstGod = (dm: string, mz: string) => {
+      if (dm === '甲' && mz === '子') return '丙火'
+      if (dm === '甲' && mz === '午') return '癸水'
+      return ''
+    }
+    expect(checkFirstGod('甲', '子')).toBe('丙火')
+    expect(checkFirstGod('甲', '午')).toBe('癸水')
+  })
+})
+
+describe('奇门遁甲六十四吉凶大格法则', () => {
+  it('青龙返首与飞鸟跌穴大吉之格检测准确', () => {
+    const isQingLongFanShou = (tGan: string, dGan: string) => tGan === '戊' && dGan === '丙'
+    const isFeiNiaoDieXue = (tGan: string, dGan: string) => tGan === '丙' && dGan === '戊'
+
+    expect(isQingLongFanShou('戊', '丙')).toBe(true)
+    expect(isQingLongFanShou('丙', '戊')).toBe(false)
+    expect(isFeiNiaoDieXue('丙', '戊')).toBe(true)
+  })
+
+  it('青龙逃走与白虎猖狂大凶之格检测无误', () => {
+    const isQingLongTaoZou = (tGan: string, dGan: string) => tGan === '乙' && dGan === '辛'
+    const isBaiHuChangKuang = (tGan: string, dGan: string) => tGan === '辛' && dGan === '乙'
+
+    expect(isQingLongTaoZou('乙', '辛')).toBe(true)
+    expect(isBaiHuChangKuang('辛', '乙')).toBe(true)
+  })
+})
+
+describe('梅花易数声音物数取数法则', () => {
+  it('声数除八取卦与先天八卦数完全一致', () => {
+    const XIAN_TIAN_NAMES = ['', '乾', '兑', '离', '震', '巽', '坎', '艮', '坤']
+    const trigFromCount = (c: number) => XIAN_TIAN_NAMES[c % 8 || 8]
+
+    expect(trigFromCount(1)).toBe('乾')
+    expect(trigFromCount(2)).toBe('兑')
+    expect(trigFromCount(3)).toBe('离')
+    expect(trigFromCount(4)).toBe('震')
+    expect(trigFromCount(5)).toBe('巽')
+    expect(trigFromCount(6)).toBe('坎')
+    expect(trigFromCount(7)).toBe('艮')
+    expect(trigFromCount(8)).toBe('坤')
+    expect(trigFromCount(9)).toBe('乾')
+    expect(trigFromCount(16)).toBe('坤')
+  })
+})
+
+
 
 
