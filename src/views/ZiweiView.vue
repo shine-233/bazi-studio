@@ -11,6 +11,7 @@ import { toast } from '../lib/toast'
 import ShareButton from '../components/ShareButton.vue'
 import VermilionSeal from '../components/VermilionSeal.vue'
 import ZiweiDecadeSlider from '../components/ZiweiDecadeSlider.vue'
+import ZiweiSanfangBench from '../components/ZiweiSanfangBench.vue'
 import { HUA } from '../lib/constants'
 
 /** 主星亮度小字（庙旺得利平不陷）；查不到的星返回 null，标签自动隐藏 */
@@ -567,6 +568,13 @@ function tapStar(st: string): void {
         :chart="zc"
         :birth-year="birthYear"
         @select-decade="onDecadeTransit"
+      />
+
+      <!-- 紫微三方四正全息格局沙盘仪 -->
+      <ZiweiSanfangBench
+        v-if="zc"
+        :zc="zc"
+        :initial-focus="sel"
       />
 
       <div class="card">

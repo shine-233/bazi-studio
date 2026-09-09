@@ -170,3 +170,73 @@ describe('奇门遁甲兵法用神沙盘与四重审计', () => {
   })
 })
 
+describe('梅花心易体用交变沙盘与应期推算', () => {
+  it('体用五行生克五大格局推导完整', () => {
+    const WUXING_GEN: Record<string, string> = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' }
+    const WUXING_REST: Record<string, string> = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' }
+
+    function tiYongJudge(ti: string, yong: string) {
+      if (ti === yong) return '比和'
+      if (WUXING_GEN[yong] === ti) return '用生体'
+      if (WUXING_REST[ti] === yong) return '体克用'
+      if (WUXING_GEN[ti] === yong) return '体生用'
+      if (WUXING_REST[yong] === ti) return '用克体'
+      return '中和'
+    }
+
+    // 体金用土 -> 用生体 (顺遂大吉)
+    expect(tiYongJudge('金', '土')).toBe('用生体')
+    // 体木用木 -> 比和 (大吉)
+    expect(tiYongJudge('木', '木')).toBe('比和')
+    // 体水用火 -> 体克用 (勉力小成)
+    expect(tiYongJudge('水', '火')).toBe('体克用')
+    // 体木用火 -> 体生用 (劳心耗泄)
+    expect(tiYongJudge('木', '火')).toBe('体生用')
+    // 体木用金 -> 用克体 (凶险受制)
+    expect(tiYongJudge('木', '金')).toBe('用克体')
+  })
+
+  it('先天八卦数理与应期之数相符', () => {
+    const XIAN_TIAN: Record<string, number> = {
+      乾: 1, 兑: 2, 离: 3, 震: 4, 巽: 5, 坎: 6, 艮: 7, 坤: 8,
+    }
+    // 乾一与兑二之期
+    expect(XIAN_TIAN['乾']! + XIAN_TIAN['兑']!).toBe(3)
+    // 震四与离三之期
+    expect(XIAN_TIAN['震']! + XIAN_TIAN['离']!).toBe(7)
+  })
+})
+
+describe('紫微斗数三方四正与名空格局辨识', () => {
+  it('十二宫对冲与三合方位计算精确', () => {
+    // 命宫在子(0) -> 对宫在午(6)，三合在申(8)和辰(4)
+    const base = 0
+    const opp = (base + 6) % 12
+    const trine1 = (base + 4) % 12
+    const trine2 = (base + 8) % 12
+    const leftFlank = (base + 11) % 12
+    const rightFlank = (base + 1) % 12
+
+    expect(opp).toBe(6)
+    expect(trine1).toBe(4)
+    expect(trine2).toBe(8)
+    expect(leftFlank).toBe(11)
+    expect(rightFlank).toBe(1)
+  })
+
+  it('杀破狼与机月同梁大格三合检测无误', () => {
+    const splStars = ['七杀', '破军', '贪狼']
+    const mytlStars = ['天机', '太阴', '天同', '天梁']
+
+    const checkSPL = (stars: string[]) => splStars.every((s) => stars.includes(s))
+    const checkMYTL = (stars: string[]) => mytlStars.every((s) => stars.includes(s))
+
+    expect(checkSPL(['七杀', '紫微', '破军', '贪狼'])).toBe(true)
+    expect(checkSPL(['七杀', '紫微', '破军'])).toBe(false)
+
+    expect(checkMYTL(['天机', '太阴', '天同', '天梁', '文昌'])).toBe(true)
+    expect(checkMYTL(['天机', '太阴', '天梁'])).toBe(false)
+  })
+})
+
+

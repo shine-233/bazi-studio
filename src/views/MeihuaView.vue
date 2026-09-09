@@ -15,6 +15,7 @@ import { sfx } from '../lib/sfx'
 import SectionCard from '../components/SectionCard.vue'
 import PlumBlossomOracle from '../components/PlumBlossomOracle.vue'
 import MeihuaGlyphOracle from '../components/MeihuaGlyphOracle.vue'
+import MeihuaTiYongBench from '../components/MeihuaTiYongBench.vue'
 import type { GlyphAnalysis } from '../lib/meihuaGlyph'
 
 const mode = ref<'time' | 'number' | 'spontaneous' | 'plum' | 'glyph'>('plum')
@@ -349,6 +350,9 @@ function reroll(): void {
           <span class="tag gold">变卦 {{ chart.changedUpper }}{{ chart.changedLower }}</span>
         </div>
       </SectionCard>
+
+      <!-- 邵雍梅花心易 · 体用生克与三维象数交变沙盘 -->
+      <MeihuaTiYongBench :chart="chart" />
     </template>
   </main>
 </template>
