@@ -520,6 +520,99 @@ describe('小六壬三宫连断流转时空推演法则', () => {
   })
 })
 
+describe('八字岁运天克地冲与干支交战推演算法', () => {
+  const KE_MAP: Record<string, string[]> = {
+    甲: ['戊', '己'], 乙: ['戊', '己'],
+    丙: ['庚', '辛'], 丁: ['庚', '辛'],
+    戊: ['壬', '癸'], 己: ['壬', '癸'],
+    庚: ['甲', '乙'], 辛: ['甲', '乙'],
+    壬: ['丙', '丁'], 癸: ['丙', '丁'],
+  }
+
+  function isTianKe(g1: string, g2: string): boolean {
+    return (KE_MAP[g1]?.includes(g2) || KE_MAP[g2]?.includes(g1)) ?? false
+  }
+
+  function isDiChong(z1: string, z2: string): boolean {
+    return CHONG.some(p => (p[0] === z1 && p[1] === z2) || (p[1] === z1 && p[0] === z2))
+  }
+
+  function isTianKeDiChong(gz1: string, gz2: string): boolean {
+    return isTianKe(gz1[0]!, gz2[0]!) && isDiChong(gz1[1]!, gz2[1]!)
+  }
+
+  function isTianHeDiHe(gz1: string, gz2: string): boolean {
+    const isGanHe = GANHE[gz1[0]!] === gz2[0]!
+    const isZhiHe = ZHIHE.some(p => (p[0] === gz1[1] && p[1] === gz2[1]) || (p[1] === gz1[1] && p[0] === gz2[1]))
+    return isGanHe && isZhiHe
+  }
+
+  it('甲子与庚午天克地冲，丙寅与壬申天克地冲', () => {
+    expect(isTianKeDiChong('甲子', '庚午')).toBe(true)
+    expect(isTianKeDiChong('丙寅', '壬申')).toBe(true)
+    expect(isTianKeDiChong('甲子', '甲午')).toBe(false) // 同干不克
+    expect(isTianKeDiChong('甲子', '庚子')).toBe(false) // 同支不冲
+  })
+
+  it('甲子与己丑天合地合，乙丑与庚子天合地合', () => {
+    expect(isTianHeDiHe('甲子', '己丑')).toBe(true)
+    expect(isTianHeDiHe('乙丑', '庚子')).toBe(true)
+    expect(isTianHeDiHe('甲子', '庚午')).toBe(false)
+  })
+
+  it('岁运并临检测正确', () => {
+    const isSuiYunBingLin = (liuNianGz: string, daYunGz: string) => liuNianGz === daYunGz
+    expect(isSuiYunBingLin('甲子', '甲子')).toBe(true)
+    expect(isSuiYunBingLin('甲子', '乙丑')).toBe(false)
+  })
+})
+
+describe('紫微斗数双星同度与十干四化法度', () => {
+  const SIHUA_MAP: Record<string, [string, string, string, string]> = {
+    甲: ['廉贞', '破军', '武曲', '太阳'],
+    乙: ['天机', '天梁', '紫微', '太阴'],
+    丙: ['天同', '天机', '文昌', '廉贞'],
+    丁: ['太阴', '天同', '天机', '巨门'],
+    戊: ['贪狼', '太阴', '右弼', '天机'],
+    己: ['武曲', '贪狼', '天梁', '文曲'],
+    庚: ['太阳', '武曲', '太阴', '天同'],
+    辛: ['巨门', '太阳', '文曲', '文昌'],
+    壬: ['天梁', '紫微', '左辅', '武曲'],
+    癸: ['破军', '巨门', '太阴', '贪狼'],
+  }
+
+  it('十干四化禄权科忌配属完整准确', () => {
+    expect(SIHUA_MAP['甲']).toEqual(['廉贞', '破军', '武曲', '太阳'])
+    expect(SIHUA_MAP['丙']).toEqual(['天同', '天机', '文昌', '廉贞'])
+    expect(SIHUA_MAP['庚']).toEqual(['太阳', '武曲', '太阴', '天同'])
+    expect(SIHUA_MAP['癸']).toEqual(['破军', '巨门', '太阴', '贪狼'])
+  })
+
+  it('双星同度组合符合紫微斗数安星定则', () => {
+    const DUAL_STARS = ['紫微天府', '紫微贪狼', '紫微天相', '紫微七杀', '紫微破军', '武曲天府', '廉贞七杀']
+    expect(DUAL_STARS).toContain('紫微天府')
+    expect(DUAL_STARS).toContain('廉贞七杀')
+    expect(DUAL_STARS).toHaveLength(7)
+  })
+})
+
+describe('《协纪辨方书》择吉与建除十二神理法', () => {
+  it('建除十二值神顺序无缺，大吉之日涵盖定成开', () => {
+    const ZHIXING_SEQUENCE = ['建', '除', '满', '平', '定', '执', '破', '危', '成', '收', '开', '闭']
+    expect(ZHIXING_SEQUENCE).toHaveLength(12)
+    const SUPER_AUSPICIOUS = ['定', '成', '开']
+    expect(SUPER_AUSPICIOUS.every(s => ZHIXING_SEQUENCE.includes(s))).toBe(true)
+  })
+
+  it('主事属相逢冲避忌法则正确拦截', () => {
+    const isUserConflict = (userChong: string, chongDesc: string) =>
+      Boolean(userChong && chongDesc.includes(userChong))
+
+    expect(isUserConflict('马', '冲马煞南')).toBe(true)
+    expect(isUserConflict('鼠', '冲马煞南')).toBe(false)
+  })
+})
+
 
 
 

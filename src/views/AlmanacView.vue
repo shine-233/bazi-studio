@@ -4,6 +4,7 @@ import { Solar } from 'lunar-javascript'
 import { sfx } from '../lib/sfx'
 import GanzhiClock from '../components/GanzhiClock.vue'
 import GnomonShadow from '../components/GnomonShadow.vue'
+import AlmanacXuanjiWorkbench from '../components/AlmanacXuanjiWorkbench.vue'
 
 const offset = ref(0)
 const pickedDate = computed(() => new Date(Date.now() + offset.value * 86400000))
@@ -310,6 +311,22 @@ function backToday(): void {
   activeZhi.value = null
   pickedItem.value = null
 }
+
+function scrollToWorkbench(id: string): void {
+  sfx.blip()
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
+function onSelectWorkbenchDate(d: Date): void {
+  const mid = new Date(new Date().toDateString()).getTime()
+  offset.value = Math.round((d.getTime() - mid) / 86400000)
+  activeZhi.value = null
+  pickedItem.value = null
+  calBase.value = new Date(d.getFullYear(), d.getMonth(), 1)
+}
 </script>
 
 <template>
@@ -317,7 +334,27 @@ function backToday(): void {
     <h1>今日黄历 · 协纪辨方</h1>
     <p class="sub">钦定《协纪辨方书》时宪岁历。推步五行用事、神煞飞宫、日值宜忌、节气月相与十二时辰吉凶，天人感应，顺时而动。</p>
 
-    <section v-reveal="0" class="card head-card" :class="{ 'page-tearing': isTearing }">
+    <!-- 时宪机括快捷导引栏 -->
+    <nav class="almanac-quick-dock" aria-label="时宪机括快捷导引">
+      <span class="dock-label font-mono">时宪机括直达：</span>
+      <button class="dock-btn" @click="scrollToWorkbench('almanac-today')">
+        <span class="dock-icon">☽</span> 刻本月相日宪
+      </button>
+      <button class="dock-btn" @click="scrollToWorkbench('almanac-cal')">
+        <span class="dock-icon">📅</span> 岁历月建通书
+      </button>
+      <button class="dock-btn" @click="scrollToWorkbench('almanac-clock')">
+        <span class="dock-icon">☯</span> 时宪干支活钟
+      </button>
+      <button class="dock-btn" @click="scrollToWorkbench('almanac-xuanji')">
+        <span class="dock-icon">❖</span> 协纪辨方择吉台
+      </button>
+      <button class="dock-btn" @click="scrollToWorkbench('almanac-gnomon')">
+        <span class="dock-icon">☼</span> 古法圭表测影台
+      </button>
+    </nav>
+
+    <section id="almanac-today" v-reveal="0" class="card head-card" :class="{ 'page-tearing': isTearing }">
       <button class="ghost nav" @click="step(-1)">← 前一日</button>
       <div class="date-block">
         <div class="moon-wrap">
@@ -374,7 +411,7 @@ function backToday(): void {
     </section>
 
     <!-- 月历总览：整月吉凶速览，点选任意一天 -->
-    <section v-reveal="60" class="card cal-card">
+    <section id="almanac-cal" v-reveal="60" class="card cal-card">
       <div class="cal-head">
         <h2>{{ calBase.getFullYear() }} 年 {{ calBase.getMonth() + 1 }} 月</h2>
         <div class="cal-nav">
@@ -419,7 +456,7 @@ function backToday(): void {
       </p>
     </Transition>
 
-    <section v-reveal="200" class="card hour-card">
+    <section id="almanac-clock" v-reveal="200" class="card hour-card">
       <h2>十二时辰吉凶 · 时宪干支活钟</h2>
       <p class="hour-hint">恪依《协纪辨方书》日支起十二天神法度。拨动活钟罗盘或点选时辰，即现黄道黑道吉凶、九宫喜财福神方位与时家神煞。</p>
 
@@ -476,8 +513,18 @@ function backToday(): void {
       <p class="note">《彭祖百忌》为道家时宪干支克戒古籍，明示天干地支当值之精微禁忌，重在存养敬慎之意。</p>
     </section>
 
+    <!-- 《协纪辨方书》择吉璇玑与神煞飞星台 -->
+    <section id="almanac-xuanji" v-reveal="260">
+      <AlmanacXuanjiWorkbench
+        :current-date="pickedDate"
+        @select-date="onSelectWorkbenchDate"
+      />
+    </section>
+
     <!-- 古法圭表测影 · 太阳视运动与景长推演台 -->
-    <GnomonShadow />
+    <div id="almanac-gnomon">
+      <GnomonShadow />
+    </div>
   </main>
 </template>
 
@@ -799,5 +846,47 @@ function backToday(): void {
   padding: var(--sp-3);
   background: var(--inset);
   border: 1px solid var(--line);
+}
+
+.almanac-quick-dock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  margin: 1rem 0;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--line);
+  font-family: var(--font-serif, "Noto Serif SC", serif);
+}
+:global(.dark) .almanac-quick-dock {
+  background: rgba(255, 255, 255, 0.02);
+}
+.dock-label {
+  font-size: 0.75rem;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.82rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.dock-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 6%, var(--bg));
+}
+.dock-icon {
+  font-size: 0.85rem;
+  opacity: 0.85;
 }
 </style>

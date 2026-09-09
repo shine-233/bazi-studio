@@ -19,6 +19,7 @@ import BaziShenshaCompass from '../components/BaziShenshaCompass.vue'
 import BaziShishenNetwork from '../components/BaziShishenNetwork.vue'
 import BaziHehuaWorkbench from '../components/BaziHehuaWorkbench.vue'
 import BaziTiaohouWorkbench from '../components/BaziTiaohouWorkbench.vue'
+import BaziSuiyunWorkbench from '../components/BaziSuiyunWorkbench.vue'
 import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
@@ -305,6 +306,9 @@ function lunarInfo(): string | null {
           <button class="dock-btn" @click="scrollToWorkbench('bazi-tiaohou')">
             <span class="dock-icon">♨</span> 寒暑调候模拟台
           </button>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-suiyun')">
+            <span class="dock-icon">⚡</span> 岁运天克地冲仪
+          </button>
           <button class="dock-btn" @click="scrollToWorkbench('bazi-flux')">
             <span class="dock-icon">≋</span> 气机环流沙盘
           </button>
@@ -342,6 +346,15 @@ function lunarInfo(): string | null {
         <!-- 《穷通宝鉴》调候与寒暑燥湿气象模拟台 -->
         <div id="bazi-tiaohou">
           <BaziTiaohouWorkbench :pillars="result.ps" />
+        </div>
+
+        <!-- 八字岁运流转与天克地冲演武仪 -->
+        <div id="bazi-suiyun">
+          <BaziSuiyunWorkbench
+            :pillars="result.ps"
+            :dayuns="result.dlist"
+            :birth-year="parseInt(dt.slice(0, 4)) || 2000"
+          />
         </div>
 
         <p class="sub fav-lead">

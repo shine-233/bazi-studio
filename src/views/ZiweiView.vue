@@ -13,6 +13,7 @@ import VermilionSeal from '../components/VermilionSeal.vue'
 import ZiweiDecadeSlider from '../components/ZiweiDecadeSlider.vue'
 import ZiweiSanfangBench from '../components/ZiweiSanfangBench.vue'
 import ZiweiTransitWorkbench from '../components/ZiweiTransitWorkbench.vue'
+import ZiweiNexusWorkbench from '../components/ZiweiNexusWorkbench.vue'
 import { HUA } from '../lib/constants'
 
 /** 主星亮度小字（庙旺得利平不陷）；查不到的星返回 null，标签自动隐藏 */
@@ -580,6 +581,9 @@ function tapStar(st: string): void {
         <button class="dock-btn" @click="scrollToWorkbench('zw-transit')">
           <span class="dock-icon">★</span> 流年流月时空飞星
         </button>
+        <button class="dock-btn" @click="scrollToWorkbench('zw-nexus')">
+          <span class="dock-icon">⚇</span> 星系交会同度仪
+        </button>
         <button class="dock-btn" @click="scrollToWorkbench('zw-decade')">
           <span class="dock-icon">⏳</span> 十年大限时光飞梭
         </button>
@@ -610,6 +614,14 @@ function tapStar(st: string): void {
           v-if="zc"
           :zc="zc"
           :birth-year="birthYear"
+        />
+      </div>
+
+      <!-- 紫微星系交会与同度双星全盘交互工坊 -->
+      <div id="zw-nexus">
+        <ZiweiNexusWorkbench
+          v-if="zc"
+          :zc="zc"
         />
       </div>
 
