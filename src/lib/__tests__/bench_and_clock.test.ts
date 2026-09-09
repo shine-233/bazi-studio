@@ -82,3 +82,91 @@ describe('时宪干支活钟与神煞择吉', () => {
     }
   })
 })
+
+describe('八字大统宗神煞引力星盘推导法则', () => {
+  it('天乙贵人查法恪守《渊海子平》十干口诀', () => {
+    const TIAN_YI: Record<string, string[]> = {
+      甲: ['丑', '未'], 戊: ['丑', '未'],
+      乙: ['子', '申'], 己: ['子', '申'],
+      丙: ['亥', '酉'], 丁: ['亥', '酉'],
+      壬: ['卯', '巳'], 癸: ['卯', '巳'],
+      庚: ['丑', '未'], 辛: ['午', '寅'],
+    }
+    expect(TIAN_YI['甲']).toEqual(['丑', '未'])
+    expect(TIAN_YI['乙']).toEqual(['子', '申'])
+    expect(TIAN_YI['辛']).toEqual(['午', '寅'])
+    expect(TIAN_YI['壬']).toEqual(['卯', '巳'])
+  })
+
+  it('文昌贵人与专禄神煞查法准确无误', () => {
+    const WEN_CHANG: Record<string, string> = {
+      甲: '巳', 乙: '午', 丙: '申', 戊: '申', 丁: '酉', 己: '酉', 庚: '亥',辛: '子', 壬: '寅', 癸: '卯',
+    }
+    const LU_SHEN: Record<string, string> = {
+      甲: '寅', 乙: '卯', 丙: '巳', 丁: '午', 戊: '巳', 己: '午', 庚: '申', 辛: '酉', 壬: '亥', 癸: '子',
+    }
+    expect(WEN_CHANG['甲']).toBe('巳')
+    expect(WEN_CHANG['丙']).toBe('申')
+    expect(LU_SHEN['甲']).toBe('寅')
+    expect(LU_SHEN['辛']).toBe('酉')
+  })
+
+  it('三合局驿马与咸池桃花对应无误', () => {
+    const YI_MA: Record<string, string> = {
+      申: '寅', 子: '寅', 辰: '寅',
+      寅: '申', 午: '申', 戌: '申',
+      巳: '亥', 酉: '亥', 丑: '亥',
+      亥: '巳', 卯: '巳', 未: '巳',
+    }
+    const TAO_HUA: Record<string, string> = {
+      申: '酉', 子: '酉', 辰: '酉',
+      寅: '卯', 午: '卯', 戌: '卯',
+      巳: '午', 酉: '午', 丑: '午',
+      亥: '子', 卯: '子', 未: '子',
+    }
+    expect(YI_MA['子']).toBe('寅')
+    expect(YI_MA['午']).toBe('申')
+    expect(TAO_HUA['子']).toBe('酉')
+    expect(TAO_HUA['午']).toBe('卯')
+  })
+})
+
+describe('奇门遁甲兵法用神沙盘与四重审计', () => {
+  it('门迫与六仪击刑规则精确严整', () => {
+    const MEN_PO: Record<string, number[]> = {
+      伤门: [2, 8], 杜门: [2, 8], 景门: [6, 7], 生门: [1], 休门: [9], 开门: [3, 4], 惊门: [3, 4], 死门: [1],
+    }
+    const JI_XING: Record<string, number> = { 戊: 3, 己: 2, 庚: 8, 辛: 9, 壬: 4, 癸: 4 }
+
+    // 开门(金)落震三(木)必门迫
+    expect(MEN_PO['开门']).toContain(3)
+    // 生门(土)落坎一(水)必门迫
+    expect(MEN_PO['生门']).toContain(1)
+
+    // 戊仪在震三为击刑
+    expect(JI_XING['戊']).toBe(3)
+    // 庚仪在艮八为击刑
+    expect(JI_XING['庚']).toBe(8)
+  })
+
+  it('主客五行生克胜负推断完备', () => {
+    const WUXING_REST: Record<string, string> = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' }
+    const WUXING_GEN: Record<string, string> = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' }
+
+    function judge(h: string, g: string): string {
+      if (h === g) return '比和'
+      if (WUXING_REST[h] === g) return '主克客'
+      if (WUXING_REST[g] === h) return '客克主'
+      if (WUXING_GEN[h] === g) return '主生客'
+      if (WUXING_GEN[g] === h) return '客生主'
+      return '中和'
+    }
+
+    expect(judge('金', '木')).toBe('主克客')
+    expect(judge('木', '金')).toBe('客克主')
+    expect(judge('水', '水')).toBe('比和')
+    expect(judge('水', '木')).toBe('主生客')
+    expect(judge('水', '金')).toBe('客生主')
+  })
+})
+

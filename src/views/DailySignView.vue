@@ -209,8 +209,8 @@ function shakeTube(): void {
         detail: question.value.trim() ? `问「${question.value.trim()}」` : shown.value.poem.join('，'),
       })
       toast(shown.value.tier === '小警'
-        ? '这支签提个醒而已，不是坏兆头。'
-        : `第${shown.value.no}签，${shown.value.tier}。解语你自己品品。`, 4200)
+        ? '此签示微戒，警策防微杜渐，非凶咎之兆。'
+        : `得第${shown.value.no}签 · ${shown.value.tier}。微言大义，细察签诗象意。`, 4200)
     }, 620)
   }, 900)
 }
@@ -364,15 +364,15 @@ function reshuffle(): void {
           <button class="ghost" @click="reshuffle()">再摇一支</button>
           <button class="ghost" @click="backToTube">收起签筒</button>
         </div>
-        <p class="note hint">共 {{ ALL_SIGNS.length }} 支签。签是好签，事在人为。</p>
+        <p class="note hint">六十甲子神签皆具玄机，修省自律，事在人为。</p>
       </div>
     </section>
 
     <!-- 小六壬有独立页面：这里只留入口卡，避免同一功能两处维护 -->
     <a class="card xlr-entry" href="#/xiaoliuren" v-reveal="60">
       <div class="xlr-left">
-        <h2>小六壬 · 掐指速断</h2>
-        <p class="sub">心里想事，报三个数，指尖点过六宫落定吉凶。诸葛马前课，最快的一种。</p>
+        <h2>小六壬 · 武侯马前神课</h2>
+        <p class="sub">心有所触，报三数以顺指轮转，大安留连速喜赤口小吉空亡。诸葛武侯马前课，疾速昭验。</p>
       </div>
       <span class="xlr-go">去掐一算 →</span>
     </a>
@@ -409,7 +409,7 @@ function reshuffle(): void {
         </div>
         <p v-else class="empty-album-note">当前分类暂无签文，摇一支签即可自动点亮收录入册。</p>
       </div>
-      <p class="note">抽到过的签自动入册，点亮的随时翻出来重读；今日首签点开即入册。什么时候集齐六十支，梅雪大概会请你喝茶。</p>
+      <p class="note">抽得之签自动钤印归册，随时可翻阅旧课；六十花甲圆满之际，天机阁当奉上《花甲灵符手卷》。</p>
     </section>
 
     <section v-if="history.length > 0" class="card" v-reveal="120">

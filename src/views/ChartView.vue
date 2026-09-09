@@ -15,6 +15,7 @@ import BranchWheel from '../components/BranchWheel.vue'
 import ChengguScale from '../components/ChengguScale.vue'
 import BaziRelationRibbons from '../components/BaziRelationRibbons.vue'
 import BaziFluxNetwork from '../components/BaziFluxNetwork.vue'
+import BaziShenshaCompass from '../components/BaziShenshaCompass.vue'
 import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
@@ -280,6 +281,9 @@ function lunarInfo(): string | null {
 
         <!-- 原局通根透干与五行气机环流沙盘 -->
         <BaziFluxNetwork :pillars="result.ps" />
+
+        <!-- 八字大统宗神煞动态引力星盘仪 -->
+        <BaziShenshaCompass :pillars="result.ps" :kong-zhi="result.kong" />
 
         <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，

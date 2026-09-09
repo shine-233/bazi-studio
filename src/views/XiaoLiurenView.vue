@@ -6,10 +6,10 @@ import XiaoLiuren from '../components/XiaoLiuren.vue'
 <template>
   <main class="page">
     <div class="card" v-reveal>
-      <h1><DecryptTitle text="小六壬 · 马前速课" /></h1>
+      <h1><DecryptTitle text="小六壬 · 武侯马前神课" /></h1>
       <p class="sub">
-        六宫轮转，落宫断事：大安、留连、速喜、赤口、小吉、空亡。
-        传说是诸葛亮行军时马上掐算的法子，不用工具，报个数就成——适合问眼前一件具体的小事。
+        《诸葛马前课》云：「手拈三数，指历六神。大安身泰，留连迟疑，速喜亨通，赤口官非，小吉人和，空亡音稀。」
+        凡遇仓促临机、进退维谷之际，信手报数，依掌诀指节轮推，立见吉凶应验之期。
       </p>
     </div>
     <XiaoLiuren />
