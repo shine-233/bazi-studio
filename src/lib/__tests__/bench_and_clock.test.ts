@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildChart } from '../liuyao'
 import { CHONG, ZHIHE } from '../constants'
 import { Solar } from 'lunar-javascript'
+import { shiShen } from '../engine'
 
 describe('六爻生克与六冲六合引力网络', () => {
   it('六冲与六合经典十二支完整覆盖', () => {
@@ -236,6 +237,42 @@ describe('紫微斗数三方四正与名空格局辨识', () => {
 
     expect(checkMYTL(['天机', '太阴', '天同', '天梁', '文昌'])).toBe(true)
     expect(checkMYTL(['天机', '太阴', '天梁'])).toBe(false)
+  })
+})
+
+describe('八字十神全息网络与格局辨识', () => {
+  it('十神正偏阴阳取法完全恪守子平法度', () => {
+    // 日主为甲木（阳木）
+    expect(shiShen('甲', '甲')).toBe('比肩')
+    expect(shiShen('甲', '乙')).toBe('劫财')
+    expect(shiShen('甲', '丙')).toBe('食神')
+    expect(shiShen('甲', '丁')).toBe('伤官')
+    expect(shiShen('甲', '戊')).toBe('偏财')
+    expect(shiShen('甲', '己')).toBe('正财')
+    expect(shiShen('甲', '庚')).toBe('七杀')
+    expect(shiShen('甲', '辛')).toBe('正官')
+    expect(shiShen('甲', '壬')).toBe('偏印')
+    expect(shiShen('甲', '癸')).toBe('正印')
+
+    // 日主为庚金（阳金）
+    expect(shiShen('庚', '庚')).toBe('比肩')
+    expect(shiShen('庚', '辛')).toBe('劫财')
+    expect(shiShen('庚', '壬')).toBe('食神')
+    expect(shiShen('庚', '癸')).toBe('伤官')
+    expect(shiShen('庚', '甲')).toBe('偏财')
+    expect(shiShen('庚', '乙')).toBe('正财')
+    expect(shiShen('庚', '丙')).toBe('七杀')
+    expect(shiShen('庚', '丁')).toBe('正官')
+    expect(shiShen('庚', '戊')).toBe('偏印')
+    expect(shiShen('庚', '己')).toBe('正印')
+  })
+
+  it('月令藏干本中余气之神煞分属周详严谨', () => {
+    // 丑中本气己土、中气辛金、余气癸水
+    // 对辛金日主而言：己为偏印、辛为比肩、癸为食神
+    expect(shiShen('辛', '己')).toBe('偏印')
+    expect(shiShen('辛', '辛')).toBe('比肩')
+    expect(shiShen('辛', '癸')).toBe('食神')
   })
 })
 

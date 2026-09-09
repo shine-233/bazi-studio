@@ -16,6 +16,7 @@ import ChengguScale from '../components/ChengguScale.vue'
 import BaziRelationRibbons from '../components/BaziRelationRibbons.vue'
 import BaziFluxNetwork from '../components/BaziFluxNetwork.vue'
 import BaziShenshaCompass from '../components/BaziShenshaCompass.vue'
+import BaziShishenNetwork from '../components/BaziShishenNetwork.vue'
 import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
@@ -284,6 +285,13 @@ function lunarInfo(): string | null {
 
         <!-- 八字大统宗神煞动态引力星盘仪 -->
         <BaziShenshaCompass :pillars="result.ps" :kong-zhi="result.kong" />
+
+        <!-- 子平八字十神格局全息网络推演仪 -->
+        <BaziShishenNetwork
+          :pillars="result.ps"
+          :day-master="result.ps[2][0]"
+          :fav="result.fav"
+        />
 
         <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，
