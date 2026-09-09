@@ -12,6 +12,7 @@ import ShareButton from '../components/ShareButton.vue'
 import VermilionSeal from '../components/VermilionSeal.vue'
 import ZiweiDecadeSlider from '../components/ZiweiDecadeSlider.vue'
 import ZiweiSanfangBench from '../components/ZiweiSanfangBench.vue'
+import ZiweiTransitWorkbench from '../components/ZiweiTransitWorkbench.vue'
 import { HUA } from '../lib/constants'
 
 /** 主星亮度小字（庙旺得利平不陷）；查不到的星返回 null，标签自动隐藏 */
@@ -575,6 +576,13 @@ function tapStar(st: string): void {
         v-if="zc"
         :zc="zc"
         :initial-focus="sel"
+      />
+
+      <!-- 紫微流年流月时空飞星推演仪 -->
+      <ZiweiTransitWorkbench
+        v-if="zc"
+        :zc="zc"
+        :birth-year="birthYear"
       />
 
       <div class="card">

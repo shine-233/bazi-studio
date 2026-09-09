@@ -17,6 +17,7 @@ import BaziRelationRibbons from '../components/BaziRelationRibbons.vue'
 import BaziFluxNetwork from '../components/BaziFluxNetwork.vue'
 import BaziShenshaCompass from '../components/BaziShenshaCompass.vue'
 import BaziShishenNetwork from '../components/BaziShishenNetwork.vue'
+import BaziHehuaWorkbench from '../components/BaziHehuaWorkbench.vue'
 import WuxingBalanceScale from '../components/WuxingBalanceScale.vue'
 import { ELE_S } from '../lib/constants'
 import type { ChartResult } from '../lib/engine'
@@ -292,6 +293,9 @@ function lunarInfo(): string | null {
           :day-master="result.ps[2][0]"
           :fav="result.fav"
         />
+
+        <!-- 八字天干地支合化羁绊实证实验室 -->
+        <BaziHehuaWorkbench :pillars="result.ps" />
 
         <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，

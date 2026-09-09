@@ -11,6 +11,7 @@ import CoinTossBench from '../components/CoinTossBench.vue'
 import YarrowStalksBench from '../components/YarrowStalksBench.vue'
 import LiuyaoNuclearCompass from '../components/LiuyaoNuclearCompass.vue'
 import LiuyaoInteractionBench from '../components/LiuyaoInteractionBench.vue'
+import LiuyaoFushenWorkbench from '../components/LiuyaoFushenWorkbench.vue'
 
 const lunar = computed(() => Lunar.fromDate(new Date()))
 
@@ -348,6 +349,14 @@ const libRows = computed(() => {
         :chart="chart"
         :month-zhi="lunar.getMonthInGanZhi()[1]!"
         :day-zhi="lunar.getDayInGanZhi()[1]!"
+      />
+
+      <!-- 六爻飞伏神机与进退吉凶透析仪 -->
+      <LiuyaoFushenWorkbench
+        :chart="chart"
+        :day-gan="lunar.getDayInGanZhi()[0]!"
+        :day-zhi="lunar.getDayInGanZhi()[1]!"
+        :month-zhi="lunar.getMonthInGanZhi()[1]!"
       />
 
       <!-- 象数罗盘：错综互演与飞伏神盘 -->

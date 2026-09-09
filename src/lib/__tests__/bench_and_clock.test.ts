@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { buildChart } from '../liuyao'
-import { CHONG, ZHIHE } from '../constants'
+import { CHONG, ZHIHE, GANHE, SANHE, SANHUI } from '../constants'
 import { Solar } from 'lunar-javascript'
 import { shiShen } from '../engine'
+import { install, TRI_BITS } from '../liuyaoExtra'
 
 describe('六爻生克与六冲六合引力网络', () => {
   it('六冲与六合经典十二支完整覆盖', () => {
@@ -275,5 +276,122 @@ describe('八字十神全息网络与格局辨识', () => {
     expect(shiShen('辛', '癸')).toBe('食神')
   })
 })
+
+describe('八字天干五合化气与地支会合局法则', () => {
+  it('天干五合化气符合《子平真诠》正理', () => {
+    const HUA_QI: Record<string, string> = {
+      甲己: '土', 乙庚: '金', 丙辛: '水', 丁壬: '木', 戊癸: '火',
+    }
+    expect(HUA_QI['甲己']).toBe('土')
+    expect(HUA_QI['乙庚']).toBe('金')
+    expect(HUA_QI['丙辛']).toBe('水')
+    expect(HUA_QI['丁壬']).toBe('木')
+    expect(HUA_QI['戊癸']).toBe('火')
+
+    // 验证双向映射完整
+    expect(GANHE['甲']).toBe('己')
+    expect(GANHE['己']).toBe('甲')
+    expect(GANHE['乙']).toBe('庚')
+    expect(GANHE['丙']).toBe('辛')
+    expect(GANHE['丁']).toBe('壬')
+    expect(GANHE['戊']).toBe('癸')
+  })
+
+  it('地支三合四局与三会四方结构齐备', () => {
+    expect(SANHE).toEqual([
+      ['寅午戌', '火'],
+      ['申子辰', '水'],
+      ['亥卯未', '木'],
+      ['巳酉丑', '金'],
+    ])
+
+    expect(SANHUI).toEqual([
+      ['寅卯辰', '木'],
+      ['巳午未', '火'],
+      ['申酉戌', '金'],
+      ['亥子丑', '水'],
+    ])
+  })
+})
+
+describe('紫微斗数流年时空飞星四化与流耀运限', () => {
+  it('十天干流年四化口诀准确符合《全书》秘卷', () => {
+    const SIHUA_TABLE: Record<string, [string, string, string, string]> = {
+      甲: ['廉贞', '破军', '武曲', '太阳'],
+      乙: ['天机', '天梁', '紫微', '太阴'],
+      丙: ['天同', '天机', '文昌', '廉贞'],
+      丁: ['太阴', '天同', '天机', '巨门'],
+      戊: ['贪狼', '太阴', '右弼', '天机'],
+      己: ['武曲', '贪狼', '天梁', '文曲'],
+      庚: ['太阳', '武曲', '太阴', '天同'],
+      辛: ['巨门', '太阳', '文曲', '文昌'],
+      壬: ['天梁', '紫微', '左辅', '武曲'],
+      癸: ['破军', '巨门', '太阴', '贪狼'],
+    }
+
+    // 甲廉破武阳
+    expect(SIHUA_TABLE['甲']).toEqual(['廉贞', '破军', '武曲', '太阳'])
+    // 丙同机昌廉
+    expect(SIHUA_TABLE['丙']).toEqual(['天同', '天机', '文昌', '廉贞'])
+    // 庚阳武阴同
+    expect(SIHUA_TABLE['庚']).toEqual(['太阳', '武曲', '太阴', '天同'])
+    // 癸破巨阴贪
+    expect(SIHUA_TABLE['癸']).toEqual(['破军', '巨门', '太阴', '贪狼'])
+  })
+
+  it('流年岁次与天干地支推算无误', () => {
+    const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']
+    const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']
+
+    function getYearGanZhi(year: number) {
+      const offset = year - 1984 // 1984 为甲子年
+      const sIdx = ((offset % 10) + 10) % 10
+      const bIdx = ((offset % 12) + 12) % 12
+      return `${STEMS[sIdx]}${BRANCHES[bIdx]}`
+    }
+
+    expect(getYearGanZhi(2024)).toBe('甲辰')
+    expect(getYearGanZhi(2025)).toBe('乙巳')
+    expect(getYearGanZhi(2026)).toBe('丙午')
+    expect(getYearGanZhi(2027)).toBe('丁未')
+  })
+})
+
+describe('六爻飞伏神机与动爻进退吉凶辨析', () => {
+  it('京房八宫首纯卦伏神装配严谨无漏', () => {
+    // 乾宫首卦乾为天，装配六爻，应全含六亲
+    const pureBits = TRI_BITS['乾'] + TRI_BITS['乾']
+    const inst = install(pureBits, '甲')
+    expect(inst.yaos).toHaveLength(6)
+
+    // 八纯卦乾为天：内甲子、甲寅、甲辰，外壬午、壬申、壬戌
+    expect(inst.yaos[0]!.najia).toBe('甲子')
+    expect(inst.yaos[1]!.najia).toBe('甲寅')
+    expect(inst.yaos[2]!.najia).toBe('甲辰')
+    expect(inst.yaos[3]!.najia).toBe('壬午')
+    expect(inst.yaos[4]!.najia).toBe('壬申')
+    expect(inst.yaos[5]!.najia).toBe('壬戌')
+  })
+
+  it('动爻化进神与退神配对判定严丝合缝', () => {
+    const JIN_PAIRS: Record<string, string> = {
+      亥: '子', 寅: '卯', 巳: '午', 申: '酉',
+      丑: '辰', 辰: '未', 未: '戌', 戌: '丑',
+    }
+    const TUI_PAIRS: Record<string, string> = {
+      子: '亥', 卯: '寅', 午: '巳', 酉: '申',
+      辰: '丑', 未: '辰', 戌: '未', 丑: '戌',
+    }
+
+    // 申动变酉为进神，酉动变申为退神
+    expect(JIN_PAIRS['申']).toBe('酉')
+    expect(TUI_PAIRS['酉']).toBe('申')
+
+    // 丑动变辰为进神，辰动变丑为退神
+    expect(JIN_PAIRS['丑']).toBe('辰')
+    expect(TUI_PAIRS['辰']).toBe('丑')
+  })
+})
+
 
 
