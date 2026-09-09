@@ -205,9 +205,9 @@ function reroll(): void {
         <button :class="{ active: mode === 'glyph' }" @click="mode = 'glyph'; sfx.blip()">
           📜 邵雍测字 · 濡墨触机
         </button>
-        <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">触机感应起卦</button>
-        <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">以当下时辰起卦</button>
-        <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">以两数起卦</button>
+        <button :class="{ active: mode === 'spontaneous' }" @click="mode = 'spontaneous'; sfx.blip()">🎯 触机感应 · 灵机双叩</button>
+        <button :class="{ active: mode === 'time' }" @click="mode = 'time'; sfx.blip()">⏳ 年月日时 · 岁律起卦</button>
+        <button :class="{ active: mode === 'number' }" @click="mode = 'number'; sfx.blip()">🔢 随心报数 · 先天数理</button>
       </div>
 
       <PlumBlossomOracle
@@ -259,7 +259,7 @@ function reroll(): void {
         </div>
       </div>
 
-      <button v-if="mode !== 'spontaneous' && mode !== 'plum' && mode !== 'glyph'" class="go-btn" :disabled="!chart" @click="reroll">☰ 起一卦看看</button>
+      <button v-if="mode !== 'spontaneous' && mode !== 'plum' && mode !== 'glyph'" class="go-btn" :disabled="!chart" @click="reroll">☰ 诚意起卦 · 参研天机</button>
     </SectionCard>
 
     <template v-if="revealed && chart">

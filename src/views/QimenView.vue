@@ -404,15 +404,15 @@ const ysVerdict = computed(() => {
       </div>
 
       <div class="go-row">
-        <button class="primary calc-btn" @click="calc()">☯ 排布奇门局</button>
+        <button class="primary calc-btn" @click="calc()">☯ 布列三奇六仪 · 起奇门局</button>
       </div>
     </SectionCard>
 
-    <SectionCard v-if="!pan" title="起局之后，这里会出现什么" :delay="60" class="empty-hint">
+    <SectionCard v-if="!pan" title="奇门璇玑 · 起局所呈法象" :delay="60" class="empty-hint">
       <ul class="hint-list">
-        <li><b class="gold-t">阴阳遁与局数</b> —— 按二十四节气与符头严格推算三元</li>
-        <li><b class="gold-t">地盘九宫与天盘星门</b> —— 洛书九宫归位，旬空、驿马一览无遗</li>
-        <li><b class="gold-t">用神细断与破格提示</b> —— 点按任意宫位查看八门克应与值符守护</li>
+        <li><b class="gold-t">阴阳二遁与三元九局</b> —— 严依二十四节气与符头日干支考求</li>
+        <li><b class="gold-t">洛书九宫与天盘星门神仪</b> —— 值符值使璇玑飞布，旬空驿马无所遁形</li>
+        <li><b class="gold-t">兵机用神沙盘与破格审计</b> —— 门迫击刑入墓一键侦知，攻防胜算全息对峙</li>
       </ul>
     </SectionCard>
 

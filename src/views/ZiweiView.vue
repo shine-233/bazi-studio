@@ -348,13 +348,13 @@ function tapStar(st: string): void {
 <template>
   <main class="page">
     <div class="card">
-      <h2><DecryptTitle text="紫微十二宫 · 安星与三方四正" /></h2>
-      <p class="sub lead">五行局、紫微定位、十四主星、辅煞诸星与生年四化，一次算齐。点击任意宫位查看详情。</p>
+      <h2><DecryptTitle text="紫微斗数 · 十二宫垣星盘推步仪" /></h2>
+      <p class="sub lead">五行局立命、紫府十四主星、六吉六煞诸曜与生年四化严密推步。点击任意宫位即刻洞见三方四正与飞星气数。</p>
       <div class="form-row">
         <div><label>公历出生日期</label><input v-model="dt" type="date" /></div>
         <div><label>出生时辰(24小时制)</label><input v-model="tm" type="time" /></div>
-        <div><label>性别</label><select v-model="gender"><option :value="1">男</option><option :value="0">女</option></select></div>
-        <div class="btn-cell"><button @click="calc()">✷ 安星排盘</button></div>
+        <div><label>性别</label><select v-model="gender"><option :value="1">乾造（男）</option><option :value="0">坤造（女）</option></select></div>
+        <div class="btn-cell"><button @click="calc()">✷ 步斗安星 · 排盘</button></div>
       </div>
     </div>
 

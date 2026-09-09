@@ -130,10 +130,9 @@ function barW(v: number, mx: number, enteredOn: boolean): string {
 <template>
   <main class="page">
     <div v-reveal="0" class="card hoverable">
-      <h2><DecryptTitle text="典籍语料 · 七书数字化" /></h2>
+      <h2><DecryptTitle text="子平宗门典籍 · 七大古籍数字考据" /></h2>
       <p class="sub">
-        《滴天髓阐微》《三命通会》《穷通宝鉴》《子平真诠评注》《渊海子平》《神峰通考》《千里命稿》
-        全文入库，按章节切分后以八个主题词族的密度刻画每部书的"性格"。
+        《滴天髓阐微》《三命通会》《穷通宝鉴》《子平真诠评注》《渊海子平》《神峰通考》《千里命稿》七大宗门巨著全文入库，按章节切分考校，以八大主题词族密度刻画每部古籍之微言大义与法度流派。
       </p>
       <div class="stats">
         <div class="stat"><span class="big-num">7</span><span class="note">部典籍</span></div>

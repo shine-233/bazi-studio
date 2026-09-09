@@ -242,15 +242,15 @@ function lunarInfo(): string | null {
 <template>
   <main class="page">
     <div class="card">
-      <h2><DecryptTitle text="四柱排盘 · v5 公开规则引擎" /></h2>
+      <h2><DecryptTitle text="四柱八字 · 考据级命理推演仪" /></h2>
       <p class="sub intro">
-        权重：结构22 / 格局20 / 层次10 / 调候16 / 大运联动14 / 紫微10 / 神煞8。每一项的算法都摆在明面上，点开分项就能看到扣分理由。
+        权重：结构22 / 格局20 / 层次10 / 调候16 / 大运联动14 / 紫微10 / 神煞8。宗法公开、权衡具录，细审每一分项之渊源，推究得失之由绪。
       </p>
       <div class="form-row">
         <div><label>公历出生日期</label><input v-model="dt" type="date" /></div>
         <div><label>出生时间(24小时制)</label><input v-model="tm" type="time" /></div>
         <div><label>命造性别</label><select v-model="gender"><option :value="1">乾造（男）</option><option :value="0">坤造（女）</option></select></div>
-        <div class="btn-cell"><button @click="calc()">开始评分</button><button class="ghost" @click="selftest()">引擎自检</button></div>
+        <div class="btn-cell"><button @click="calc()">起盘排定</button><button class="ghost" @click="selftest()">引擎自检</button></div>
       </div>
       <div class="presets">
         预设：
@@ -271,7 +271,7 @@ function lunarInfo(): string | null {
 
     <template v-if="result">
       <div class="card">
-        <h2>四柱八字 · 点击卡片听翻牌声</h2>
+        <h2>四柱八字 · 原局命盘</h2>
         <PillarsBoard :ps="result.ps" :hide="result.hide" />
         <p v-if="result.kong" class="note kong-note">
           日柱旬空：<b class="tag red">{{ result.kong }}</b> —— 旬空之支力量打折，吉神空亡减福、凶煞空亡减凶
@@ -340,13 +340,13 @@ function lunarInfo(): string | null {
           </div>
         </div>
         <div class="card center-card">
-          <h2>七维能力雷达</h2>
+          <h2>七维命理格局雷达</h2>
           <RadarChart :items="radarItems" />
         </div>
       </div>
 
       <div v-reveal class="card">
-        <h2>五行气数 · 八个字各归各行</h2>
+        <h2>五行气数 · 八字本原禀赋</h2>
         <div class="wx-bars">
           <div v-for="e in (['木', '火', '土', '金', '水'] as const)" :key="e" class="wx-row">
             <span class="wx-ele" :class="`ele-${e}`">{{ e }}</span>
@@ -356,7 +356,7 @@ function lunarInfo(): string | null {
             <b class="wx-n">{{ result.cnt[e] ?? 0 }} 字</b>
           </div>
         </div>
-        <p class="note">八个字里五行各占几份，一眼看出哪里厚、哪里薄。缺的那行未必是坏事，但通常是命里要补的功课。</p>
+        <p class="note">八字干支所含五行各秉几分气数，一眼洞见偏全虚实。五行贵在中和，所缺之气当审其为原局之喜或用。</p>
 
         <!-- 子平五行气机天平与沙盘推演 -->
         <WuxingBalanceScale
@@ -367,7 +367,7 @@ function lunarInfo(): string | null {
       </div>
 
       <div class="card">
-        <h2>分项明细 · 点击展开说明</h2>
+        <h2>分项明细 · 权衡考究</h2>
         <div
           v-for="(b, i) in blocks" :key="b.name"
           class="block-row" role="button" tabindex="0"
@@ -421,7 +421,7 @@ function lunarInfo(): string | null {
       </div>
 
       <div class="card">
-        <h2>白话解读 · 悬浮金色词条可看术语通典</h2>
+        <h2>经传参伍 · 命理白话引解</h2>
         <details class="fold">
           <summary>展开 {{ interpretations.length }} 段解读（默认收起）</summary>
           <div v-for="sec in interpretations" :key="sec.title" class="interp">

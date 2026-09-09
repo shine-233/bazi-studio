@@ -92,10 +92,10 @@ async function castThree(): Promise<void> {
   tossing.value = false
   const n = history.value.filter(Boolean).length
   verdict.value = [
-    '三阴，此事眼下不成。换个时机或换个问法。',
-    '一圣，念头未定。先静三日再来问。',
-    '两圣，大体可行。细节还需自己拿捏。',
-    '三圣，允了！放手去做，记得回头还愿。',
+    '三阴，机缘未契，眼下不宜轻动。宜静待时令，或反观内省。',
+    '一圣两阴，念头尚浮，神机未聚。宜澄心静气，三日后再问。',
+    '两圣一阴，大势已向，枝节仍须周虑。审慎进取，吉无不利。',
+    '连得三圣，天机畅达，神明昭允！事随心转，功不唐捐。',
   ][n]!
   sfx.ding()
   toast(`杯筊三问得${['零', '一', '两', '三'][n]}圣：${verdict.value}`, 4200)
@@ -166,17 +166,17 @@ const dragStyle = computed(() => {
 
 <template>
   <main class="page">
-    <SectionCard title="杯筊问事 · 一问一掷见分晓">
+    <SectionCard title="杯筊神筮 · 阴阳俯仰见神机">
       <p class="sub">
-        两片半月木筊掷在地上：一片平一面凸即是<b class="gold-t">圣杯</b>（应允），
-        两片皆凸是<b>阴杯</b>（不宜），两片皆平是<b>笑杯</b>（一笑置之，再问问看）。
-        庙里规矩：一事一问，连得三圣才算数。
+        两瓣红楠木筊抛掷于席：一平一凸即为<b class="gold-t">圣杯</b>（神明嘉允），
+        两瓣皆俯为<b>阴杯</b>（未合时宜），两瓣皆仰为<b>笑杯</b>（机缘未定，诚心复卜）。
+        古法仪范：凡有所惑，端心端问，连得三圣方成大吉。
       </p>
-      <label class="q-label">所问何事（可不填）</label>
-      <input v-model="question" maxlength="24" placeholder="例：这周末要不要回家看看" />
+      <label class="q-label">所问何事（默存亦可）</label>
+      <input v-model="question" maxlength="24" placeholder="例：岁运谋迁、开张求财、合造求偶" />
       <div class="jb-btns">
-        <button :disabled="tossing" @click="cast()">☯ 掷一次</button>
-        <button class="ghost" :disabled="tossing" @click="castThree()">连掷三次定乾坤</button>
+        <button :disabled="tossing" @click="cast()">☯ 诚掷一筊</button>
+        <button class="ghost" :disabled="tossing" @click="castThree()">三连掷 · 定大局</button>
       </div>
     </SectionCard>
 

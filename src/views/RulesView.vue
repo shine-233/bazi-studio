@@ -313,10 +313,10 @@ function moreSr(): void {
 <template>
   <main class="page">
     <div class="card hoverable">
-      <h2><DecryptTitle text="规则库 · 古法条文结构化" /></h2>
+      <h2><DecryptTitle text="子平规则库 · 古法条文结构化考据" /></h2>
       <p class="sub">
-        从七部典籍中抽取论命条文，逐条拆解为「条件 → 结论」结构并按主题归类。
-        点击任意条文可展开解剖视图；也可摇一支「古法签」随机抽条文研读。
+        《渊海子平》《滴天髓》《三命通会》《穷通宝鉴》等七部宗门巨著，抽取七百九十九条正统经旨，拆解为「因果条理 · 条件推步 → 结论准绳」之数理图谱。
+        点击任意条文可展开解剖视图；亦可诚心随缘抽取条目考据研读。
       </p>
       <div class="stats">
         <div class="stat"><span class="big-num">{{ rules.length }}</span><span class="note">条规则</span></div>

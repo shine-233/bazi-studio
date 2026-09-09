@@ -104,30 +104,30 @@ const STATS = [
 /** 十二宫＝十二个主要入口。cap 是它所属的簇（算/占/游/藏），和顶栏目录同一套分法。 */
 interface Palace { to: string; glyph: string; label: string; desc: string; cap: string }
 const PALACES: Palace[] = [
-  { to: '/chart', glyph: '八', label: '八字精批', desc: '四柱、评分、雷达、大运一次出全', cap: '排' },
-  { to: '/ziwei', glyph: '紫', label: '紫微全盘', desc: '安星即算，三方四正自动连线', cap: '排' },
-  { to: '/liuyao', glyph: '爻', label: '六爻真掷', desc: '三钱真掷，纳甲装卦附白话用神', cap: '占' },
-  { to: '/meihua', glyph: '梅', label: '梅花易数', desc: '报两个数，体用互变断吉凶', cap: '占' },
-  { to: '/daily', glyph: '签', label: '每日一签', desc: '按日期固定，全天不变', cap: '占' },
-  { to: '/almanac', glyph: '历', label: '今日黄历', desc: '宜忌、吉时、五行冲煞', cap: '占' },
-  { to: '/xiaoliuren', glyph: '掌', label: '小六壬', desc: '随口报数，掌上掐指过六宫', cap: '占' },
-  { to: '/jiaobei', glyph: '筊', label: '杯筊问事', desc: '连得三圣才算允', cap: '占' },
-  { to: '/wuxing', glyph: '五', label: '五行天穹', desc: '五行能量天穹，生克制化', cap: '象' },
-  { to: '/yanyi', glyph: '演', label: '演易动爻', desc: '六十四卦逐爻生克推演', cap: '象' },
-  { to: '/classics', glyph: '书', label: '典籍检索', desc: '七大古籍全文数字化检索', cap: '典' },
-  { to: '/geju', glyph: '局', label: '格局辞典', desc: '49 经典格局，五书互证', cap: '典' },
+  { to: '/chart', glyph: '八', label: '八字精批', desc: '四柱推元 · 神煞星盘 · 十神全息与大运流年', cap: '排' },
+  { to: '/ziwei', glyph: '紫', label: '紫微全盘', desc: '十二宫垣 · 诸星交驰 · 三方四正与四化飞星', cap: '排' },
+  { to: '/qimen', glyph: '奇', label: '奇门遁甲', desc: '洛书九宫 · 兵机阵势 · 门迫击刑与用神对峙', cap: '排' },
+  { to: '/liuyao', glyph: '爻', label: '六爻神卦', desc: '古钱三掷 · 大衍揲蓍 · 纳甲六亲与世应刑冲', cap: '占' },
+  { to: '/meihua', glyph: '梅', label: '梅花易数', desc: '体用交变 · 互错反覆 · 先天数理与万物类象', cap: '占' },
+  { to: '/daily', glyph: '签', label: '每日一签', desc: '全真殿堂 · 摇筒掷茭 · 秘传签诗与真丝拓印', cap: '占' },
+  { to: '/almanac', glyph: '历', label: '今日黄历', desc: '时宪干支活钟 · 建除黄黑十二神 · 测影日晷', cap: '占' },
+  { to: '/xiaoliuren', glyph: '掌', label: '小六壬', desc: '诸葛马前课 · 六宫掐指 · 时空行运与神机速决', cap: '占' },
+  { to: '/jiaobei', glyph: '筊', label: '杯筊问事', desc: '两瓣楠木 · 阴阳俯仰 · 连掷三圣会意神明', cap: '占' },
+  { to: '/geju', glyph: '局', label: '格局辞典', desc: '四十九大宗名格 · 源流考辨与天球星谱', cap: '典' },
+  { to: '/cases', glyph: '例', label: '命案实勘', desc: '千里命稿 · 两千名造 · 盲断核验与实勘案台', cap: '典' },
+  { to: '/classics', glyph: '书', label: '典籍检索', desc: '渊海子平 · 滴天髓 · 三命通会等全文考据', cap: '典' },
 ]
 
 /** 其余入口收进目录表：纯正命理与唯一器物归档多宝阁 */
 const MORE = [
-  { to: '/qimen', glyph: '奇', label: '奇门入门', desc: '九宫八门排局的入门盘' },
-  { to: '/shuzi', glyph: '数', label: '数字能量', desc: '号码拆半求和起卦' },
-  { to: '/story', glyph: '卷', label: '易道长卷', desc: '干支时钟与四柱成形沿革' },
-  { to: '/rules', glyph: '规', label: '子平规则库', desc: '799 条规则，条件—结论全公开' },
-  { to: '/cases', glyph: '例', label: '两千命案实勘', desc: '千里命稿 166 例 + 2,037 标注' },
-  { to: '/map', glyph: '观', label: '宗坛道观', desc: '道家祖庭舆图分布与法派沿革' },
-  { to: '/sages', glyph: '鉴', label: '先贤道长', desc: '当值道长名册，命理问道' },
-  { to: '/memory', glyph: '忆', label: '卦象记忆', desc: '八卦翻牌配对小游戏' },
+  { to: '/wuxing', glyph: '五', label: '五行天穹', desc: '五行能量天穹与动态生克制化' },
+  { to: '/yanyi', glyph: '演', label: '演易动爻', desc: '六十四卦爻辞变易推演' },
+  { to: '/rules', glyph: '规', label: '子平规则库', desc: '七百九十九条古法条件与断语准绳' },
+  { to: '/shuzi', glyph: '数', label: '数字能量', desc: '洛书九宫先天数理拆衍起卦' },
+  { to: '/story', glyph: '卷', label: '易道长卷', desc: '干支时宪与先秦至于明清历法通变' },
+  { to: '/map', glyph: '观', label: '宗坛道观', desc: '道家祖庭舆图分布与名山法脉' },
+  { to: '/sages', glyph: '鉴', label: '先贤道长', desc: '历代数术宗师生平道统考辨' },
+  { to: '/memory', glyph: '忆', label: '卦象记忆', desc: '伏羲六十四卦画象配对勘验' },
   { to: '/duobaoge', glyph: '阁', label: '天工多宝阁', desc: '文房雅物与三十三件古代科技重器珍藏总览' },
 ]
 
@@ -230,12 +230,12 @@ function pick(e: Element): void {
         <span class="p-desc">{{ p.desc }}</span>
       </a>
       <div class="palace center">
-        <div class="c-cap">中宫 · 起盘</div>
-        <p class="c-lead">输入生辰，八字与紫微一起算。离线运行，数据不出你的浏览器。</p>
+        <div class="c-cap">中宫 · 太极立极</div>
+        <p class="c-lead">立极中宫，乾坤定位。子平四柱与紫微星垣同源推步，纯离线推演，数据绝不出浏览器。</p>
         <div class="c-btns">
-          <button @click="go('/chart')">立即排盘</button>
-          <button class="ghost" @click="go('/liuyao')">摇一卦</button>
-          <button class="ghost" @click="go('/duobaoge')">多宝阁</button>
+          <button @click="go('/chart')">八字起局</button>
+          <button class="ghost" @click="go('/ziwei')">紫微斗数</button>
+          <button class="ghost" @click="go('/liuyao')">六爻真掷</button>
         </div>
       </div>
     </section>

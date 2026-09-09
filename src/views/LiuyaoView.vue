@@ -203,24 +203,24 @@ const libRows = computed(() => {
     <section v-reveal="0" class="card">
       <div class="form-row">
         <div class="q-wrap">
-          <label>这一卦问什么</label>
+          <label>所占事由 · 定取用神</label>
           <select v-model="question" :disabled="phase === 'casting' || tosses.length > 0">
             <option v-for="y in YONGSHEN_MAP" :key="y.key" :value="y.key">{{ y.label }}</option>
           </select>
         </div>
         <div class="mode-toggle">
-          <label>起卦方式（当前：{{ autoMode ? '自动摇币' : '手动记录' }}）</label>
+          <label>演易仪轨（当前：{{ autoMode ? '机发天机' : '端诚手执' }}）</label>
           <button
             class="ghost small"
             :disabled="phase === 'casting'"
             :title="phase === 'casting' ? '摇卦进行中，等这一卦落定再切换' : undefined"
             @click="autoMode = !autoMode; sfx.toggle()"
-          >{{ autoMode ? '切换为手动记录' : '切换为自动摇币' }}</button>
+          >{{ autoMode ? '切换为端诚手执' : '切换为机发天机' }}</button>
         </div>
         <button class="cast-btn" :disabled="phase === 'casting' || phase === 'done' || !autoMode" @click="startCast">
-          {{ phase === 'ready' ? '☯ 心诚则灵，开始摇卦' : phase === 'casting' ? '卦成中…' : '已成一卦' }}
+          {{ phase === 'ready' ? '☯ 诚意正心 · 始摇初爻' : phase === 'casting' ? '神机运转中…' : '六爻已定' }}
         </button>
-        <button class="ghost small" :disabled="tosses.length === 0" @click="reset">重新来</button>
+        <button class="ghost small" :disabled="tosses.length === 0" @click="reset">拂几重占</button>
       </div>
 
       <!-- 问卦器具切换：以钱代蓍 / 大衍揲蓍 -->
@@ -285,7 +285,7 @@ const libRows = computed(() => {
 
     <template v-if="phase === 'done' && chart && verdict">
       <section v-reveal="0" class="card">
-        <h2>装卦盘</h2>
+        <h2>周易六爻 · 纳甲装卦盘</h2>
         <div class="board-head">
           <span class="tag gold">本卦 · {{ chart.name }}</span>
           <span v-if="chart.changedName" class="tag red">之卦 · {{ chart.changedName }}</span>
