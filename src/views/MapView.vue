@@ -36,7 +36,7 @@ const GROUPS: Array<{ name: string; halls: Hall[] }> = [
       { to: '/ziwei', label: '紫微命盘', glyph: '紫', line: '十二宫与星空盘', courtyard: '司星台' },
       { to: '/liuyao', label: '六爻纳甲', glyph: '爻', line: '摇铜钱装卦，附卦库', courtyard: '揲蓍堂' },
       { to: '/meihua', label: '梅花易数', glyph: '梅', line: '时间起卦，体用生克', courtyard: '触机轩' },
-      { to: '/shuzi', label: '数字能量', glyph: '数', line: '号码起卦，梅花新玩', courtyard: '机变斋' },
+      { to: '/shuzi', label: '数字能量', glyph: '数', line: '数由心生，河洛九宫推演', courtyard: '机变斋' },
     ],
   },
   {
@@ -88,7 +88,7 @@ const GUIDE: Record<string, { who: string; line: string }> = {
   '/qimen': { who: '丹霞', line: '奇门地基刚打好，先看定局布仪，别急着上天盘。' },
   '/yanyi': { who: '星阑', line: '从无极滚到六十四卦，一路往下看就是一部易学史。' },
   '/sages': { who: '青玄', line: '观里上下十位都在图鉴里，去挑个投缘的说话。' },
-  '/memory': { who: '青玄', line: '翻牌配对玩两局，八卦长相就刻进脑子了。' },
+  '/memory': { who: '青玄', line: '参研八卦之象，辨乾坤阴阳爻变，自然洞照于心。' },
   '/story': { who: '云笈', line: '易道长卷铺开了，慢慢往下滚，六幕一路看到底。' },
   '/classics': { who: '云笈', line: '藏经阁七部古书都在架上，我扫了这么久的地，随你翻。' },
   '/geju': { who: '霜华', line: '四十九族格局谱系，个个来路清白，尽管查。' },

@@ -199,7 +199,7 @@ const shareSpec = computed(() => {
     pillars: [...r.ps],
     total: r.tot.toFixed(1) + ' 分',
     scores: blocks.value.map((b) => [b.name, Math.max(0, b.score)] as [string, number]),
-    notes: [pctlText.value || '', '规则全公开，欢迎对答案 · 仅供把玩参考'],
+    notes: [pctlText.value || '', '数理逻辑全公开备考 · 命理研习以原局喜用向背为要'],
   }
 })
 

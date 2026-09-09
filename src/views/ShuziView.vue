@@ -261,7 +261,7 @@ function calc(): void {
         <li v-for="(t, i) in chartText(result.chart)" :key="i">{{ t }}</li>
       </ul>
 
-      <p class="note over-note">数字心易属易数把玩参考；数由心生，境随心转。</p>
+      <p class="note over-note">数字心易属象数引申；数由心生，境随心转，福祸吉凶皆系乎人事修持。</p>
     </SectionCard>
 
     <SectionCard v-if="history.length" title="最近起的数字卦" :delay="120">

@@ -10,6 +10,7 @@ import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
 import ShareButton from '../components/ShareButton.vue'
 import VermilionSeal from '../components/VermilionSeal.vue'
+import ZiweiDecadeSlider from '../components/ZiweiDecadeSlider.vue'
 import { HUA } from '../lib/constants'
 
 /** 主星亮度小字（庙旺得利平不陷）；查不到的星返回 null，标签自动隐藏 */
@@ -20,6 +21,17 @@ function briOf(star: string, ganzhi: string) {
 interface ScoredDetail { palace: string; stars: string[]; delta: number }
 interface Scored { score: number; detail: ScoredDetail[] }
 
+interface DecadeTransitPayload {
+  palaceIndex: number
+  mingIdx: number
+  caiIdx: number
+  guanIdx: number
+  qianIdx: number
+  stem: string
+  sihuaStars: [string, string, string, string]
+  sihuaPalaceIndices: [number, number, number, number]
+}
+
 const dt = ref('2002-10-26')
 const tm = ref('10:15')
 const gender = ref(1)
@@ -28,6 +40,16 @@ const scored = ref<Scored | null>(null)
 const pillars = ref<string[]>([])
 const sel = ref<number | null>(null)
 const skyMode = ref(false)
+const decadeTransit = ref<DecadeTransitPayload | null>(null)
+
+const birthYear = computed(() => {
+  const dtp = dt.value.split('-').map(Number)
+  return dtp[0] ?? 2002
+})
+
+function onDecadeTransit(info: DecadeTransitPayload | null): void {
+  decadeTransit.value = info
+}
 
 const PALACE_MEANING: Record<string, string> = {
   命宫: '自我禀赋、格局层次与一生总纲。',
@@ -69,7 +91,7 @@ const shareSpec = computed(() => {
     total: `${s.score.toFixed(1)} / 10`,
     notes: [
       `四化：${Object.entries(z.siHua).map(([k, v]) => k + v).join(' · ')}`,
-      '安星规则全公开 · 仅供把玩参考',
+      '安星度数严依古典全书 · 诸星交涉当会意于十二宫变',
     ],
     footer: '天机阁 · 子平 × 紫微量化研究工坊',
   }
@@ -398,6 +420,10 @@ function tapStar(st: string): void {
             <span class="p-name">
               {{ p.name }}<i v-if="p.index === zc.mingIndex" class="ming-dot">命</i>
               <i v-if="zc.limits[p.index]" class="limit-tag" :class="{ now: inLimit(zc.limits[p.index]!) }">{{ zc.limits[p.index] }}</i>
+              <i v-if="decadeTransit && decadeTransit.mingIdx === p.index" class="dec-badge ming" title="大限命宫">限命</i>
+              <i v-if="decadeTransit && decadeTransit.caiIdx === p.index" class="dec-badge cai" title="大限财帛">限财</i>
+              <i v-if="decadeTransit && decadeTransit.guanIdx === p.index" class="dec-badge guan" title="大限官禄">限官</i>
+              <i v-if="decadeTransit && decadeTransit.qianIdx === p.index" class="dec-badge qian" title="大限迁移">限迁</i>
             </span>
             <span class="p-gz">{{ p.ganzhi }}</span>
             <span class="p-mains">
@@ -535,6 +561,14 @@ function tapStar(st: string): void {
         </div>
       </transition>
 
+      <!-- 十年大限流年时光飞梭推演仪 -->
+      <ZiweiDecadeSlider
+        v-if="zc"
+        :chart="zc"
+        :birth-year="birthYear"
+        @select-decade="onDecadeTransit"
+      />
+
       <div class="card">
         <h2>三方四正逐宫明细</h2>
         <div class="table-scroll">
@@ -659,6 +693,21 @@ function tapStar(st: string): void {
 .palace.aspect-opp {
   border-color: color-mix(in srgb, var(--red) 60%, var(--line));
 }
+
+.dec-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-style: normal;
+  padding: 0 4px;
+  margin-left: 3px;
+  font-family: var(--font-serif, serif);
+  line-height: 1.3;
+  color: #ffffff;
+}
+.dec-badge.ming { background: var(--vermilion, #8b2615); }
+.dec-badge.cai { background: #b78103; }
+.dec-badge.guan { background: #2e7d32; }
+.dec-badge.qian { background: #1565c0; }
 
 /* 三方四正聚光灯 */
 .ziwei-grid.has-active .palace:not(.aspect-pivot):not(.aspect-opp):not(.fang) {

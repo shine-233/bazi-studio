@@ -347,9 +347,9 @@ onBeforeUnmount(() => {
   </RouterView>
 
   <footer class="footer safe-x">
-    <span>规则全部公开，欢迎挑错</span>
-    <span>断语仅供把玩参考，大事请多商量</span>
-    <span>数据不出你的浏览器</span>
+    <span>数理规制开源备考 · 欢迎通儒指瑕</span>
+    <span>断语恪依古典易象 · 顺天应人修德自持</span>
+    <span>秘卷皆化育于本地 · 绝无外溢传涉</span>
   </footer>
 
   <InkFluid />

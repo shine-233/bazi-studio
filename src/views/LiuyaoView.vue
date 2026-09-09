@@ -10,6 +10,7 @@ import VermilionSeal from '../components/VermilionSeal.vue'
 import CoinTossBench from '../components/CoinTossBench.vue'
 import YarrowStalksBench from '../components/YarrowStalksBench.vue'
 import LiuyaoNuclearCompass from '../components/LiuyaoNuclearCompass.vue'
+import LiuyaoInteractionBench from '../components/LiuyaoInteractionBench.vue'
 
 const lunar = computed(() => Lunar.fromDate(new Date()))
 
@@ -341,6 +342,13 @@ const libRows = computed(() => {
           <VermilionSeal text="易筮定断" size="sm" shape="square" tip="钤印定断" />
         </div>
       </section>
+
+      <!-- 六爻纳甲六亲生克沙盘推演仪 -->
+      <LiuyaoInteractionBench
+        :chart="chart"
+        :month-zhi="lunar.getMonthInGanZhi()[1]!"
+        :day-zhi="lunar.getDayInGanZhi()[1]!"
+      />
 
       <!-- 象数罗盘：错综互演与飞伏神盘 -->
       <LiuyaoNuclearCompass

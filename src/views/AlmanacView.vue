@@ -2,9 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Solar } from 'lunar-javascript'
 import { sfx } from '../lib/sfx'
+import GanzhiClock from '../components/GanzhiClock.vue'
 import GnomonShadow from '../components/GnomonShadow.vue'
 
 const offset = ref(0)
+const pickedDate = computed(() => new Date(Date.now() + offset.value * 86400000))
 
 /** ===== 月历总览 ===== */
 const calBase = ref(new Date())
@@ -418,8 +420,18 @@ function backToday(): void {
     </Transition>
 
     <section v-reveal="200" class="card hour-card">
-      <h2>十二时辰吉凶</h2>
-      <p class="hour-hint">按日支起十二天神推得，黄道为吉、黑道为凶。点一个时辰看它的专属宜忌。</p>
+      <h2>十二时辰吉凶 · 时宪干支活钟</h2>
+      <p class="hour-hint">恪依《协纪辨方书》日支起十二天神法度。拨动活钟罗盘或点选时辰，即现黄道黑道吉凶、九宫喜财福神方位与时家神煞。</p>
+
+      <!-- 干支时宪活钟罗盘交互仪 -->
+      <div class="clock-embed-box">
+        <GanzhiClock
+          :date="pickedDate"
+          :model-value="activeZhi !== null ? (activeZhi >= 12 ? 0 : activeZhi) : (liveZhi >= 0 && liveZhi < 12 ? liveZhi : 0)"
+          @update:model-value="(v) => activeZhi = v"
+        />
+      </div>
+
       <div class="hour-chips">
         <button
           v-for="(tm, i) in info.times"
@@ -461,7 +473,7 @@ function backToday(): void {
         <div><label>旬空</label><b>{{ info.xun }}旬</b></div>
         <div><label>彭祖百忌</label><b class="pz">{{ info.pengZu }}</b></div>
       </div>
-      <p class="note">「彭祖百忌」是旧时每天一句的顺口溜，比如「辛不合酱」就是说这天别酿东西——听听就好。</p>
+      <p class="note">《彭祖百忌》为道家时宪干支克戒古籍，明示天干地支当值之精微禁忌，重在存养敬慎之意。</p>
     </section>
 
     <!-- 古法圭表测影 · 太阳视运动与景长推演台 -->
@@ -782,4 +794,10 @@ function backToday(): void {
   .cal-cell b { font-size: var(--fs-note); }
 }
 
+.clock-embed-box {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-3);
+  background: var(--inset);
+  border: 1px solid var(--line);
+}
 </style>

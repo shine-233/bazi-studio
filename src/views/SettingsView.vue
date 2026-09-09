@@ -66,12 +66,12 @@ function doClear(): void {
 
 <template>
   <main class="page">
-    <h1>设置</h1>
-    <p class="sub">换一身衣裳，或者清一清账本。所有偏好都存在你自己浏览器里，不上传任何东西。</p>
+    <h1>经阁营造 · 斋仪与书契</h1>
+    <p class="sub">移换砚台纸墨光色，检点问筮录存。全盘考课与经案皆录于本地纸卷，不假外求，不传云端。</p>
 
     <section v-reveal="0" class="card">
-      <h2>衣橱 · 六套主题</h2>
-      <p class="note">每套主题都是一件整体设计：界面配色、环境装置、牌背纹样、道长的道袍一起换，不会混出脏色。</p>
+      <h2>文房法物 · 宣纸墨韵六雅</h2>
+      <p class="note">恪依金石刻本法度调谐：宣纸色泽、朱墨反差、线装界格与文房法器俱成规制，气脉自通。</p>
       <div class="wardrobe">
         <button
           v-for="t in THEMES"
@@ -86,14 +86,14 @@ function doClear(): void {
           </span>
           <b>{{ t.nameCn }}</b>
           <small>{{ t.note }}</small>
-          <span v-if="current === t.id" class="on">穿着中</span>
+          <span v-if="current === t.id" class="on">当前奉行</span>
         </button>
       </div>
 
       <div class="preview-row">
         <div class="preview-note note">
-          十位道长各有发型、法器与道袍色，进「道长图鉴」可以逐个点过去看；
-          换主题时他们的袍子颜色也跟着整套变。
+          历代高真仙师各有巾冠法服之制，入「高真仙谱」可考其源流；
+          变幻法度则法袍光华与全阁纸墨一同更迭。
         </div>
       </div>
     </section>
@@ -102,9 +102,9 @@ function doClear(): void {
     <InkstoneGrinder />
 
     <section v-reveal="100" class="card">
-      <h2>占卜手账 · {{ records.length }} 条</h2>
+      <h2>问卜手卷 · {{ records.length }} 卷</h2>
       <div v-if="records.length === 0" class="sub empty-line">
-        手账还是空的。去摇一卦、抽支签，回来就有得翻了。
+        卷面尚虚，未录机锋。可入子平、六爻、梅花起局问卦，案验自当钤印载入此卷。
       </div>
       <ul v-else class="ledger">
         <li v-for="r in recent" :key="r.ts" class="ledger-row">
@@ -117,23 +117,22 @@ function doClear(): void {
         </li>
       </ul>
       <div class="row-actions">
-        <button class="ghost" @click="onToggleSound">{{ soundOn ? '音效已开' : '音效已关' }}</button>
+        <button class="ghost" @click="onToggleSound">{{ soundOn ? '音律已宣' : '清音已寂' }}</button>
         <button class="ghost danger" :class="{ armed: confirmArm }" @click="doClear">
-          {{ confirmArm ? '再点一次，真的清空（3 秒内）' : '清空全部记录' }}
+          {{ confirmArm ? '再触一次 · 焚卷归虚（限三息内）' : '焚清全部手卷' }}
         </button>
         <transition name="pop">
-          <span v-if="cleared" class="tag teal">已清空</span>
+          <span v-if="cleared" class="tag teal">卷帙已清</span>
         </transition>
       </div>
-      <p class="note">手账只写在这台电脑的浏览器里（localStorage），清了就是真没了。</p>
+      <p class="note">手卷仅誊录于当台浏览器本地（localStorage），若行焚清，则旧案净尽，不可复追。</p>
     </section>
 
     <section v-reveal="180" class="card">
-      <h2>关于这座观</h2>
+      <h2>天机精舍 · 研习述意</h2>
       <p class="sub about-text">
-        云鹤观是一座虚构的线上小道观，供各位把玩八字、紫微、六爻、梅花这些老玩意儿。
-        排盘评分引擎按公开规则计算，测试用例与 Python 版对齐；断语部分是把传统口诀翻译成白话，
-        娱乐为主，别拿它替你做人生决定。数据不出你的浏览器，放心玩。
+        《天机阁》宗奉周秦汉唐以降易象命理正脉，取《周易》《火珠林》《卜筮正宗》《滴天髓》《三命通会》《梅花易数》《紫微斗数全书》《协纪辨方书》之正典规制，重构为数理演算与沙盘推演系统。
+        千古数术，皆在明阴阳消长、辩五行进退、尽人事而顺天道。学者当明物理、存敬畏、养德业，以数明理，勿困于死生休咎之表。所得盘卷皆于本地浏览器闭环化育，绝无外溢，以保私藏。
       </p>
     </section>
   </main>
