@@ -218,6 +218,14 @@ function restore(h: HistoryItem): void {
   calc()
 }
 
+function scrollToWorkbench(id: string): void {
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    sfx.flip(0.06)
+  }
+}
+
 function lunarInfo(): string | null {
   // 守卫：日期被清空/填一半时会出现 NaN，直接喂历法库会把整个视图 patch 炸掉。
   // 年月日必须是有效整数、年份限定 1900-2100，非法一律返回 null，由模板兜底。
@@ -278,24 +286,54 @@ function lunarInfo(): string | null {
           日柱旬空：<b class="tag red">{{ result.kong }}</b> —— 旬空之支力量打折，吉神空亡减福、凶煞空亡减凶
         </p>
 
+        <!-- 命理工坊五大机括快捷导引栏 -->
+        <nav class="bazi-quick-dock" aria-label="命理机括快捷导引">
+          <span class="dock-label font-mono">工坊机括直达：</span>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-ribbons')">
+            <span class="dock-icon">✦</span> 刑冲合会
+          </button>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-shensha')">
+            <span class="dock-icon">★</span> 大统宗神煞盘
+          </button>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-shishen')">
+            <span class="dock-icon">☯</span> 十神格局全息网
+          </button>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-hehua')">
+            <span class="dock-icon">⚇</span> 干支合化实验室
+          </button>
+          <button class="dock-btn" @click="scrollToWorkbench('bazi-flux')">
+            <span class="dock-icon">≋</span> 气机环流沙盘
+          </button>
+        </nav>
+
         <!-- 八字刑冲合会动态引力连线与权威断语 -->
-        <BaziRelationRibbons :pillars="result.ps" />
+        <div id="bazi-ribbons">
+          <BaziRelationRibbons :pillars="result.ps" />
+        </div>
 
         <!-- 原局通根透干与五行气机环流沙盘 -->
-        <BaziFluxNetwork :pillars="result.ps" />
+        <div id="bazi-flux">
+          <BaziFluxNetwork :pillars="result.ps" />
+        </div>
 
         <!-- 八字大统宗神煞动态引力星盘仪 -->
-        <BaziShenshaCompass :pillars="result.ps" :kong-zhi="result.kong" />
+        <div id="bazi-shensha">
+          <BaziShenshaCompass :pillars="result.ps" :kong-zhi="result.kong" />
+        </div>
 
         <!-- 子平八字十神格局全息网络推演仪 -->
-        <BaziShishenNetwork
-          :pillars="result.ps"
-          :day-master="result.ps[2][0]"
-          :fav="result.fav"
-        />
+        <div id="bazi-shishen">
+          <BaziShishenNetwork
+            :pillars="result.ps"
+            :day-master="result.ps[2][0]"
+            :fav="result.fav"
+          />
+        </div>
 
         <!-- 八字天干地支合化羁绊实证实验室 -->
-        <BaziHehuaWorkbench :pillars="result.ps" />
+        <div id="bazi-hehua">
+          <BaziHehuaWorkbench :pillars="result.ps" />
+        </div>
 
         <p class="sub fav-lead">
           日主 <b class="ele" :class="`ele-${ganEle(result.ps[2])}`">{{ result.ps[2][0] }}</b>，
@@ -583,4 +621,47 @@ function lunarInfo(): string | null {
 .share-chart { margin-top: 0; }
 .voyage-lead { margin: calc(var(--sp-1) * -1) 0 var(--sp-3); }
 .clear-history { margin-top: var(--sp-3); }
+
+/* 命理工坊机括快捷导引栏 (StyleKit Editorial) */
+.bazi-quick-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  margin: 1.25rem 0;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--line);
+  font-family: var(--font-serif, "Noto Serif SC", serif);
+}
+:global(.dark) .bazi-quick-dock {
+  background: rgba(255, 255, 255, 0.02);
+}
+.dock-label {
+  font-size: 0.75rem;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.82rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.dock-btn:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(153, 27, 27, 0.04);
+}
+.dock-icon {
+  color: var(--gold);
+  font-size: 0.85rem;
+}
 </style>

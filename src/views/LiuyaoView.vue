@@ -93,6 +93,14 @@ function onYarrowCast(backs: number, _yaoIndex: number, _num: number): void {
   }
 }
 
+function scrollToWorkbench(id: string): void {
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    sfx.flip(0.06)
+  }
+}
+
 function startCast(): void {
   if (phase.value === 'done') {
     tosses.value = []
@@ -344,29 +352,49 @@ const libRows = computed(() => {
         </div>
       </section>
 
+      <!-- 易占工坊三大机括快捷导引栏 -->
+      <nav class="liuyao-quick-dock" aria-label="易占机括快捷导引">
+        <span class="dock-label font-mono">易占机括直达：</span>
+        <button class="dock-btn" @click="scrollToWorkbench('ly-interaction')">
+          <span class="dock-icon">✦</span> 纳甲六亲生克沙盘
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('ly-fushen')">
+          <span class="dock-icon">★</span> 飞伏神机与进退透析
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('ly-nuclear')">
+          <span class="dock-icon">☯</span> 错综互卦象数罗盘
+        </button>
+      </nav>
+
       <!-- 六爻纳甲六亲生克沙盘推演仪 -->
-      <LiuyaoInteractionBench
-        :chart="chart"
-        :month-zhi="lunar.getMonthInGanZhi()[1]!"
-        :day-zhi="lunar.getDayInGanZhi()[1]!"
-      />
+      <div id="ly-interaction">
+        <LiuyaoInteractionBench
+          :chart="chart"
+          :month-zhi="lunar.getMonthInGanZhi()[1]!"
+          :day-zhi="lunar.getDayInGanZhi()[1]!"
+        />
+      </div>
 
       <!-- 六爻飞伏神机与进退吉凶透析仪 -->
-      <LiuyaoFushenWorkbench
-        :chart="chart"
-        :day-gan="lunar.getDayInGanZhi()[0]!"
-        :day-zhi="lunar.getDayInGanZhi()[1]!"
-        :month-zhi="lunar.getMonthInGanZhi()[1]!"
-      />
+      <div id="ly-fushen">
+        <LiuyaoFushenWorkbench
+          :chart="chart"
+          :day-gan="lunar.getDayInGanZhi()[0]!"
+          :day-zhi="lunar.getDayInGanZhi()[1]!"
+          :month-zhi="lunar.getMonthInGanZhi()[1]!"
+        />
+      </div>
 
       <!-- 象数罗盘：错综互演与飞伏神盘 -->
-      <LiuyaoNuclearCompass
-        :chart="chart"
-        :tosses="tosses"
-        :day-gan="lunar.getDayInGanZhi()[0]!"
-        :day-zhi="lunar.getDayInGanZhi()[1]!"
-        :month-zhi="lunar.getMonthInGanZhi()[1]!"
-      />
+      <div id="ly-nuclear">
+        <LiuyaoNuclearCompass
+          :chart="chart"
+          :tosses="tosses"
+          :day-gan="lunar.getDayInGanZhi()[0]!"
+          :day-zhi="lunar.getDayInGanZhi()[1]!"
+          :month-zhi="lunar.getMonthInGanZhi()[1]!"
+        />
+      </div>
     </template>
 
     <section class="card lib-card-wrap">
@@ -724,5 +752,48 @@ const libRows = computed(() => {
 @media (prefers-reduced-motion: reduce) {
   .coin.spin, .gua-row.hit, .phrases li { animation: none; }
   .line-in-enter-active, .row-in-enter-active { transition: none; }
+}
+
+/* 易占工坊机括快捷导引栏 (StyleKit Editorial) */
+.liuyao-quick-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  margin: 1.25rem 0;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--line);
+  font-family: var(--font-serif, "Noto Serif SC", serif);
+}
+:global(.dark) .liuyao-quick-dock {
+  background: rgba(255, 255, 255, 0.02);
+}
+.dock-label {
+  font-size: 0.75rem;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.82rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.dock-btn:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(153, 27, 27, 0.04);
+}
+.dock-icon {
+  color: var(--gold);
+  font-size: 0.85rem;
 }
 </style>

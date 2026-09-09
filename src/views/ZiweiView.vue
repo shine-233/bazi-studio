@@ -104,6 +104,14 @@ function pick(i: number): void {
   sfx.blip()
 }
 
+function scrollToWorkbench(id: string): void {
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    sfx.flip(0.06)
+  }
+}
+
 /** 十二宫在 4×4 盘面上的行列位置 */
 const RC: Array<[number, number]> = [
   [0, 0], [0, 1], [0, 2], [0, 3],
@@ -563,27 +571,47 @@ function tapStar(st: string): void {
         </div>
       </transition>
 
+      <!-- 斗数工坊三大机括快捷导引栏 -->
+      <nav class="ziwei-quick-dock" aria-label="斗数机括快捷导引">
+        <span class="dock-label font-mono">斗数机括直达：</span>
+        <button class="dock-btn" @click="scrollToWorkbench('zw-sanfang')">
+          <span class="dock-icon">✦</span> 三方四正全息沙盘
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('zw-transit')">
+          <span class="dock-icon">★</span> 流年流月时空飞星
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('zw-decade')">
+          <span class="dock-icon">⏳</span> 十年大限时光飞梭
+        </button>
+      </nav>
+
       <!-- 十年大限流年时光飞梭推演仪 -->
-      <ZiweiDecadeSlider
-        v-if="zc"
-        :chart="zc"
-        :birth-year="birthYear"
-        @select-decade="onDecadeTransit"
-      />
+      <div id="zw-decade">
+        <ZiweiDecadeSlider
+          v-if="zc"
+          :chart="zc"
+          :birth-year="birthYear"
+          @select-decade="onDecadeTransit"
+        />
+      </div>
 
       <!-- 紫微三方四正全息格局沙盘仪 -->
-      <ZiweiSanfangBench
-        v-if="zc"
-        :zc="zc"
-        :initial-focus="sel"
-      />
+      <div id="zw-sanfang">
+        <ZiweiSanfangBench
+          v-if="zc"
+          :zc="zc"
+          :initial-focus="sel"
+        />
+      </div>
 
       <!-- 紫微流年流月时空飞星推演仪 -->
-      <ZiweiTransitWorkbench
-        v-if="zc"
-        :zc="zc"
-        :birth-year="birthYear"
-      />
+      <div id="zw-transit">
+        <ZiweiTransitWorkbench
+          v-if="zc"
+          :zc="zc"
+          :birth-year="birthYear"
+        />
+      </div>
 
       <div class="card">
         <h2>三方四正逐宫明细</h2>
@@ -1072,5 +1100,48 @@ function tapStar(st: string): void {
 @media (prefers-reduced-motion: reduce) {
   .aspect-line, .star-hello { animation: none; }
   .pop-enter-active { transition: none; }
+}
+
+/* 斗数工坊机括快捷导引栏 (StyleKit Editorial) */
+.ziwei-quick-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  margin: 1.25rem 0;
+  background: rgba(0, 0, 0, 0.02);
+  border: 1px solid var(--line);
+  font-family: var(--font-serif, "Noto Serif SC", serif);
+}
+:global(.dark) .ziwei-quick-dock {
+  background: rgba(255, 255, 255, 0.02);
+}
+.dock-label {
+  font-size: 0.75rem;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.82rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.dock-btn:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: rgba(153, 27, 27, 0.04);
+}
+.dock-icon {
+  color: var(--gold);
+  font-size: 0.85rem;
 }
 </style>
