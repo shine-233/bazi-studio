@@ -1,73 +1,110 @@
 <script setup lang="ts">
 /**
- * 小六壬 · 掐指一算：诸葛马前课。
- * 心里想着要问的事，随口报一个数（或用今天的农历月日时），
- * 从「大安」起正月／起点数，依次点过六宫，落定之宫即为答案。
- * 三种起课方式：报一个数 / 报三个数 / 今日时辰自动起课。
- *
- * v3「朱墨刻本」：六宫从发光的圆球改回方章。v2 这一版每个宫是
- * radial-gradient 填的圆珠，指针走到哪就爆一圈 26px 金色光晕，落定之宫
- * 还挂着 1.8s 一呼一吸的 gong-glow，掌心那圈虚线圆盘 26 秒转一整周——
- * 六个发光球围着一个转盘，是这一页"难看"的全部来源。
- * 现在：六枚方章排成六宫盘，指针走过＝转朱＋朱框，落定之宫＝块首三分朱线，
- * 掌心圆盘不再转。吉凶不靠三种颜色分（青绿/琥珀/浅红），改走三级墨色：
- * 吉＝朱，小吉＝淡墨，凶＝重墨——字面已经写着吉凶，颜色不必再喊一遍。
+ * 小六壬 · 武侯马前神课（三宫时空连断与指节流转）
+ * ==========================================================
+ * 《诸葛马前课》秘传：手拈三数，指历六神。
+ * 1. 初宫（先机·事起）➔ 中宫（自身·事变）➔ 末宫（归宿·事成）三宫时空连断。
+ * 2. 掌诀三指六节交互与六宫轮转盘。
+ * 3. 诸葛马前六星歌诀、时空方位、物数类象与应期刻度。
+ * 4. 纯正 StyleKit 朱墨刻本双轨分格与金石印章。
  */
 import { computed, ref } from 'vue'
 import { Solar } from 'lunar-javascript'
 import { sfx } from '../lib/sfx'
 import { toast } from '../lib/toast'
+import VermilionSeal from './VermilionSeal.vue'
 
 type Gong = '大安' | '留连' | '速喜' | '赤口' | '小吉' | '空亡'
 
-const GONGS: Array<{ name: Gong; judge: '吉' | '凶' | '小吉'; tip: string; element: string; verse: string }> = [
+interface GongDetail {
+  name: Gong
+  judge: '吉' | '凶' | '小吉'
+  element: string
+  wuxing: '木' | '火' | '土' | '金' | '水'
+  direction: string
+  timing: string
+  numbers: string
+  verse: string
+  tip: string
+  aspectAction: string
+}
+
+const GONGS: GongDetail[] = [
   {
     name: '大安',
     judge: '吉',
     element: '震木 · 青龙',
+    wuxing: '木',
+    direction: '正东 · 震方',
+    timing: '春季孟仲、甲乙寅卯日辰，辰巳时交泰',
+    numbers: '一、四、七',
     verse: '大安事事昌，求谋在南方。失物寻即见，行人便书信。身疾从安泰，行人有动向。',
-    tip: '心安事顺，守静持重。所谋已有根基，顺应常理徐行，切勿妄动躁进。',
+    tip: '心安事顺，守静持重。所谋已有坚实根基，顺应常理徐行，切勿妄动躁进。',
+    aspectAction: '求财求谋大吉，文书契约顺遂，出行平妥，病体初愈，久滞得通。',
   },
   {
     name: '留连',
     judge: '凶',
     element: '巽木 · 玄武',
+    wuxing: '木',
+    direction: '东南 · 巽方',
+    timing: '交春之后、四季辰巳日，时机反复淹留',
+    numbers: '二、五、八',
     verse: '留连事难成，求谋日未明。官事只宜缓，去者未回程。失物当空失，提防小人侵。',
     tip: '事机淹留，反复多滞。慎防暗地迁延、口舌掣肘，事多稽迟，当敛神静待转机。',
+    aspectAction: '官讼宜缓不宜急，行人未动，财利迟缓，谋事需三思而徐图。',
   },
   {
     name: '速喜',
     judge: '吉',
     element: '离火 · 朱雀',
+    wuxing: '火',
+    direction: '正南 · 离方',
+    timing: '夏令炎炎、丙丁巳午日，午未时最神速',
+    numbers: '三、六、九',
     verse: '速喜喜来临，求财向南行。失物申未见，行人立便寻。官事有贵人，身疾得安康。',
     tip: '喜信将至，捷报有期。所谋之事旬日内见端倪，吉星临照，宜奋发决断，莫失先机。',
+    aspectAction: '谋事即成，求财得利，行人立至，寻物自现，虚惊自退。',
   },
   {
     name: '赤口',
     judge: '凶',
     element: '兑金 · 白虎',
+    wuxing: '金',
+    direction: '正西 · 兑方',
+    timing: '秋令杀伐、庚辛申酉日，申酉时有警',
+    numbers: '四、七、十',
     verse: '赤口主口舌，官事且紧防。失物急寻觅，行人有惊慌。六畜多怪异，更防被犬伤。',
     tip: '口舌交攻，刑讼之象。目下宜谨言慎行，避防文书破损与口角争竞，退步自保。',
+    aspectAction: '防口舌是非，忌交涉签约，警惕是非刑伤，出行慎防阻遏。',
   },
   {
     name: '小吉',
     judge: '小吉',
     element: '坎水 · 六合',
+    wuxing: '水',
+    direction: '正北 · 坎方',
+    timing: '冬令凝重、壬癸亥子日，子丑时见人和',
+    numbers: '一、五、七',
     verse: '小吉最吉昌，路上好商量。阴人来报喜，失物在坤方。行人即便至，交关甚是良。',
     tip: '人和感通，阴骘相扶。微有所获，虽非开阖宏猷，然端稳遂意，谋为顺达。',
+    aspectAction: '交易得和，求谋小通，多得阴人贵人提携，出行交游吉利。',
   },
   {
     name: '空亡',
     judge: '凶',
     element: '中宫土 · 腾蛇',
+    wuxing: '土',
+    direction: '中央 · 戊己方',
+    timing: '季月辰戌丑未日，时机虚掷无定',
+    numbers: '三、六、九',
     verse: '空亡事不祥，阴人多乖张。求财无利益，行人有灾殃。失物寻不见，官事有刑伤。',
     tip: '气运沉潜，音信虚妄。时机未备，强取反生刑伤，当养晦守虚，静候乾坤复泰。',
+    aspectAction: '诸事暂缓，不可轻信人言，避防暗算失财，宜静守修持。',
   },
 ]
 
-import VermilionSeal from './VermilionSeal.vue'
-
-const mode = ref<'one' | 'three' | 'auto' | 'manual'>('one')
+const mode = ref<'one' | 'three' | 'auto' | 'manual'>('three')
 const viewMode = ref<'hand' | 'wheel'>('hand')
 const manualCount = ref(0)
 const manualCurrent = ref(0)
@@ -77,6 +114,17 @@ const question = ref('')
 const result = ref<number | null>(null)
 const walking = ref(false)
 const walkIdx = ref(0)
+
+// 三宫连断结构
+interface ThreePalacesRecord {
+  chu: { idx: number; gong: GongDetail; stage: '初宫·先机事起' }
+  zhong: { idx: number; gong: GongDetail; stage: '中宫·自身事变' }
+  mo: { idx: number; gong: GongDetail; stage: '末宫·归宿事成' }
+  shengkeRelation: string
+  verdictText: string
+}
+
+const threePalaces = ref<ThreePalacesRecord | null>(null)
 
 /** 手动指节掐算：点击关节步进 */
 function pinchJoint(idx: number): void {
@@ -98,38 +146,69 @@ function startManual(): void {
   manualCurrent.value = 0
   walkIdx.value = 0
   result.value = 0
+  threePalaces.value = null
   sfx.toggle()
   toast('已开启掌上掐指模式：依次点按指节，亲手掐算出落宫')
 }
 
-/** 点任意宫位：起课前先听道长讲讲这宫是啥意思。
- *  原来发 sage-say 事件给角落的像素道长，v3 外壳已经不挂道长了，
- *  事件没人接＝点了没反应，所以改走 toast。 */
-function peekGong(g: { name: Gong; judge: string; tip: string }): void {
+function peekGong(g: GongDetail): void {
   if (walking.value) return
   sfx.blip()
   toast(`${g.name}（${g.judge}）：${g.tip}`, 4600)
 }
 
-/** 点数路径：每一步经过的宫序号 */
-function stepsFor(a: number, b: number, c: number): number[] {
+/** 点数路径与三宫落点 */
+function computeThreePath(a: number, b: number, c: number): { path: number[]; chuIdx: number; zhongIdx: number; moIdx: number } {
   const path: number[] = []
-  let cur = 0 // 大安起
+  let cur = 0 // 自大安起
   for (let i = 0; i < a - 1; i++) { cur = (cur + 1) % 6; path.push(cur) }
-  const afterM = cur
-  cur = afterM
+  const chuIdx = cur
+  path.push(chuIdx)
+
   for (let i = 0; i < b - 1; i++) { cur = (cur + 1) % 6; path.push(cur) }
-  const afterD = cur
-  cur = afterD
+  const zhongIdx = cur
+  path.push(zhongIdx)
+
   for (let i = 0; i < c - 1; i++) { cur = (cur + 1) % 6; path.push(cur) }
-  return path
+  const moIdx = cur
+  path.push(moIdx)
+
+  return { path, chuIdx, zhongIdx, moIdx }
 }
 
-/** 超过一百零八的大数按「减六的倍数」折回，落宫不变、动画不失控 */
 function parseNum(s: string): number {
   const n = Math.floor(Math.abs(Number(s)))
   if (!Number.isFinite(n) || n <= 0) return 1
   return ((n - 1) % 108) + 1
+}
+
+function deduceThreeGongsVerdict(g1: GongDetail, g2: GongDetail, g3: GongDetail): { shengke: string; text: string } {
+  const e1 = g1.wuxing
+  const e2 = g2.wuxing
+  const e3 = g3.wuxing
+
+  const shengke = `起因【${g1.name}·${e1}】➔ 经过【${g2.name}·${e2}】➔ 结局【${g3.name}·${e3}】`
+  let text = ''
+
+  if (g3.judge === '吉') {
+    if (g1.judge === '吉' && g2.judge === '吉') {
+      text = '三神纯吉，自始至终如鱼得水。所谋有成，贵人暗合，顺水推舟立奏凯歌。'
+    } else if (g1.judge === '凶' || g2.judge === '凶') {
+      text = '先逆后顺，起初虽有阻隔稽迟，中途经调停拨转，终得速喜大安之庇，柳暗花明。'
+    } else {
+      text = '事势平实稳进，末传得吉神照拂，乘旺决断，吉无不利。'
+    }
+  } else if (g3.judge === '小吉') {
+    text = '事有小成，和合吉畅。虽非宏伟开拓之象，然人情通达，阴骘相扶，终归安详顺达。'
+  } else {
+    if (g1.judge === '吉') {
+      text = '先吉后凶，起初势头虽盛，然末传逢空亡赤口，防虎头蛇尾、节外生枝，宜收敛防变。'
+    } else {
+      text = '气运反复受阻，目下时机未至，宜持重韬光养晦，切忌孤注一掷与妄动躁进。'
+    }
+  }
+
+  return { shengke, text }
 }
 
 async function cast(): Promise<void> {
@@ -145,75 +224,121 @@ async function cast(): Promise<void> {
     nums = [parseNum(threeNums.value.a), parseNum(threeNums.value.b), parseNum(threeNums.value.c)]
   }
 
-  const path = stepsFor(...nums)
+  const { path, chuIdx, zhongIdx, moIdx } = computeThreePath(...nums)
   walking.value = true
   result.value = null
-  // 大数折算后仍可能上百步：只演最后一程，前面直接快进
-  const animStart = Math.max(0, path.length - 48)
+  threePalaces.value = null
+
+  const animStart = Math.max(0, path.length - 36)
   for (let i = animStart; i < path.length; i++) {
     walkIdx.value = path[i]!
     sfx.tick()
-    await new Promise((r) => setTimeout(r, Math.max(60, 220 - (i - animStart) * 4)))
+    await new Promise((r) => setTimeout(r, Math.max(50, 180 - (i - animStart) * 4)))
   }
-  result.value = path[path.length - 1] ?? 0
+
+  result.value = moIdx
+  walkIdx.value = moIdx
   walking.value = false
   sfx.gong()
+
+  const gChu = GONGS[chuIdx]!
+  const gZhong = GONGS[zhongIdx]!
+  const gMo = GONGS[moIdx]!
+  const { shengke, text } = deduceThreeGongsVerdict(gChu, gZhong, gMo)
+
+  threePalaces.value = {
+    chu: { idx: chuIdx, gong: gChu, stage: '初宫·先机事起' },
+    zhong: { idx: zhongIdx, gong: gZhong, stage: '中宫·自身事变' },
+    mo: { idx: moIdx, gong: gMo, stage: '末宫·归宿事成' },
+    shengkeRelation: shengke,
+    verdictText: text,
+  }
 }
 
 const gongInfo = computed(() => (result.value === null ? null : GONGS[result.value]!))
 
 const todayText = computed(() => {
   const l = Solar.fromDate(new Date()).getLunar()
-  return `今日参照：${l.getMonthInChinese()}月${l.getDayInChinese()} ${l.getTimeZhi()}时`
+  return `今日时令：${l.getYearInGanZhi()}年 ${l.getMonthInChinese()}月${l.getDayInChinese()} ${l.getTimeZhi()}时`
 })
 </script>
 
 <template>
   <div class="xlr-wrap">
-    <div class="card head-card">
-      <h2>小六壬 · 掐指一算</h2>
+    <div class="card head-card" v-reveal="0">
+      <div class="card-bar">
+        <div>
+          <span class="eyebrow font-mono">ZHUGE SIX-PALACE INSTANT FORECAST</span>
+          <h2>小六壬 · 武侯马前神课</h2>
+        </div>
+        <VermilionSeal text="马前速课" size="sm" shape="square" tip="武侯钤印" />
+      </div>
       <p class="sub">
-        诸葛马前课，六宫定吉凶：心里想好要问的事，随口报个数就能起课。
-        它是传统速占里最快的一种——梅花易数讲体用互变，小六壬只看落宫，适合问眼前一件具体的小事。
+        《诸葛马前课》云：「手拈三数，指历六神。大安身泰，留连迟疑，速喜亨通，赤口官非，小吉人和，空亡音稀。」
+        凡遇仓促临机、进退维谷之际，信手报数，依掌诀指节轮推，立见吉凶应验之期。
       </p>
+
       <div class="mode-row">
-        <button class="ghost m-btn" :class="{ on: mode === 'one' }" @click="mode = 'one'; sfx.blip()">报一个数</button>
-        <button class="ghost m-btn" :class="{ on: mode === 'three' }" @click="mode = 'three'; sfx.blip()">报三个数</button>
-        <button class="ghost m-btn" :class="{ on: mode === 'auto' }" @click="mode = 'auto'; sfx.blip()">用时辰自动起课</button>
-        <button class="ghost m-btn" :class="{ on: mode === 'manual' }" @click="startManual()">掌上自主掐指</button>
+        <button class="ghost m-btn" :class="{ on: mode === 'three' }" @click="mode = 'three'; sfx.blip()">
+          <span class="btn-glyph font-mono">III</span> 报三个数 · 三宫连断
+        </button>
+        <button class="ghost m-btn" :class="{ on: mode === 'auto' }" @click="mode = 'auto'; sfx.blip()">
+          <span class="btn-glyph font-mono">⌛</span> 月日时辰起课
+        </button>
+        <button class="ghost m-btn" :class="{ on: mode === 'one' }" @click="mode = 'one'; sfx.blip()">
+          <span class="btn-glyph font-mono">I</span> 报一个数 · 随心触机
+        </button>
+        <button class="ghost m-btn" :class="{ on: mode === 'manual' }" @click="startManual()">
+          <span class="btn-glyph font-mono">✋</span> 掌上自主掐指
+        </button>
       </div>
 
-      <div v-if="mode === 'one'" class="in-row">
-        <input v-model="oneNum" type="number" min="1" placeholder="随口报一个数，如 108" />
+      <div v-if="mode === 'three'" class="in-row three">
+        <div class="input-field">
+          <label class="font-mono">第一数（天机·起因）</label>
+          <input v-model="threeNums.a" type="number" min="1" placeholder="如 7" />
+        </div>
+        <div class="input-field">
+          <label class="font-mono">第二数（自身·过程）</label>
+          <input v-model="threeNums.b" type="number" min="1" placeholder="如 12" />
+        </div>
+        <div class="input-field">
+          <label class="font-mono">第三数（地数·结局）</label>
+          <input v-model="threeNums.c" type="number" min="1" placeholder="如 5" />
+        </div>
       </div>
-      <div v-else-if="mode === 'three'" class="in-row three">
-        <input v-model="threeNums.a" type="number" min="1" placeholder="天数" />
-        <input v-model="threeNums.b" type="number" min="1" placeholder="人数" />
-        <input v-model="threeNums.c" type="number" min="1" placeholder="地数" />
+
+      <div v-else-if="mode === 'one'" class="in-row">
+        <input v-model="oneNum" type="number" min="1" placeholder="信手拈得一数，如 108" />
       </div>
+
       <div v-else-if="mode === 'manual'" class="manual-guide">
-        <span class="m-tip">自主掐指：以大安起第一步，按「顺时针三指六节」逐节掐算；或直接点按手掌关节。</span>
+        <span class="m-tip">自主掐指：以大安起第一步，依「食指根 ➔ 食指尖 ➔ 中指尖 ➔ 无名指尖 ➔ 无名指根 ➔ 中指根」顺推点按。</span>
       </div>
-      <div v-if="mode !== 'auto' && mode !== 'manual'" class="in-row">
-        <input v-model="question" type="text" placeholder="想问的事（可不填，心里想着也行）" />
+
+      <div v-if="mode !== 'auto' && mode !== 'manual'" class="in-row q-row">
+        <input v-model="question" type="text" placeholder="所问何事（如：岁运谋迁、求财合伙、音信应期；可不填）" />
       </div>
 
       <div class="go-row">
-        <button v-if="mode !== 'manual'" :disabled="walking" @click="cast()">☯ {{ walking ? '指上飞走…' : '起课' }}</button>
+        <button v-if="mode !== 'manual'" class="cast-btn" :disabled="walking" @click="cast()">
+          ☯ {{ walking ? '指间神机飞走中…' : '诚意起课 · 掐指演神' }}
+        </button>
         <div v-else class="manual-actions">
-          <button @click="pinchJoint((manualCurrent + 1) % 6)">➔ 掐下一步（第 {{ manualCount + 1 }} 步）</button>
-          <button class="ghost small" @click="manualCount = 1; manualCurrent = 0; walkIdx = 0; result = 0; sfx.toggle()">重回大安</button>
+          <button class="cast-btn" @click="pinchJoint((manualCurrent + 1) % 6)">➔ 掐下一步（第 {{ manualCount + 1 }} 步）</button>
+          <button class="ghost small" @click="manualCount = 1; manualCurrent = 0; walkIdx = 0; result = 0; sfx.toggle()">重归大安</button>
         </div>
-        <span class="note">{{ todayText }}</span>
+        <span class="note font-mono">{{ todayText }}</span>
       </div>
     </div>
 
-    <div class="card palm-card">
+    <!-- 掌诀图与六宫盘 -->
+    <div class="card palm-card" v-reveal="60">
       <div class="card-bar">
-        <h3>{{ viewMode === 'hand' ? '诸葛马前 · 三指六节掌诀' : '小六壬 · 六宫轮转盘' }}</h3>
+        <h3>{{ viewMode === 'hand' ? '诸葛马前 · 三指六节掌诀仪' : '小六壬 · 六神璇玑轮转盘' }}</h3>
         <div class="view-toggles">
-          <button class="ghost small v-toggle" :class="{ on: viewMode === 'hand' }" @click="viewMode = 'hand'; sfx.blip()">✋ 掌诀图</button>
-          <button class="ghost small v-toggle" :class="{ on: viewMode === 'wheel' }" @click="viewMode = 'wheel'; sfx.blip()">☯ 六宫盘</button>
+          <button class="ghost small v-toggle" :class="{ on: viewMode === 'hand' }" @click="viewMode = 'hand'; sfx.blip()">✋ 掌诀经纬</button>
+          <button class="ghost small v-toggle" :class="{ on: viewMode === 'wheel' }" @click="viewMode = 'wheel'; sfx.blip()">☯ 六宫方印</button>
         </div>
       </div>
 
@@ -287,8 +412,8 @@ const todayText = computed(() => {
           </div>
 
           <div class="palm-belly">
-            <span class="palm-title">掐指一算</span>
-            <span class="palm-dir">顺时针六节循环 · 自大安起</span>
+            <span class="palm-title font-mono">MARCH BEFORE HORSE</span>
+            <span class="palm-sub">顺时针六节循环 · 自大安起</span>
           </div>
         </div>
       </div>
@@ -303,52 +428,173 @@ const todayText = computed(() => {
         >
           <b>{{ g.name }}</b>
           <span class="judge" :class="{ good: g.judge === '吉', mid: g.judge === '小吉' }">{{ g.judge }}</span>
+          <span class="ele-tag font-mono">{{ g.wuxing }}</span>
         </button>
-        <div class="palm-core">掐<span>指</span>一<span>算</span></div>
+        <div class="palm-core font-mono">诸葛<span>马前</span>神课</div>
       </div>
 
+      <!-- 三宫连断时空流转卡 -->
+      <div v-if="threePalaces && !walking" class="three-palaces-flow" v-reveal="100">
+        <div class="flow-head">
+          <span class="fh-eyebrow font-mono">THREE PALACES TEMPORAL CAUSALITY</span>
+          <h4 class="fh-title">三宫时空连断 · 事机盈缩演化</h4>
+          <span class="fh-shengke font-mono">{{ threePalaces.shengkeRelation }}</span>
+        </div>
+
+        <div class="palaces-cards-row">
+          <!-- 初宫 -->
+          <div class="tp-card" :class="threePalaces.chu.gong.judge">
+            <div class="tp-stage-badge font-mono">{{ threePalaces.chu.stage }}</div>
+            <div class="tp-gong-title">
+              <span class="tp-name">{{ threePalaces.chu.gong.name }}</span>
+              <span class="tp-judge">{{ threePalaces.chu.gong.judge }}</span>
+            </div>
+            <span class="tp-ele font-mono">{{ threePalaces.chu.gong.element }}</span>
+            <p class="tp-tip">{{ threePalaces.chu.gong.tip }}</p>
+          </div>
+
+          <div class="tp-arrow font-mono">➔</div>
+
+          <!-- 中宫 -->
+          <div class="tp-card" :class="threePalaces.zhong.gong.judge">
+            <div class="tp-stage-badge font-mono">{{ threePalaces.zhong.stage }}</div>
+            <div class="tp-gong-title">
+              <span class="tp-name">{{ threePalaces.zhong.gong.name }}</span>
+              <span class="tp-judge">{{ threePalaces.zhong.gong.judge }}</span>
+            </div>
+            <span class="tp-ele font-mono">{{ threePalaces.zhong.gong.element }}</span>
+            <p class="tp-tip">{{ threePalaces.zhong.gong.tip }}</p>
+          </div>
+
+          <div class="tp-arrow font-mono">➔</div>
+
+          <!-- 末宫 -->
+          <div class="tp-card final" :class="threePalaces.mo.gong.judge">
+            <div class="tp-stage-badge font-mono">{{ threePalaces.mo.stage }}</div>
+            <div class="tp-gong-title">
+              <span class="tp-name">{{ threePalaces.mo.gong.name }}</span>
+              <span class="tp-judge">{{ threePalaces.mo.gong.judge }}</span>
+            </div>
+            <span class="tp-ele font-mono">{{ threePalaces.mo.gong.element }}</span>
+            <p class="tp-tip">{{ threePalaces.mo.gong.tip }}</p>
+          </div>
+        </div>
+
+        <div class="flow-verdict-box">
+          <p class="fv-text"><b>三宫通断：</b>{{ threePalaces.verdictText }}</p>
+        </div>
+      </div>
+
+      <!-- 落定之宫详断 -->
       <transition name="popv">
-        <div v-if="gongInfo && !walking" class="verdict">
-          <span class="tag gold">{{ gongInfo.name }}</span>
-          <span class="tag">{{ gongInfo.judge === '小吉' ? '半吉' : gongInfo.judge }}</span>
-          <span class="tag">{{ gongInfo.element }}</span>
-          <span v-if="question.trim()" class="tag">所问：{{ question.trim().slice(0, 14) }}</span>
-          <p class="sub v-text">{{ gongInfo.tip }}</p>
+        <div v-if="gongInfo && !walking" class="verdict" v-reveal="120">
+          <div class="verdict-banner">
+            <span class="tag gold">{{ gongInfo.name }}落宫</span>
+            <span class="tag">{{ gongInfo.judge === '小吉' ? '半吉' : gongInfo.judge }}</span>
+            <span class="tag font-mono">{{ gongInfo.element }}</span>
+            <span class="tag font-mono">方位：{{ gongInfo.direction }}</span>
+            <span class="tag font-mono">物数：{{ gongInfo.numbers }}</span>
+            <span v-if="question.trim()" class="tag red">问：{{ question.trim().slice(0, 16) }}</span>
+          </div>
+
+          <div class="verdict-grid">
+            <div class="vg-cell">
+              <span class="vg-k font-mono">机变行止</span>
+              <p class="vg-v">{{ gongInfo.tip }}</p>
+            </div>
+            <div class="vg-cell">
+              <span class="vg-k font-mono">百事克应</span>
+              <p class="vg-v">{{ gongInfo.aspectAction }}</p>
+            </div>
+            <div class="vg-cell">
+              <span class="vg-k font-mono">应期时宪</span>
+              <p class="vg-v">{{ gongInfo.timing }}</p>
+            </div>
+          </div>
+
           <blockquote class="v-verse">
-            <span class="verse-cap">《马前六星歌》</span>
+            <span class="verse-cap font-mono">《马前六星断歌》</span>
             {{ gongInfo.verse }}
           </blockquote>
-          <div class="seal-row">
-            <VermilionSeal title="马前速课" :subtitle="gongInfo.name" />
-          </div>
-          <p class="note">小六壬答的是「眼前一件事的势」。大事婚姻事业投资，请回八字排盘细看，莫拿速占当终身判决。</p>
+          <p class="note">小六壬主速占当下眼前机变。若关涉终身命格、十年大限与重大家宅，当以八字紫微同参。</p>
         </div>
       </transition>
-      <p v-if="walking" class="note center-note">从大安起，指尖正点到第 {{ GONGS[walkIdx]?.name }} 宫…</p>
+
+      <p v-if="walking" class="note center-note font-mono">指端飞走，正历【{{ GONGS[walkIdx]?.name }}】之宫…</p>
     </div>
   </div>
 </template>
 
 <style scoped>
 .xlr-wrap { display: grid; gap: var(--sp-4); }
-.head-card .sub { line-height: var(--lh-loose); }
+.head-card .card-bar { display: flex; justify-content: space-between; align-items: flex-start; }
+.eyebrow { font-size: 10px; letter-spacing: 0.18em; color: var(--dim); }
+.head-card .sub { line-height: var(--lh-loose); margin-top: 6px; }
 .mode-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-3) 0; }
-/* 起课方式＝三枚方章，选中转朱。原来是 999px 胶囊 + 主色底 */
-.m-btn { padding: 6px var(--sp-3); }
+.m-btn { padding: 6px 14px; font-size: 0.88rem; display: flex; align-items: center; gap: 6px; }
 .m-btn.on {
   border-color: var(--gold);
   color: var(--gold);
   background: color-mix(in srgb, var(--gold) 8%, var(--inset));
 }
+.btn-glyph { font-size: 11px; opacity: 0.8; }
 
 .in-row { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.in-row.three { max-width: 420px; }
-.in-row input { flex: 1; }
-.go-row { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.in-row.three { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.input-field { display: flex; flex-direction: column; gap: 4px; }
+.input-field label { font-size: 10px; color: var(--dim); }
+.in-row input { width: 100%; }
+.in-row.q-row { max-width: 520px; }
+.go-row { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: 6px; }
+.cast-btn { font-size: 0.95rem; padding: 8px 18px; }
 
 .palm-card { text-align: center; }
+.palm-card .card-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.view-toggles { display: flex; gap: 6px; }
+.v-toggle.on { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+
+/* 掌诀图 */
+.hand-wrap { display: flex; justify-content: center; padding: 12px 0; }
+.hand-diagram {
+  display: flex; gap: 12px; align-items: flex-end; justify-content: center;
+  position: relative;
+  padding: 18px 24px 70px;
+  background: var(--panel-2, #f5f2e9);
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 6px;
+}
+.finger { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.f-cap { font-size: 11px; color: var(--dim); font-family: var(--serif); margin-bottom: 2px; }
+.joint {
+  width: 76px; height: 68px;
+  border-radius: 4px;
+  border: 1px solid var(--border-stone, #dcd5c2);
+  background: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.joint:hover { border-color: var(--gold); }
+.joint.hot { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, #fff); transform: scale(1.04); }
+.joint.done { border-color: var(--red); border-top: 3px solid var(--red); background: color-mix(in srgb, var(--red) 6%, #fff); }
+.joint.sel { outline: 2px dashed var(--gold); }
+.j-name { font-size: 0.95rem; font-family: var(--serif); color: var(--fg); }
+.j-judge { font-size: 9px; padding: 1px 4px; border-radius: 2px; }
+.j-judge.good { background: #fef3c7; color: #b45309; }
+.j-judge.bad { background: #fee2e2; color: #dc2626; }
+.j-judge.mid { background: #e0f2fe; color: #0284c7; }
+.j-ele { font-size: 9px; color: var(--dim); }
+.joint-crease { width: 36px; height: 1px; background: var(--line, #e2dac8); margin: 1px 0; }
+
+.palm-belly {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.palm-title { font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
+.palm-sub { font-size: 0.8rem; color: var(--dim); }
+
+/* 六宫轮转盘 */
 .palm { position: relative; width: 320px; height: 320px; margin: var(--sp-2) auto var(--sp-3); }
-/* 六宫盘：六枚方章绕掌心一圈。cos/sin 排位不动，只把发光圆珠改成方章 */
 .gong {
   position: absolute;
   width: 84px; height: 84px;
@@ -359,231 +605,107 @@ const todayText = computed(() => {
   background: var(--panel);
   color: var(--fg);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  padding: 0; min-height: 0;
-  transition: border-color var(--dur-fast) var(--ease-out),
-              background-color var(--dur-fast) var(--ease-out),
-              color var(--dur-fast) var(--ease-out);
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 .gong:hover { border-color: var(--gold); background: var(--panel-3); }
-.gong b { font-family: var(--display); font-size: var(--fs-body); font-weight: 400; letter-spacing: normal; color: var(--fg); }
-/* 吉凶三级墨：吉＝朱、小吉＝淡墨、凶＝重墨。字面已写着吉凶，颜色不必再喊一遍 */
-.judge { font-size: var(--fs-note); letter-spacing: var(--ls-cap); color: var(--fg); }
+.gong b { font-family: var(--serif); font-size: var(--fs-body); font-weight: 500; }
+.judge { font-size: var(--fs-note); color: var(--dim); }
 .judge.good { color: var(--gold); }
-.judge.mid { color: var(--dim); }
-/* 指尖正点到的那一宫：整章转朱。原来 scale(1.22) 弹出 + 0 0 26px 光晕 */
-.gong.hot {
-  border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 12%, var(--inset));
-  z-index: 2;
-}
-.gong.hot b, .gong.hot .judge { color: var(--gold); }
-/* 落定之宫：块首三分朱线 + 一圈朱框，替掉 1.8s 一呼一吸的 gong-glow */
-.gong.done {
-  border-color: var(--gold);
-  border-top: var(--rule-head) solid var(--gold);
-  outline: var(--rule-hair) solid var(--gold);
-  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
-}
-/* 掌心：一圈虚线墨盘。原来 26 秒转满一周，现在钉住不动 */
+.ele-tag { font-size: 9px; color: var(--dim); }
+.gong.hot { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--inset)); transform: scale(1.05); }
+.gong.done { border-color: var(--gold); border-top: var(--rule-head) solid var(--gold); outline: var(--rule-hair) solid var(--gold); }
 .palm-core {
-  position: absolute; left: 50%; top: 50%;
-  transform: translate(-50%, -50%);
-  width: 96px; height: 96px;
-  border-radius: 50%;
-  border: var(--rule-hair) dashed var(--line);
-  display: flex; align-items: center; justify-content: center; gap: 3px;
-  font-family: var(--display); font-size: var(--fs-body); color: var(--dim);
-  letter-spacing: var(--ls-cap);
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 96px; height: 96px; border-radius: 50%;
+  border: 1px dashed var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; color: var(--dim); letter-spacing: 0.12em;
 }
 
-.verdict { margin-top: var(--sp-1); display: flex; flex-wrap: wrap; gap: var(--sp-2); justify-content: center; align-items: baseline; }
-.v-text { flex-basis: 100%; max-width: var(--measure); margin: 6px auto 0; line-height: var(--lh-loose); }
-.verdict .note { flex-basis: 100%; }
-.center-note { letter-spacing: var(--ls-cap); padding-left: var(--ls-cap); }
-
-.card-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--sp-2);
-  margin-bottom: var(--sp-3);
-  padding-bottom: var(--sp-2);
-  border-bottom: var(--rule-hair) solid var(--line);
-}
-.card-bar h3 {
-  margin: 0;
-  font-size: var(--fs-sub);
-  color: var(--fg);
-}
-.view-toggles {
-  display: flex;
-  gap: 4px;
-}
-.v-toggle.on {
-  border-color: var(--gold);
-  color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 10%, var(--panel));
-}
-
-/* 掌诀图 */
-.hand-wrap {
-  display: flex;
-  justify-content: center;
-  padding: var(--sp-2) 0 var(--sp-3);
-}
-.hand-diagram {
-  display: flex;
-  gap: 14px;
-  position: relative;
-  padding: 16px 20px 58px;
-  border: var(--rule-mid) solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--inset);
-}
-.finger {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 86px;
-}
-.f-cap {
-  font-family: var(--display);
-  font-size: var(--fs-note);
-  color: var(--dim);
-  margin-bottom: 6px;
-}
-.joint {
-  width: 100%;
-  height: 80px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 4px;
-  background: var(--panel);
-  border: var(--rule-hair) solid var(--line);
-  border-radius: var(--r-sm);
-  cursor: pointer;
-  color: var(--fg);
-  transition: all var(--dur-fast) var(--ease-out);
-}
-.joint:hover {
-  border-color: var(--gold);
-  background: var(--panel-2);
-}
-.joint-crease {
-  width: 65%;
-  height: 8px;
-  border-top: var(--rule-hair) dashed var(--line);
-  margin: 4px 0;
-}
-.j-name {
-  font-family: var(--display);
-  font-size: var(--fs-body);
-  font-weight: 500;
-}
-.j-judge {
-  font-size: 11px;
-}
-.j-judge.good { color: var(--gold); }
-.j-judge.bad { color: var(--dim); }
-.j-judge.mid { color: var(--amber, var(--gold)); }
-.j-ele {
-  font-size: 10px;
-  color: var(--dim);
-}
-
-.joint.hot {
-  border-color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 14%, var(--panel));
-  color: var(--gold);
-}
-.joint.hot .j-name { color: var(--gold); }
-
-.joint.done {
-  border-color: var(--gold);
-  border-top: var(--rule-head) solid var(--gold);
-  background: color-mix(in srgb, var(--gold) 8%, var(--panel));
-}
-
-.joint.sel {
-  outline: var(--rule-hair) solid var(--gold);
-  outline-offset: 2px;
-}
-
-.palm-belly {
-  position: absolute;
-  bottom: 10px;
-  left: 16px;
-  right: 16px;
-  padding-top: 8px;
-  border-top: var(--rule-hair) solid var(--line);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--fs-note);
-  color: var(--dim);
-}
-.palm-title {
-  font-family: var(--display);
-  color: var(--fg);
-  letter-spacing: 0.1em;
-}
-
-.manual-guide {
-  margin-bottom: var(--sp-3);
-  padding: 8px 12px;
-  background: color-mix(in srgb, var(--gold) 6%, var(--panel));
-  border-left: var(--rule-head) solid var(--gold);
-  font-size: var(--fs-sub);
-  color: var(--fg);
+/* 三宫连断流转卡 */
+.three-palaces-flow {
+  margin: var(--sp-4) 0;
+  padding: 14px;
+  background: var(--panel-2, #f5f2e9);
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 4px;
   text-align: left;
 }
-.manual-actions {
-  display: flex;
+.flow-head { margin-bottom: 12px; }
+.fh-eyebrow { font-size: 9px; letter-spacing: 0.16em; color: var(--dim); }
+.fh-title { margin: 2px 0 4px; font-size: 1.05rem; font-family: var(--serif); color: var(--fg); }
+.fh-shengke { font-size: 10px; color: var(--gold); letter-spacing: 0.08em; }
+
+.palaces-cards-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 8px;
 }
+@media (max-width: 680px) {
+  .palaces-cards-row { grid-template-columns: 1fr; }
+  .tp-arrow { text-align: center; transform: rotate(90deg); }
+}
+.tp-card {
+  background: #fff;
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 3px;
+  padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.tp-card.final { border-color: var(--gold); border-top: 3px solid var(--gold); }
+.tp-stage-badge { font-size: 9px; color: var(--dim); letter-spacing: 0.1em; }
+.tp-gong-title { display: flex; justify-content: space-between; align-items: baseline; }
+.tp-name { font-size: 1.05rem; font-family: var(--serif); font-weight: 600; color: var(--fg); }
+.tp-judge { font-size: 10px; color: var(--gold); }
+.tp-ele { font-size: 10px; color: var(--dim); }
+.tp-tip { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--dim); }
+.tp-arrow { font-size: 1.1rem; color: var(--dim); text-align: center; }
+
+.flow-verdict-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  border-left: 2px solid var(--gold);
+  border-radius: 2px;
+}
+.fv-text { margin: 0; font-size: 0.88rem; line-height: 1.6; color: var(--fg); }
+
+/* 落定之宫详断 */
+.verdict {
+  margin-top: var(--sp-4);
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 4px;
+  text-align: left;
+}
+.verdict-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+.verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.vg-cell {
+  background: var(--panel-2, #f5f2e9);
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 3px;
+  padding: 10px 12px;
+}
+.vg-k { font-size: 9px; letter-spacing: 0.12em; color: var(--dim); }
+.vg-v { margin: 4px 0 0; font-size: 0.85rem; line-height: 1.5; color: var(--fg); }
 
 .v-verse {
-  width: 100%;
-  max-width: var(--measure);
-  margin: var(--sp-3) auto 0;
-  padding: var(--sp-3) var(--sp-4);
-  background: var(--inset);
-  border-left: var(--rule-head) solid var(--gold);
-  font-family: var(--display);
-  font-size: var(--fs-sub);
-  line-height: var(--lh-loose);
-  color: var(--fg);
-  text-align: left;
-}
-.verse-cap {
-  display: block;
-  font-size: var(--fs-note);
+  margin: var(--sp-3) 0 0;
+  padding: 10px 14px;
+  background: var(--panel-2, #f5f2e9);
+  border-left: 2px solid var(--gold);
+  font-size: 0.88rem;
+  line-height: 1.6;
   color: var(--dim);
-  margin-bottom: 4px;
 }
-.seal-row {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  margin-top: var(--sp-3);
-}
-
-.popv-enter-active { transition: opacity var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
-.popv-enter-from { opacity: 0; transform: translateY(8px); }
-.popv-leave-active { display: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .gong, .joint, .m-btn, .popv-enter-active { transition: none; }
-}
-
-@media (max-width: 560px) {
-  .palm { transform: scale(0.86); margin: -14px auto; }
-  .hand-diagram { gap: 8px; padding: 12px 10px 52px; }
-  .finger { width: 76px; }
-  .joint { height: 72px; }
-}
+.verse-cap { display: block; font-size: 9px; color: var(--gold); margin-bottom: 2px; }
+.center-note { text-align: center; margin-top: 10px; }
 </style>

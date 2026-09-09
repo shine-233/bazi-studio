@@ -204,6 +204,14 @@ function reroll(): void {
     detail: c.verdict.level,
   })
 }
+
+function scrollToWorkbench(id: string): void {
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    sfx.flip(0.06)
+  }
+}
 </script>
 
 <template>
@@ -288,6 +296,20 @@ function reroll(): void {
     </SectionCard>
 
     <template v-if="revealed && chart">
+      <!-- 梅花心易三大重器快捷导引栏 -->
+      <nav class="meihua-quick-dock" aria-label="梅花机括快捷导引">
+        <span class="dock-label font-mono">梅花机括直达：</span>
+        <button class="dock-btn" @click="scrollToWorkbench('mh-hexagram')">
+          <span class="dock-icon">✦</span> 动爻变卦交互
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('mh-verdict')">
+          <span class="dock-icon">★</span> 断语与互变卦象
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('mh-tiyong')">
+          <span class="dock-icon">⚖</span> 体用生克象数沙盘
+        </button>
+      </nav>
+
       <SectionCard>
         <!-- 若为测字起卦，展示测字机变专条 -->
         <div v-if="glyphMeta && mode === 'glyph'" class="glyph-result-banner">
@@ -334,7 +356,7 @@ function reroll(): void {
         </div>
 
         <!-- 六爻卦画与动爻点变交互 -->
-        <div class="hexagram-interactive">
+        <div id="mh-hexagram" class="hexagram-interactive">
           <div class="hex-cap">
             <span>本卦六爻卦画 · 点按任意爻线可直接重设发动漫爻</span>
             <span v-if="movingLineOverride" class="tag gold">已手动变爻：第{{ movingLineOverride }}爻</span>
@@ -362,27 +384,68 @@ function reroll(): void {
           </div>
         </div>
 
-        <div class="verdict" :data-level="chart.verdict.level">
-          {{ chart.verdict.level }} —— {{ chart.verdict.text }}
-        </div>
+        <div id="mh-verdict">
+          <div class="verdict" :data-level="chart.verdict.level">
+            {{ chart.verdict.level }} —— {{ chart.verdict.text }}
+          </div>
 
-        <ul class="explain">
-          <li v-for="(t, i) in texts" :key="i">{{ t }}</li>
-        </ul>
+          <ul class="explain">
+            <li v-for="(t, i) in texts" :key="i">{{ t }}</li>
+          </ul>
 
-        <div class="related">
-          <span class="tag">互卦 {{ chart.huUpper }}{{ chart.huLower }}</span>
-          <span class="tag gold">变卦 {{ chart.changedUpper }}{{ chart.changedLower }}</span>
+          <div class="related">
+            <span class="tag">互卦 {{ chart.huUpper }}{{ chart.huLower }}</span>
+            <span class="tag gold">变卦 {{ chart.changedUpper }}{{ chart.changedLower }}</span>
+          </div>
         </div>
       </SectionCard>
 
       <!-- 邵雍梅花心易 · 体用生克与三维象数交变沙盘 -->
-      <MeihuaTiYongBench :chart="chart" />
+      <div id="mh-tiyong">
+        <MeihuaTiYongBench :chart="chart" />
+      </div>
     </template>
   </main>
 </template>
 
 <style scoped>
+.meihua-quick-dock {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--panel-2, #f5f2e9);
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 4px;
+  margin-bottom: var(--sp-3);
+}
+.meihua-quick-dock .dock-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--dim, #78716c);
+}
+.meihua-quick-dock .dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  background: #fff;
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 3px;
+  cursor: pointer;
+  color: var(--fg, #1c1917);
+  transition: all 0.15s ease;
+}
+.meihua-quick-dock .dock-btn:hover {
+  border-color: var(--gold, #b45309);
+  color: var(--gold, #b45309);
+}
+.meihua-quick-dock .dock-icon {
+  color: var(--gold, #b45309);
+}
+
 .tabs { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
 /* 起卦方式＝两枚方章，选中转朱（同小六壬的 .m-btn） */
 .tabs button {

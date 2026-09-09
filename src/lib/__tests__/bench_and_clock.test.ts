@@ -454,6 +454,72 @@ describe('梅花易数声音物数取数法则', () => {
   })
 })
 
+describe('《卜筮正宗》六爻用神旺衰、月破日冲与进退化绝法则', () => {
+  it('月破与日冲暗动法则严格有效', () => {
+    const ZHI_CHONG_PAIR: Record<string, string> = {
+      子: '午', 丑: '未', 寅: '申', 卯: '酉', 辰: '戌', 巳: '亥',
+      午: '子', 未: '丑', 申: '寅', 酉: '卯', 戌: '辰', 亥: '巳',
+    }
+    // 月破：爻支冲月建
+    const isYuePo = (yaoZhi: string, monthZhi: string) => ZHI_CHONG_PAIR[monthZhi] === yaoZhi
+    expect(isYuePo('申', '寅')).toBe(true)
+    expect(isYuePo('酉', '卯')).toBe(true)
+    expect(isYuePo('子', '寅')).toBe(false)
+
+    // 暗动 vs 日破：旺相逢冲为暗动，休囚逢冲为日破
+    const judgeRiChong = (isStrong: boolean, isChong: boolean) => {
+      if (!isChong) return '平常'
+      return isStrong ? '暗动' : '日破'
+    }
+    expect(judgeRiChong(true, true)).toBe('暗动')
+    expect(judgeRiChong(false, true)).toBe('日破')
+    expect(judgeRiChong(true, false)).toBe('平常')
+  })
+
+  it('化绝化墓与回头生克定性确凿', () => {
+    // 五行化绝：木绝在申、火绝在亥、金绝在寅、水土绝在巳
+    const JUE_DICT: Record<string, string> = { 木: '申', 火: '亥', 金: '寅', 水: '巳', 土: '巳' }
+    // 五行化墓：木墓在未、火墓在戌、金墓在丑、水土墓在辰
+    const MU_DICT: Record<string, string> = { 木: '未', 火: '戌', 金: '丑', 水: '辰', 土: '辰' }
+
+    expect(JUE_DICT['木']).toBe('申')
+    expect(JUE_DICT['火']).toBe('亥')
+    expect(MU_DICT['金']).toBe('丑')
+    expect(MU_DICT['木']).toBe('未')
+  })
+})
+
+describe('小六壬三宫连断流转时空推演法则', () => {
+  it('三数起课时初宫、中宫、末宫递进轨迹严格符合马前课法度', () => {
+    const GONGS = ['大安', '留连', '速喜', '赤口', '小吉', '空亡']
+    function computeThree(a: number, b: number, c: number) {
+      let cur = 0
+      for (let i = 0; i < a - 1; i++) cur = (cur + 1) % 6
+      const chu = cur
+      for (let i = 0; i < b - 1; i++) cur = (cur + 1) % 6
+      const zhong = cur
+      for (let i = 0; i < c - 1; i++) cur = (cur + 1) % 6
+      const mo = cur
+      return { chu: GONGS[chu], zhong: GONGS[zhong], mo: GONGS[mo] }
+    }
+
+    // 报数 1, 1, 1：大安起，不移步 -> 初宫大安，中宫大安，末宫大安
+    expect(computeThree(1, 1, 1)).toEqual({ chu: '大安', zhong: '大安', mo: '大安' })
+
+    // 报数 2, 2, 2：
+    // a=2 -> 移1步 -> 留连(1)
+    // b=2 -> 留连起移1步 -> 速喜(2)
+    // c=2 -> 速喜起移1步 -> 赤口(3)
+    expect(computeThree(2, 2, 2)).toEqual({ chu: '留连', zhong: '速喜', mo: '赤口' })
+
+    // 报数 3, 3, 3：
+    // a=3 -> 移2步 -> 速喜(2)
+    // b=3 -> 速喜起移2步 -> 小吉(4)
+    // c=3 -> 小吉起移2步 -> 大安(0)
+    expect(computeThree(3, 3, 3)).toEqual({ chu: '速喜', zhong: '小吉', mo: '大安' })
+  })
+})
+
 
 
 

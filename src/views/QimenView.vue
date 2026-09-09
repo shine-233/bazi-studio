@@ -269,6 +269,14 @@ function pickPal(n: number): void {
   sfx.sealStamp(0.06)
 }
 
+function scrollToWorkbench(id: string): void {
+  const el = document.getElementById(id)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    sfx.flip(0.06)
+  }
+}
+
 const PALACE_TIP: Record<number, { name: string; gua: string; wuxing: string; desc: string }> = {
   1: { name: '坎一宫', gua: '坎为水', wuxing: '水', desc: '正北玄武位，主隐匿潜伏与财源流动' },
   8: { name: '艮八宫', gua: '艮为山', wuxing: '土', desc: '东北生门方，万物出入之枢纽，厚重安稳' },
@@ -521,13 +529,32 @@ const ysVerdict = computed(() => {
         </div>
       </transition>
 
+      <!-- 奇门工坊三大重器快捷导引栏 -->
+      <nav class="qimen-quick-dock" aria-label="奇门机括快捷导引">
+        <span class="dock-label font-mono">奇门重器直达：</span>
+        <button class="dock-btn" @click="scrollToWorkbench('qm-stratagem')">
+          <span class="dock-icon">✦</span> 兵法用神沙盘
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('qm-displacement')">
+          <span class="dock-icon">★</span> 飞转推盘六十四大格
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('qm-geju')">
+          <span class="dock-icon">⚖</span> 十六格局战法研判
+        </button>
+      </nav>
+
       <!-- 帝王兵家 · 奇门用神生克沙盘推演仪 -->
-      <QimenStratagemBench :pan="pan" />
+      <div id="qm-stratagem">
+        <QimenStratagemBench :pan="pan" />
+      </div>
 
       <!-- 奇门飞转推盘与六十四吉凶大格推演仪 -->
-      <QimenDisplacementWorkbench :pan="pan" />
+      <div id="qm-displacement">
+        <QimenDisplacementWorkbench :pan="pan" />
+      </div>
 
-      <SectionCard title="奇门十六大格局与战法用神" :delay="180">
+      <div id="qm-geju">
+        <SectionCard title="奇门十六大格局与战法用神" :delay="180">
         <!-- 格局分类筛选 -->
         <div class="geju-filter-bar">
           <span class="filter-label">格局考据（{{ pan.geju.length }}条）：</span>
@@ -611,11 +638,49 @@ const ysVerdict = computed(() => {
           值符大将：{{ pan.zhiFuXing }} · 值使传令：{{ pan.zhiShiMen }}。奇门一课，全盘经纬尽显于此。
         </p>
       </SectionCard>
+      </div>
     </template>
   </main>
 </template>
 
 <style scoped>
+.qimen-quick-dock {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--panel-2, #f5f2e9);
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 4px;
+  margin: var(--sp-3) 0;
+}
+.qimen-quick-dock .dock-label {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--dim, #78716c);
+}
+.qimen-quick-dock .dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  background: #fff;
+  border: 1px solid var(--border-stone, #dcd5c2);
+  border-radius: 3px;
+  cursor: pointer;
+  color: var(--fg, #1c1917);
+  transition: all 0.15s ease;
+}
+.qimen-quick-dock .dock-btn:hover {
+  border-color: var(--gold, #b45309);
+  color: var(--gold, #b45309);
+}
+.qimen-quick-dock .dock-icon {
+  color: var(--gold, #b45309);
+}
+
 .time-control-bar {
   display: flex;
   gap: var(--sp-4);

@@ -12,6 +12,7 @@ import YarrowStalksBench from '../components/YarrowStalksBench.vue'
 import LiuyaoNuclearCompass from '../components/LiuyaoNuclearCompass.vue'
 import LiuyaoInteractionBench from '../components/LiuyaoInteractionBench.vue'
 import LiuyaoFushenWorkbench from '../components/LiuyaoFushenWorkbench.vue'
+import LiuyaoYongshenWorkbench from '../components/LiuyaoYongshenWorkbench.vue'
 
 const lunar = computed(() => Lunar.fromDate(new Date()))
 
@@ -352,7 +353,7 @@ const libRows = computed(() => {
         </div>
       </section>
 
-      <!-- 易占工坊三大机括快捷导引栏 -->
+      <!-- 易占工坊四大机括快捷导引栏 -->
       <nav class="liuyao-quick-dock" aria-label="易占机括快捷导引">
         <span class="dock-label font-mono">易占机括直达：</span>
         <button class="dock-btn" @click="scrollToWorkbench('ly-interaction')">
@@ -360,6 +361,9 @@ const libRows = computed(() => {
         </button>
         <button class="dock-btn" @click="scrollToWorkbench('ly-fushen')">
           <span class="dock-icon">★</span> 飞伏神机与进退透析
+        </button>
+        <button class="dock-btn" @click="scrollToWorkbench('ly-yongshen')">
+          <span class="dock-icon">⚖</span> 用神旺衰与应期推演
         </button>
         <button class="dock-btn" @click="scrollToWorkbench('ly-nuclear')">
           <span class="dock-icon">☯</span> 错综互卦象数罗盘
@@ -378,6 +382,16 @@ const libRows = computed(() => {
       <!-- 六爻飞伏神机与进退吉凶透析仪 -->
       <div id="ly-fushen">
         <LiuyaoFushenWorkbench
+          :chart="chart"
+          :day-gan="lunar.getDayInGanZhi()[0]!"
+          :day-zhi="lunar.getDayInGanZhi()[1]!"
+          :month-zhi="lunar.getMonthInGanZhi()[1]!"
+        />
+      </div>
+
+      <!-- 六爻用神旺衰与进退化绝应期推演仪 -->
+      <div id="ly-yongshen">
+        <LiuyaoYongshenWorkbench
           :chart="chart"
           :day-gan="lunar.getDayInGanZhi()[0]!"
           :day-zhi="lunar.getDayInGanZhi()[1]!"
